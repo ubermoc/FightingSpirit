@@ -6,6 +6,11 @@ Preview:   python tools/preview_area.py Content/Data/Areas/training_yard.json --
 
 Units cm, degrees, Z up, ground Z=0. UE rotators [pitch, yaw, roll]; yaw rotates +X toward +Y.
 
+NOTE (S6, 2026-12-13): training_yard.json is HAND-PATCHED with "gas_target" (GAS training props,
+AFSPropTarget): WingChunDummy 500, HeavyBag 400, StrikePost_1..3 300. The frozen tools/gen_area.py
+OBJ_KEYS whitelist drops unknown keys, so after any regeneration re-add those five gas_target values
+or the gas_props scenario fails.
+
 HOW THIS WAS LAID OUT
   1. refcam was fitted to the reference (loop/reference/training_yard.jpg, 1344x756) by a grid
      search over (height, pitch, horizontal fov) so that known-size features reproduce their pixel
@@ -789,7 +794,12 @@ def build_vegetation():
              ((750, 125), 92, 40, "foliage_dark"), ((848, 132), 92, 50, "foliage_dark"), ((1020, 192), 97, 70, "foliage"),
              ((1110, 190), 90, 90, "foliage"), ((1200, 186), 85, 80, "foliage"), ((1300, 192), 70, 100, "foliage"),
              ((1250, 140), 75, 120, "foliage_dark"), ((1140, 130), 70, 120, "foliage_dark"), ((990, 120), 62, 90, "foliage_dark"),
-             ((900, 108), 58, 80, "foliage_dark"), ((130, 120), 60, 150, "foliage_dark"), ((30, 130), 55, 100, "foliage_dark")]
+             ((900, 108), 58, 80, "foliage_dark"), ((130, 120), 78, 150, "foliage_dark"), ((30, 130), 80, 100, "foliage_dark")]
+    # R48 (worst cell upper-left 0.46; ref u22-300 rows v55-77 read pale haze (147-181,150-190,132-195)
+    # while our two leftmost crowns topped at v55/v60 darkened those rows): the ref tree line only
+    # starts at v~78-80 on the left edge (ref v80 u100 = (108,116,65) green). Lowered these two tops
+    # 60->78 / 55->80; the widened-R37 silhouettes still overlap their neighbours, so the band stays
+    # continuous - it just sits lower, exposing the pale haze rows above it.
     # R33 A/B: the 45 px-pitch foliage_dark band across u 0..700 closed the ridge gaps visually but cost
     # 0.2 (top cells 0.26 -> 0.29; the band darkens/occludes the ref's pale hazy hills more than the
     # ridge) - reverted; the hand-picked ridge stands.
@@ -867,6 +877,12 @@ def build_hills():
     hill("Hill_10", 640, 61, 55000, 66000, "hills_mid")
     hill("Hill_11", 1040, 59, 52000, 72000, "hills_mid")
     hill("Hill_12", 1310, 63, 50000, 50000, "hills_mid")
+    # R48 A/B (worst cells upper-left 0.46 / upper-centre-right 0.40): a paler hills_haze ridge layer
+    # at 700-850 m (tops v66-71) was tried and REVERTED - the hills_mid spheres (500-620 m) are nearer
+    # and their bodies cover every row below their tops v58-63, so a lower ridge behind them is
+    # invisible at refcam AND at ground level (score 63.99 flat, horizon crop pixel-identical).
+    # The row samples say the real left-band delta is HEIGHT: ref u22-300 stays pale to v~77 and the
+    # tree line starts v78-80, while our two leftmost tree-line crowns (tops v55/v60) darkened v55-77.
 
 
 def build():

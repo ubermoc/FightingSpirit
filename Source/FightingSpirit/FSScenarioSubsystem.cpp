@@ -30,6 +30,7 @@
 #include "Serialization/JsonWriter.h"
 #include "UnrealClient.h"
 #include "FSCharacter.h"
+#include "FSPropTarget.h"
 #include "FSTags.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
@@ -541,7 +542,17 @@ bool UFSScenarioSubsystem::ResolveNumber(const FString& Key, double& Out, FStrin
 		int32 Dot;
 		if (!Rest.FindChar('.', Dot)) { OutError = TEXT("expected actor.<Name>.<key>"); return false; }
 		const FString Name = Rest.Left(Dot);
-		return CharNumber(Cast<AFSCharacter>(FindActor(Name)), Rest.RightChop(Dot + 1), TEXT("actor ") + Name);
+		const FString Sub = Rest.RightChop(Dot + 1);
+		AActor* Found = FindActor(Name);
+		if (AFSCharacter* C = Cast<AFSCharacter>(Found)) { return CharNumber(C, Sub, TEXT("actor ") + Name); }
+		if (const AFSPropTarget* P = Cast<AFSPropTarget>(Found))
+		{
+			// S6: gas_target training props expose the same harness keys (hits_taken attr.*).
+			if (!P->GetDebugNumber(Sub, Out)) { OutError = FString::Printf(TEXT("unknown key '%s' on actor %s"), *Sub, *Name); return false; }
+			return true;
+		}
+		OutError = FString::Printf(TEXT("actor '%s' not found"), *Name);
+		return false;
 	}
 	if (Key.StartsWith(TEXT("object.")))
 	{

@@ -61,6 +61,11 @@ struct FIGHTINGSPIRIT_API FFSAreaObject
 	// mat that looks like an asset path ("/Game/...") is parsed as a StaticMesh path; the materials map
 	// still needs an entry under that exact key (it supplies the tint colour). Empty = shape mesh.
 	FString Mesh;
+	// S6 (owner 2026-12-13): optional gas_target health. >= 0 turns the named object into a GAS
+	// training prop: the builder spawns an invisible AFSPropTarget hit proxy that registers LightAttack
+	// hits (damage / hits_taken / wobble / health regen). NOTE: the gen_area.py whitelist drops unknown
+	// keys, so gas_target is hand-patched into the generated JSON and must be re-added after regen.
+	float GasTarget = -1.f;
 };
 
 struct FIGHTINGSPIRIT_API FFSAreaSpawn

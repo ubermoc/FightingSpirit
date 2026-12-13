@@ -28,6 +28,7 @@
 #include "FSAreaBuilder.h"
 #include "FSAttributeSet.h"
 #include "FSCharacter.h"
+#include "FSPropTarget.h"
 #include "FSControllerDiag.h"
 #include "FSScenarioSubsystem.h"
 #include "FSTags.h"
@@ -1113,6 +1114,41 @@ bool FFSGamepadBindingsTest::RunTest(const FString&)
 	AddErrorIfFalse(FSInput::DescribeGamepadKey(TEXT("Gamepad_RightY")) == TEXT("Look"), TEXT("RightY folds into Look"));
 	AddErrorIfFalse(FSInput::DescribeGamepadKey(TEXT("SpaceBar")).IsEmpty(), TEXT("keyboard key has no gamepad action"));
 	AddErrorIfFalse(FSInput::GetControlsHint().Contains(TEXT("LT ki charge")), TEXT("hint mentions ki charge"));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// S6 (owner 2026-12-13): gas_target training props register LightAttack damage through GAS.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSPropTargetTest, "FS.GAS.PropTargets", FSTest::Flags)
+bool FFSPropTargetTest::RunTest(const FString&)
+{
+	// The area JSON field parses onto FFSAreaObject (gen_area.py whitelist drops it, so JSONs are hand-patched).
+	FFSAreaDef Def;
+	FString Err;
+	const bool bParsed = FFSAreaDef::Parse(TEXT("{\"objects\":[{\"name\":\"P\",\"shape\":\"cube\",\"pos\":[0,0,0],\"size\":[1,1,1],\"gas_target\":250}]}"), Def, Err);
+	AddErrorIfFalse(bParsed && Def.Objects.Num() == 1 && FMath::IsNearlyEqual(Def.Objects[0].GasTarget, 250.f),
+		FString::Printf(TEXT("gas_target parses from area JSON (%s)"), *Err));
+
+	FSTest::FScopedTestWorld TW;
+	AFSCharacter* Attacker = FSTest::SpawnFighter(TW.World, FVector(0, 0, 200));
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AFSPropTarget* Prop = TW.World->SpawnActor<AFSPropTarget>(AFSPropTarget::StaticClass(), FVector(300, 0, 200), FRotator::ZeroRotator, P);
+	if (!Attacker || !Prop) { AddError(TEXT("spawn failed")); return true; }
+	Prop->Setup(400.f, FVector(40.f, 40.f, 110.f));
+
+	UAbilitySystemComponent* Src = Attacker->GetAbilitySystemComponent();
+	UAbilitySystemComponent* Dst = Prop->GetAbilitySystemComponent();
+	FGameplayEffectSpecHandle Spec = Src->MakeOutgoingSpec(UFSGE_Damage::StaticClass(), 1.f, Src->MakeEffectContext());
+	Spec.Data->SetSetByCallerMagnitude(FFSTags::DataDamage(), -FSTuning::LightDamage);
+	Src->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), Dst);
+	Prop->OnHitTaken(FVector::ForwardVector);
+
+	double V = 0.0;
+	AddErrorIfFalse(Prop->GetDebugNumber(TEXT("attr.Health"), V) && FMath::IsNearlyEqual(V, 400.0 - FSTuning::LightDamage),
+		FString::Printf(TEXT("prop health %g after a %g-damage swing (want %g)"), V, FSTuning::LightDamage, 400.0 - FSTuning::LightDamage));
+	AddErrorIfFalse(Prop->GetDebugNumber(TEXT("hits_taken"), V) && FMath::IsNearlyEqual(V, 1.0), TEXT("prop counts the hit"));
+	AddErrorIfFalse(Prop->GetDebugNumber(TEXT("attr.MaxHealth"), V) && FMath::IsNearlyEqual(V, FSTuning::MaxHealth), TEXT("prop max health untouched"));
 	return true;
 }
 

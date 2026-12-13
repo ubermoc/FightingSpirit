@@ -17,6 +17,14 @@ Closed since the R41 list: SM_Bush tint root cause (R46), hills_mid ridge layer 
    compare.png and the walk_chase horizon; add 1-2 more pale haze-toned ridge layers at different depths/
    heights behind the tree line and soften the disc rim (larger ground disc or a fog ring); A/B upper-left
    cell + look at walk_chase. (R43 partial landed: +0.44.)
+   (R48 partial landed: +0.11, 63.99 -> 64.10 new best. The "add ridge layers" lever is EXHAUSTED: an
+   A/B hills_haze layer at 700-850 m was pixel-invisible at refcam (hills_mid spheres are nearer and
+   their bodies cover every row below their tops - reverted, see lesson) and the "disc rim" in ground
+   shots is the flat hills_mid top edge seen from ground level, not the 6 km plane edge. What the ref
+   rows actually differ on at the LEFT edge is tree-line HEIGHT: ref stays pale to v~77, our two
+   leftmost crowns topped at v55/v60. Lowered those two tops to v78/v80 -> upper-left silhouette matches
+   ref row-for-row. Remaining #1 delta: sky/fog tone is darker than ref near-horizon (v42-50: ours ~169
+   vs ref ~236) - a lighting/fog call, not geometry.)
 2. NEON SHARD BUSHES (right of refcam; right band of smoke/walk_ring/proportions; right edge of overview):
    R46 fixed the tint data-side (mesh_mat() first-caller-wins pinned SM_Bush to the foliage bed); the bright
    paper-card SHAPE remainder is the SM_Bush asset's own leaf cards - .uasset-side work. Test: crop the right
@@ -283,6 +291,9 @@ Also free: tree / bush / rock meshes (replace the sphere trees) and a skybox or 
       tree line (cheap shapes far away; instanced).
 - [ ] S6 Functional training props as hit targets: heavy bag, wing-chun dummy, striking posts register hits through GAS
       (gameplay effect / tag), sand ring = sparring circle, plum posts = footwork course. Scenario per prop.
+      DONE (R49): heavy bag / 3 striking posts / wing-chun dummy are GAS props (area JSON "gas_target" ->
+      AFSPropTarget hit proxy; damage, hits_taken, wobble, health regen; gas_props scenario PASS). Remaining:
+      sand ring sparring circle + plum-post footwork course.
 - [ ] S7 Talent trees per WS-D in docs/PLAN.md: `Content/Data/Talents/{physical,chi,general}.json` +
       `UFSTalentComponent` (points per level, tier gate 3x(tier-1) points in the same tree, nodes grant GAS abilities /
       attribute mods, respec) + `FS.Talents.*` automation tests.

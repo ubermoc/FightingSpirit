@@ -39,4 +39,10 @@ namespace FSTuning
 	constexpr float WalkSpeed = 600.f;
 	constexpr float JumpZVelocity = 700.f;
 	constexpr float GuardDuration = 0.6f;        // s the Guard stance ability stays active
+
+	// --- S6: GAS training props (area objects with "gas_target", AFSPropTarget) ---
+	constexpr float PropWobbleAmp = 6.f;         // cm lateral wobble amplitude on a hit
+	constexpr float PropWobbleDuration = 0.35f;  // s of damped wobble per hit
+	constexpr float PropRegenDelay = 2.f;        // s quiet after a hit before health regenerates
+	constexpr float PropRegenPerSecond = 400.f;  // hp/s while regenerating (reset for scenarios)
 }
