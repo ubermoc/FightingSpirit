@@ -167,6 +167,10 @@ MATERIALS = {
     # R9 tried a warmer stone (0.58,0.5,0.4): ring stones matched (191,169,135 vs 195,157,117) but the
     # global score slipped -> reverted; the cool cast is lighting, not albedo.
     "stone_light":  {"color": [0.55, 0.52, 0.46], "roughness": 0.9},
+    # R19 (worst cell bottom-centre-right): the ring border rendered as sparse cool-blue eggs vs the
+    # ref's close-set warm pebble band. Dedicated mat a touch warmer than stone_light (R9's global
+    # stone warming was reverted; a ring-only mat can warm the band without touching the chimney cap).
+    "stone_ring":   {"color": [0.55, 0.5, 0.4], "roughness": 0.95},
     "sand":         {"color": [0.72, 0.47, 0.27], "roughness": 1.0},
     "gravel":       {"color": [0.216, 0.2, 0.194], "roughness": 1.0},
     "path_stone":   {"color": [0.4, 0.34, 0.22], "roughness": 0.95},
@@ -486,12 +490,16 @@ def build_training():
     # - the scorer prefers the smaller close-set ring; keep 40 x (30,26,13).
     cx, cy = _fit_ring_centre()
     add("cylinder", (cx, cy, 2), (650, 650, 4), "sand", name="SandRing", collide=False)
-    for i in range(40):
-        t = 2 * math.pi * i / 40
+    # R19 (worst cell bottom-centre-right): 40 stones on r340 left ~23 cm grass gaps, so the border
+    # read as sparse blue eggs; the ref band is close-set pebbles. 56 stones at the same small size
+    # (R7c: the scorer prefers small stones) close the gaps to ~8 cm.
+    NSTONE = 56
+    for i in range(NSTONE):
+        t = 2 * math.pi * i / NSTONE
         # R10: collide=False - the pebble border was the only decorative trim with collision;
         # the walking player was shoved up ~5 cm on it (loc.z 92.1 -> 96.9, height 175.6 -> 157.4),
         # tripping every walk-path measurement. Flat trim, like SandRing/PathStone: no collision.
-        add("sphere", (cx + 340 * math.cos(t), cy + 340 * math.sin(t), 6), (30, 26, 13), "stone_light",
+        add("sphere", (cx + 340 * math.cos(t), cy + 340 * math.sin(t), 6), (30, 26, 13), "stone_ring",
             (0, math.degrees(t), 0), name=f"RingStone_{i + 1}", collide=False)
     for n, ang in (("SandRing_L", None), ("SandRing_R", None), ("SandRing_T", None), ("SandRing_B", None)):
         pts = [project((cx + 345 * math.cos(2 * math.pi * j / 180), cy + 345 * math.sin(2 * math.pi * j / 180), 0)) for j in range(180)]
@@ -566,8 +574,10 @@ def build_fence_line(prefix, pixels, spacing=250.0, post_h=115.0, rails=(55.0, 1
             add("cube", (p[0], p[1], post_h / 2), (20, 20, post_h), "fence_wood", name=f"{prefix}_Post_{k}")
         if si in gaps:
             continue
+        # R19 (worst cell bottom-centre-right): 14x16 rails rendered as pale thick slabs casting a
+        # wide dark shadow wedge; the ref rails are slim weathered boards -> 10x10.
         for ri, z in enumerate(rails):
-            add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, 14, 16), "fence_wood",
+            add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, 10, 10), "fence_wood",
                 (0, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0), name=f"{prefix}_Rail_{si + 1}_{ri + 1}")
 
 

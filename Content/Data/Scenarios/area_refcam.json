@@ -562,6 +562,38 @@
       "op": "<",
       "value": -282.3,
       "label": "deterministic spawn: player y < -282.3 (area player_start -342.3 plus 60)"
+    },
+    {
+      "measure": [
+        "screen.RingStone_56.onscreen",
+        "object.RingStone_56.width",
+        "object.RingStone_28.width",
+        "object.Fence_Front_Rail_1_1.height"
+      ]
+    },
+    {
+      "check": "screen.RingStone_56.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R19: the denser 56-stone ring band reaches the refcam frame (worst-cell fix)"
+    },
+    {
+      "check": "object.RingStone_56.width",
+      "op": "<=",
+      "value": 34,
+      "label": "R7c: ring stones stay small (30 cm mat, world AABB <= 34)"
+    },
+    {
+      "check": "object.RingStone_28.width",
+      "op": ">=",
+      "value": 20,
+      "label": "R19: ring stones are real pebbles, not specks (AABB >= 20)"
+    },
+    {
+      "check": "object.Fence_Front_Rail_1_1.height",
+      "op": "<=",
+      "value": 12,
+      "label": "R19: fence rails slim boards (10 cm), not thick slabs"
     }
   ]
 }
