@@ -2,21 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 2 (build)
-- S1 first testable part: new scenario key `screen.<Name>.<u|v|depth|onscreen>` (FSScenarioSubsystem): projects a
-  named object's bounds centre through the current view (camera manager POV, horizontal fov, viewport aspect) to
-  normalised screen coords. Pure helper `FFSScenario::ProjectToScreen` + unit test `FS.Scenario.ProjectToScreen`
-  (axis point -> centre, fov edge -> u=1, behind -> rejected, SandRing/Cabin match training_yard.py project()).
-- area_refcam now measures + checks 7 masses against boxes taken from the reference picks (cabin left-centre,
-  deck centre, heavy bag, sand ring lower right, pergola right, gate + path stone foreground). In-engine values match
-  the Python projection to 3 decimals (e.g. SandRing 0.776/0.784). Proved the check bites: a temp copy with the
-  camera yawed 8 deg failed 8 checks (file removed afterwards).
-- BUILD OK, UNIT 8/8, test.ps1 -All 5/5 PASS, VISUAL SCORE 55.46 (unchanged; the shot itself was not touched).
-- compare.png: every big mass sits where the reference has it. Still wrong: the garden rows are huge and fill the
-  centre-right band (the reference garden is further back and smaller), background crowns are big dark blobs where
-  the reference has sky/hills (top-left), the cabin walls read near-black, the gravel drive is a flat grey slab.
-- Next: S1 remaining (garden band screen check + move/shrink the garden), or area rounds on upper-right/top-left.
-
 ## Round 3 (area)
 - Critic fixes applied in training_yard.py: sun lower + warmer (first try 18 deg read too dark with long
   foreground shadows: score 54.44; settled at 25 deg, intensity 10 -> 14, sky fill 1.5 -> 2.0, fog 0.006 -> 0.008
@@ -976,3 +961,21 @@ ock_wall is the owner-note pick.
   appended, no new judgement calls.
 - Next: per owner-notes, S9 (2b) remainder - wire the 11 A_<Clip>_Manny montages into the GAS
   abilities data-driven + a scenario that plays each and asserts it ran.
+
+## Round 42 (build): S9 (2b) remainder - retargeted Brawler clips wired into GAS, data-driven.
+- Content/Data/AbilityAnims.json: retargeted_dir + abilities{tag -> "combo"[] / "anim"}; binds
+  Ability.Melee.Light -> [A_Atk_P_1, A_Atk_P_2, A_Atk_K_1]_Manny (LightComboLength=3) and Ability.Dash ->
+  A_Quickstep_F_Manny. AFSCharacter::GetAttackAnim prefers the bound combo, GetDashAnim the bound single;
+  loader resolves "dir/name.name" once (function-local static cache) and a missing file/entry/asset falls
+  back to the legacy Manny MM_Attack anims. PlayOneShot counts per clip -> new debug key anim.<Name>
+  (scenario-checkable "montage ran" without pixels). UFSAbility_Dash plays its clip after the launch.
+- Proof: BUILD OK + UNIT 19/19 (build-20261213-041830) incl. new FS.GAS.AnimWiring (all 4 bindings on Manny's
+  skeleton, nonzero lengths, activate-and-count 1/1/1 + quickstep >= 1). tools\test.ps1 -All 8/8 PASS
+  (loop/runs/20261213-041910) incl. new gas_anims.json - 5/5 checks: P_1/P_2/K_1 each played exactly once,
+  combo reached 3, quickstep played. VISUAL 63.42 == previous (no area edit; best 63.48, ratchet safe),
+  known_red empty, zero Error lines in any console.txt. Screenshots opened: gas_anims.png + gas_basics.png
+  show Manny standing/idle in the field past the fence with the cabin and pergola behind - normal idle pose
+  after the 0.3 s dash settle, no broken/stretching pose, no regression vs R41; compare.png unchanged
+  (same worst cells: upper-left 0.46, upper-centre-right 0.40, bottom-centre-right 0.39, bottom-centre-left 0.36).
+- No FSTuning.h change -> no build-log entry. Nothing committed. Next: S9 (2c) - Hit_F/B victim react in
+  LightAttack, Guard_Idle, Walk_F/B via ABP (then a Tom-fighter round if the owner wants Tom driven).

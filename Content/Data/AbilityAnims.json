@@ -1,0 +1,11 @@
+{
+  "retargeted_dir": "/Game/Characters/Brawler/Retargeted",
+  "abilities": {
+    "Ability.Melee.Light": {
+      "combo": ["A_Atk_P_1_Manny", "A_Atk_P_2_Manny", "A_Atk_K_1_Manny"]
+    },
+    "Ability.Dash": {
+      "anim": "A_Quickstep_F_Manny"
+    }
+  }
+}

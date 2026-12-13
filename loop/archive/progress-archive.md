@@ -19,3 +19,18 @@
   too red). Also top-left/upper-left: the reference has sky and light hills, the render has dark trees. Then grass
   hue (less yellow) and cabin wood brightness.
 
+## Round 2 (build)
+- S1 first testable part: new scenario key `screen.<Name>.<u|v|depth|onscreen>` (FSScenarioSubsystem): projects a
+  named object's bounds centre through the current view (camera manager POV, horizontal fov, viewport aspect) to
+  normalised screen coords. Pure helper `FFSScenario::ProjectToScreen` + unit test `FS.Scenario.ProjectToScreen`
+  (axis point -> centre, fov edge -> u=1, behind -> rejected, SandRing/Cabin match training_yard.py project()).
+- area_refcam now measures + checks 7 masses against boxes taken from the reference picks (cabin left-centre,
+  deck centre, heavy bag, sand ring lower right, pergola right, gate + path stone foreground). In-engine values match
+  the Python projection to 3 decimals (e.g. SandRing 0.776/0.784). Proved the check bites: a temp copy with the
+  camera yawed 8 deg failed 8 checks (file removed afterwards).
+- BUILD OK, UNIT 8/8, test.ps1 -All 5/5 PASS, VISUAL SCORE 55.46 (unchanged; the shot itself was not touched).
+- compare.png: every big mass sits where the reference has it. Still wrong: the garden rows are huge and fill the
+  centre-right band (the reference garden is further back and smaller), background crowns are big dark blobs where
+  the reference has sky/hills (top-left), the cabin walls read near-black, the gravel drive is a flat grey slab.
+- Next: S1 remaining (garden band screen check + move/shrink the garden), or area rounds on upper-right/top-left.
+

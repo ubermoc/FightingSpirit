@@ -1,0 +1,78 @@
+{
+  "name": "gas_anims",
+  "area": "training_yard",
+  "timeout": 40,
+  "steps": [
+    {
+      "wait": 1.0
+    },
+    {
+      "teleport": [
+        -2320,
+        -2600,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "check": "player.anim.A_Atk_P_1_Manny",
+      "op": ">=",
+      "value": 1,
+      "label": "combo hit 1 plays retargeted Atk_P_1"
+    },
+    {
+      "check": "player.anim.A_Atk_P_2_Manny",
+      "op": ">=",
+      "value": 1,
+      "label": "combo hit 2 plays retargeted Atk_P_2"
+    },
+    {
+      "check": "player.anim.A_Atk_K_1_Manny",
+      "op": ">=",
+      "value": 1,
+      "label": "combo hit 3 plays retargeted Atk_K_1"
+    },
+    {
+      "check": "player.combo",
+      "op": ">=",
+      "value": 3,
+      "label": "combo string reaches 3"
+    },
+    {
+      "press": "Dash"
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "check": "player.anim.A_Quickstep_F_Manny",
+      "op": ">=",
+      "value": 1,
+      "label": "dash plays retargeted quickstep"
+    },
+    {
+      "shot": "gas_anims"
+    }
+  ]
+}

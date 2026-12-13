@@ -151,6 +151,8 @@ void UFSAbility_Dash::ActivateAbility(const FGameplayAbilitySpecHandle Handle, c
 		}
 		Dir = Dir.GetSafeNormal();
 		Char->LaunchCharacter(Dir * FSTuning::DashSpeed, true, false);
+		// Retargeted quickstep (Content/Data/AbilityAnims.json); nullptr keeps the silent dash.
+		Char->PlayOneShot(Char->GetDashAnim());
 	}
 	EndAfter(FSTuning::DashDuration);
 }

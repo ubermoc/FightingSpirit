@@ -39,14 +39,18 @@ public:
 	/**
 	 * Numbers the test harness can check (debug_state). Keys: loc.x loc.y loc.z speed grounded
 	 * height (feet to top of head, cm) attr.<Health|MaxHealth|Ki|MaxKi|Stamina|MaxStamina>
-	 * tag.<Gameplay.Tag> combo hits_dealt hits_taken. Returns false for unknown keys.
+	 * tag.<Gameplay.Tag> combo hits_dealt hits_taken anim.<AnimName> (how many times this clip
+	 * has been played; 0 when never). Returns false for unknown keys.
 	 */
 	bool GetDebugNumber(const FString& Key, double& Out) const;
 
 	// --- called by abilities ---
 	int32 AdvanceCombo(float Now);   // returns the 0-based hit index of this swing
 	void PlayOneShot(UAnimSequenceBase* Anim, float PlayRate = 1.f);
+	/** Light string hit `Index`; retargeted Brawler clip from Content/Data/AbilityAnims.json when present, else legacy Manny anims. */
 	UAnimSequenceBase* GetAttackAnim(int32 Index) const;
+	/** Clip the Dash ability plays (AbilityAnims.json "Ability.Dash"); nullptr when unconfigured. */
+	UAnimSequenceBase* GetDashAnim() const;
 	void NotifyHitDealt() { ++HitsDealt; }
 	void NotifyHitTaken() { ++HitsTaken; }
 
@@ -79,6 +83,8 @@ private:
 	UPROPERTY() TObjectPtr<UInputMappingContext> MappingContext;
 	UPROPERTY() TMap<FName, TObjectPtr<UInputAction>> Actions;
 	UPROPERTY() TArray<TObjectPtr<UAnimSequenceBase>> AttackAnims;
+	/** Play counts per clip (FName -> times), exposed to scenarios as anim.<Name>. */
+	TMap<FName, int32> AnimPlayCounts;
 
 	bool bAbilitiesGranted = false;
 	int32 ComboIndex = -1;

@@ -6,6 +6,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Dom/JsonObject.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/SkeletalMesh.h"
 #include "EnhancedInputComponent.h"
@@ -16,6 +17,10 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "UObject/ConstructorHelpers.h"
 #include "FSAbilities.h"
 #include "FSAttributeSet.h"
@@ -33,6 +38,71 @@ namespace FSCharacterAssets
 		TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Attack/MM_Attack_03.MM_Attack_03"),
 	};
 	static const FName AttackSlot(TEXT("DefaultSlot"));
+}
+
+// ---------------------------------------------------------------------------
+// Ability anim bindings (S9 2b, owner 2026-12-13): Content/Data/AbilityAnims.json maps GAS
+// ability tags to retargeted Brawler clips (built by Content/Data/import_retarget_brawler.py).
+// Loaded once, cached; a missing file / entry / asset falls back to the legacy Manny anims so
+// the game stays playable without the Brawler content.
+// ---------------------------------------------------------------------------
+namespace FSAnimConfig
+{
+	struct FBindings
+	{
+		TMap<FString, TArray<UAnimSequenceBase*>> Combos;   // ability tag string -> light string clips
+		TMap<FString, UAnimSequenceBase*> Singles;          // ability tag string -> one-shot clip
+	};
+
+	FBindings Load();
+
+	const FBindings& Get()
+	{
+		static const FBindings B = Load();
+		return B;
+	}
+
+	UAnimSequenceBase* Resolve(const FString& Dir, const FString& Name)
+	{
+		if (Dir.IsEmpty() || Name.IsEmpty()) { return nullptr; }
+		// "Dir/Name" alone resolves to the package default object; name the object explicitly.
+		return LoadObject<UAnimSequenceBase>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), *Dir, *Name, *Name));
+	}
+
+	FBindings Load()
+	{
+		FBindings Out;
+		FString Text;
+		const FString Path = FPaths::ProjectDir() / TEXT("Content/Data/AbilityAnims.json");
+		if (!FFileHelper::LoadFileToString(Text, *Path)) { return Out; }
+		TSharedPtr<FJsonObject> Root;
+		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid()) { return Out; }
+		FString Dir;
+		Root->TryGetStringField(TEXT("retargeted_dir"), Dir);
+		const TSharedPtr<FJsonObject>* Abilities = nullptr;
+		if (!Root->TryGetObjectField(TEXT("abilities"), Abilities) || !(*Abilities).IsValid()) { return Out; }
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*Abilities)->Values)
+		{
+			const TSharedPtr<FJsonObject>* Entry = nullptr;
+			if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(Entry) || !(*Entry).IsValid()) { continue; }
+			TArray<FString> ComboNames;
+			if ((*Entry)->TryGetStringArrayField(TEXT("combo"), ComboNames))
+			{
+				TArray<UAnimSequenceBase*> Clips;
+				for (const FString& N : ComboNames)
+				{
+					if (UAnimSequenceBase* Anim = Resolve(Dir, N)) { Clips.Add(Anim); }
+				}
+				if (Clips.Num() > 0) { Out.Combos.Add(Pair.Key, Clips); }
+			}
+			FString Single;
+			if ((*Entry)->TryGetStringField(TEXT("anim"), Single))
+			{
+				if (UAnimSequenceBase* Anim = Resolve(Dir, Single)) { Out.Singles.Add(Pair.Key, Anim); }
+			}
+		}
+		return Out;
+	}
 }
 
 AFSCharacter::AFSCharacter()
@@ -302,13 +372,24 @@ int32 AFSCharacter::AdvanceCombo(float Now)
 
 UAnimSequenceBase* AFSCharacter::GetAttackAnim(int32 Index) const
 {
+	// Retargeted Brawler clips win when AbilityAnims.json binds the light string; else legacy Manny anims.
+	if (const TArray<UAnimSequenceBase*>* Combo = FSAnimConfig::Get().Combos.Find(TEXT("Ability.Melee.Light")))
+	{
+		if (Combo->Num() > 0) { return (*Combo)[FMath::Abs(Index) % Combo->Num()]; }
+	}
 	if (AttackAnims.Num() == 0) { return nullptr; }
 	return AttackAnims[FMath::Abs(Index) % AttackAnims.Num()];
+}
+
+UAnimSequenceBase* AFSCharacter::GetDashAnim() const
+{
+	return FSAnimConfig::Get().Singles.FindRef(TEXT("Ability.Dash"));
 }
 
 void AFSCharacter::PlayOneShot(UAnimSequenceBase* Anim, float PlayRate)
 {
 	if (!Anim || !GetMesh()) { return; }
+	++AnimPlayCounts.FindOrAdd(Anim->GetFName());
 	// ABP_Unarmed contains a DefaultSlot node, so a dynamic slot montage layers the clip over locomotion.
 	if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
 	{
@@ -349,6 +430,7 @@ bool AFSCharacter::GetDebugNumber(const FString& Key, double& Out) const
 	if (Key == TEXT("combo")) { Out = ComboIndex + 1; return true; }
 	if (Key == TEXT("hits_dealt")) { Out = HitsDealt; return true; }
 	if (Key == TEXT("hits_taken")) { Out = HitsTaken; return true; }
+	if (Key.StartsWith(TEXT("anim."))) { Out = AnimPlayCounts.FindRef(FName(*Key.RightChop(5))); return true; }
 
 	if (Key.StartsWith(TEXT("attr.")))
 	{

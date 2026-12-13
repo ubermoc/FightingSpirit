@@ -683,6 +683,58 @@ bool FFSGasDamageTest::RunTest(const FString& Parameters)
 }
 
 // ---------------------------------------------------------------------------
+// S9 step (2b) part 2 (owner 2026-12-13): the retargeted Brawler clips (A_<Clip>_Manny) are wired
+// into the GAS abilities DATA-DRIVEN - Content/Data/AbilityAnims.json binds Ability.Melee.Light to
+// a combo and Ability.Dash to one clip; AFSCharacter plays them through the DefaultSlot montage and
+// counts plays so scenarios can assert "the montage ran" (debug key anim.<Name>).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSGasAnimWiringTest, "FS.GAS.AnimWiring", FSTest::Flags)
+bool FFSGasAnimWiringTest::RunTest(const FString& Parameters)
+{
+	USkeletalMesh* Manny = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
+	if (!Manny || !Manny->GetSkeleton()) { AddError(TEXT("Manny skeleton missing")); return true; }
+	const USkeleton* MannySkel = Manny->GetSkeleton();
+
+	auto CheckClip = [this, MannySkel](UAnimSequenceBase* Anim, const TCHAR* What)
+	{
+		if (!AddErrorIfFalse(Anim != nullptr, FString::Printf(TEXT("%s: no clip bound (AbilityAnims.json?)"), What))) { return; }
+		AddErrorIfFalse(Anim->GetSkeleton() == MannySkel, FString::Printf(TEXT("%s: %s not on Manny's skeleton"), What, *Anim->GetName()));
+		AddErrorIfFalse(Anim->GetPlayLength() > KINDA_SMALL_NUMBER, FString::Printf(TEXT("%s: %s length %.3f"), What, *Anim->GetName(), Anim->GetPlayLength()));
+	};
+
+	FSTest::FScopedTestWorld TW;
+	AFSCharacter* C = FSTest::SpawnFighter(TW.World);
+	if (!C) { AddError(TEXT("spawn failed")); return true; }
+	UAbilitySystemComponent* ASC = C->GetAbilitySystemComponent();
+	if (!ASC) { AddError(TEXT("no ASC")); return true; }
+
+	// The bindings resolve to real retargeted assets.
+	for (int32 i = 0; i < FSTuning::LightComboLength; ++i)
+	{
+		CheckClip(C->GetAttackAnim(i), *FString::Printf(TEXT("combo hit %d"), i));
+	}
+	CheckClip(C->GetDashAnim(), TEXT("dash"));
+
+	// Playing the abilities plays (and counts) the bound clips.
+	auto CountOf = [C](const UAnimSequenceBase* Anim)
+	{
+		double N = -1;
+		C->GetDebugNumber(FString::Printf(TEXT("anim.%s"), *Anim->GetName()), N);
+		return N;
+	};
+	ASC->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::MeleeLight()));
+	UAnimSequenceBase* First = C->GetAttackAnim(0);
+	AddErrorIfFalse(CountOf(First) == 1, FString::Printf(TEXT("combo hit 1 played %s x%g"), *First->GetName(), CountOf(First)));
+	const bool bSecond = ASC->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::MeleeLight()));
+	UAnimSequenceBase* Second = C->GetAttackAnim(1);
+	AddErrorIfFalse(bSecond && CountOf(Second) == 1,
+		FString::Printf(TEXT("combo hit 2 played %s x%g"), *Second->GetName(), CountOf(Second)));
+	ASC->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::Dash()));
+	const UAnimSequenceBase* Dash = C->GetDashAnim();
+	AddErrorIfFalse(CountOf(Dash) >= 1, FString::Printf(TEXT("dash played %s x%g"), *Dash->GetName(), CountOf(Dash)));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 #if WITH_DEV_AUTOMATION_TESTS
 namespace FSTextureTest
 {
