@@ -150,6 +150,12 @@
       "wait": 0.5
     },
     {
+      "check": "screen.Wear_Bag.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R57: the bag-stand wear patch is in the wear_bag shot (the shot that exposed the pink-patch bug must keep showing it)"
+    },
+    {
       "shot": "wear_bag"
     },
     {

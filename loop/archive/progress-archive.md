@@ -419,3 +419,22 @@
 - Next: top-10 #5 porch read and #8 pergola open structure (area rounds); S3/S5 crown/hill/orchard
   texture work.
 
+## Round 17 (review)
+- No game code changed. tools\build.ps1 BUILD OK + UNIT 9/9 (loop/runs/build-20261212-223201);
+  tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-223221), VISUAL SCORE 62.2 (best 62.17, no drop);
+  known_red.txt empty - nothing red. FSTuning.h untouched, so no build-log entry.
+- Opened every screenshot: refcam.png (composition matches; all four worst cells silhouette/texture, not
+  colour), compare.png, proportions.png (props read at Manny scale; pink blob bottom-centre is the porch
+  flower pot - intended), smoke.png (Manny runs the ring), walk_ring.png (stands on the stone line),
+  walk_chase.png (garden bars + orchard lollipops unmistakable at eye level), gas_basics.png (GAS test
+  mannequins on the plain - fine).
+- Rewrote the top of loop/fix_plan.md as the new R17 top-10: #1 flat-colour plateau -> start S8 textures;
+  #2 bottom-centre-right post/ring silhouette; #3 porch+crowns+chimney; #4 orchard; #5 deck+gravel drive;
+  #6 pergola box; #7 garden bars; #8 fence/gate solid slabs; #9 sphere vegetation vs free meshes;
+  #10 hill horizon band. Closed items (R12/R14/R15/R16 fixes) noted as done.
+- lessons.md stays at 59 lines (<= 150); added one lesson: plateau + deltaE <= 6.2 across worst cells means
+  the albedo game is over, move to silhouette/texture (S8).
+- needs-owner.md: no new judgement calls; the two open questions (refcam pitch contract, wing-chun dummy
+  restyle) got a dated status line.
+- Next: S8 step (1) - gen_textures.py + 4 tiling PNGs + unit test (top-10 #1). No commit (loop policy).
+

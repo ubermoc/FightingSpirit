@@ -238,6 +238,10 @@ MATERIALS = {
     # T_MudLeaves gives the mud texture; tint calibrated between the photo samples (dummy ground
     # ~(125,112,89) and gate-path ~(203,171,136) sRGB, both warmer/lighter than the garden soil);
     # macro noise breaks the edge so each patch reads worn, not painted.
+    # R57 bug (top-10 #2): patches rendered pink-mauve - the scan's GREEN weeds forced a B 3.6x
+    # tint boost that pushed every pixel grey-pink. Content/Data/fix_mudleaves.py dried the weeds
+    # to the soil brown (per-pixel, seamless); colour kept - the mean albedo was already right and
+    # the dried texture now renders soil (141,125,103), between the photo samples.
     "wear_dirt":    {"color": [0.26, 0.20, 0.13], "roughness": 1.0, "shader": "patch",
                      "texture": "T_MudLeaves", "tiling_cm": 90, "macro_cm": 260, "edge_softness": 0.5},
     "stake":        {"color": [0.42, 0.34, 0.25], "roughness": 0.9},

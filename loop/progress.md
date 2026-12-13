@@ -2,25 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 17 (review)
-- No game code changed. tools\build.ps1 BUILD OK + UNIT 9/9 (loop/runs/build-20261212-223201);
-  tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-223221), VISUAL SCORE 62.2 (best 62.17, no drop);
-  known_red.txt empty - nothing red. FSTuning.h untouched, so no build-log entry.
-- Opened every screenshot: refcam.png (composition matches; all four worst cells silhouette/texture, not
-  colour), compare.png, proportions.png (props read at Manny scale; pink blob bottom-centre is the porch
-  flower pot - intended), smoke.png (Manny runs the ring), walk_ring.png (stands on the stone line),
-  walk_chase.png (garden bars + orchard lollipops unmistakable at eye level), gas_basics.png (GAS test
-  mannequins on the plain - fine).
-- Rewrote the top of loop/fix_plan.md as the new R17 top-10: #1 flat-colour plateau -> start S8 textures;
-  #2 bottom-centre-right post/ring silhouette; #3 porch+crowns+chimney; #4 orchard; #5 deck+gravel drive;
-  #6 pergola box; #7 garden bars; #8 fence/gate solid slabs; #9 sphere vegetation vs free meshes;
-  #10 hill horizon band. Closed items (R12/R14/R15/R16 fixes) noted as done.
-- lessons.md stays at 59 lines (<= 150); added one lesson: plateau + deltaE <= 6.2 across worst cells means
-  the albedo game is over, move to silhouette/texture (S8).
-- needs-owner.md: no new judgement calls; the two open questions (refcam pitch contract, wing-chun dummy
-  restyle) got a dated status line.
-- Next: S8 step (1) - gen_textures.py + 4 tiling PNGs + unit test (top-10 #1). No commit (loop policy).
-
 ## Round 18 (build)
 - S8 step (1): the procedural texture generator. tools/ is frozen, so the generator lives at
   Content/Data/gen_textures.py (deterministic, fixed seeds, PIL+numpy): four seamless 1024x1024 sRGB albedo
@@ -907,3 +888,32 @@ ock_wall is the owner-note pick.
   vs 175.4 Manny). No C++ / FSTuning.h change. Nothing committed.
 - Next: sky band rows 0-60 still ~0.85x dark (SkyAtmosphere tint = C++, review/build round), or worst crop
   lawn_fg tuft geometry / stump_field wood tone.
+
+## Round 57 (bugs) - top-10 #2: wear patches rendered pink-mauve (tint over-boost of B)
+- NOTE: AGENTS.md does not exist anywhere in this worktree (checked repo root + all dirs); proceeded from
+  owner-notes/plan per instructions.
+- BUILD OK + UNIT 27/27 first (build-20261213-115819); 20261213-114950: 13/13 PASS, VISUAL 65.06, known_red
+  empty. Bug picked from fix_plan top-10 #2, confirmed in wear_bag.png + lawn_closeup.png: R52 dirt patches
+  render pink-purple mottled slabs, not trodden warm brown.
+- ROOT CAUSE (numerically confirmed): FSAreaBuilder::TextureTint = colour / mean(texture), per linear
+  channel. T_MudLeaves mixes warm soil with GREEN weeds -> mean (0.139,0.100,0.036); the wear_dirt target
+  (0.26,0.20,0.13) then needs tint (1.87, 2.00, 3.60): B boosted 3.6x. A soil pixel (117,82,61) rendered
+  (156,114,114) grey-pink vs the photo's dirt (125,112,89)..(203,171,136). The mean albedo was ALWAYS right
+  (mean(tex*tint) == colour by construction) - only the per-pixel hue was wrong.
+- FIX (Content/Data only): Content/Data/fix_mudleaves.py re-hues EVERY pixel to the dominant soil brown
+  (117,82,61) preserving per-pixel luminance - unambiguous warm, wrap-adjacent so the tile stays seamless,
+  1024^2 8-bit preserved for FS.Textures.TilingPngs + the C++ loader. New linear mean (0.173,0.082,0.045)
+  -> TEX_MEAN in import_yard_meshes.py updated; tint now (1.50,2.44,2.88); soil renders (141,125,103),
+  between the photo samples. wear_dirt colour + all six Wear_* patches unchanged; JSON regen byte-identical
+  (comments only). (The soil mesh slot is the pot-dirt face only - no headless re-import needed.)
+- REGRESSION: new unit test FS.Textures.WearPatchWarm reads the real training_yard.json wear_dirt + texture
+  and fails if <98% of pixels render warm (R>G>B) under the true tint (old texture: ~45% failed). scatter_
+  closeup extended with screen.Wear_Bag.onscreen == 1 so the exposing shot can never silently drop.
+- VERIFICATION: BUILD OK + UNIT 28/28 (build-20261213-120549). scatter_closeup PASS (20261213-120637).
+  A/B crops of wear_bag.png (temp wear_before/after.png) opened: before = mauve mottled slab, after = even
+  trodden grey-brown with soft worn edges; lawn_closeup path patch now brown, gas_props + compare.png clean.
+  -All 13/13 PASS (20261213-120759), VISUAL 65.07 vs best 65.08 (-0.01, bug ratchet 3.0), proportions green
+  (door 203.5, rail 140, fence 115.2, bag bottom 85). No FSTuning.h change -> no build-log entry. Nothing
+  committed.
+- Next: top-10 #3 neon shard bushes (mesh-side leaf-card darkening) or #4 pergola shadow triangle (data-side
+  cast_shadow:false - cheap).

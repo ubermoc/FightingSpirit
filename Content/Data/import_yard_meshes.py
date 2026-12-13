@@ -90,7 +90,7 @@ ROUGH = {"window_glass": 0.1, "metal": 0.5, "metal_rust": 0.7, "plastic_blue": 0
 TEX_MEAN = {
     "T_CabinSiding": (0.1343, 0.1243, 0.0981), "T_ChimneyStone": (0.1753, 0.1138, 0.0577),
     "T_DeckPlanks": (0.0814, 0.0814, 0.0814), "T_FencePost": (0.1230, 0.0915, 0.0638),
-    "T_FenceRail": (0.1230, 0.0915, 0.0638), "T_MudLeaves": (0.1388, 0.1002, 0.0361),
+    "T_FenceRail": (0.1230, 0.0915, 0.0638), "T_MudLeaves": (0.1731, 0.0819, 0.0452),   # R57 dried (fix_mudleaves.py)
     "T_PorchWood": (0.0820, 0.0582, 0.0441), "T_RoofShingle": (0.1353, 0.1067, 0.1217),
     "T_SandRing": (0.3819, 0.3062, 0.1622), "T_Stone": (0.3021, 0.2720, 0.2209), "T_Wood": (0.3200, 0.1726, 0.0832),
 }

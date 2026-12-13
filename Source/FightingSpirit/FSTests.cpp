@@ -970,6 +970,85 @@ bool FFSTextureTilingTest::RunTest(const FString& Parameters)
 }
 
 // ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSWearPatchWarmTest, "FS.Textures.WearPatchWarm", FSTest::Flags)
+bool FFSWearPatchWarmTest::RunTest(const FString& Parameters)
+{
+	// R57 bug (top-10 #2): the R52 wear patches rendered pink-mauve because T_MudLeaves mixed warm
+	// soil with GREEN weeds, forcing FSAreaBuilder's Tint = color / mean to boost B 3.6x against R
+	// 1.87x - every pixel left the warm range. Content/Data/fix_mudleaves.py dried the weeds to the
+	// soil brown. This test pins the fix on the real files: with the area JSON's wear_dirt colour,
+	// virtually EVERY texture pixel must render warm (R > G > B), not just the mean.
+	auto ToLinear = [](float C) { return C <= 0.040408f ? C / 12.92f : FMath::Pow((C + 0.055f) / 1.055f, 2.4f); };
+	auto ToSrgb = [](float C) { return C <= 0.0031308f ? 12.92f * C : 1.055f * FMath::Pow(C, 1.0f / 2.4f) - 0.055f; };
+	const FString AreaPath = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/Areas/training_yard.json"));
+	FString Text;
+	TSharedPtr<FJsonObject> Root;
+	AddErrorIfFalse(FFileHelper::LoadFileToString(Text, *AreaPath)
+		&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root.IsValid(),
+		FString::Printf(TEXT("%s did not parse"), *AreaPath));
+	if (!Root.IsValid()) { return true; }
+	const TSharedPtr<FJsonObject>* Mats = nullptr;
+	AddErrorIfFalse(Root->TryGetObjectField(TEXT("materials"), Mats), "no materials object");
+	const TSharedPtr<FJsonObject>* Mat = nullptr;
+	AddErrorIfFalse(Mats && (*Mats)->TryGetObjectField(TEXT("wear_dirt"), Mat), "no wear_dirt material");
+	if (!Mat || !Mat->IsValid()) { return true; }
+	TArray<double> Color;
+	{
+		const TArray<TSharedPtr<FJsonValue>>* ColorArr = nullptr;
+		if ((*Mat)->TryGetArrayField(TEXT("color"), ColorArr))
+		{
+			for (const TSharedPtr<FJsonValue>& V : *ColorArr)
+			{
+				double D = 0.0;
+				V->TryGetNumber(D);
+				Color.Add(D);
+			}
+		}
+	}
+	AddErrorIfFalse(Color.Num() == 3, "wear_dirt.color missing");
+	FString TexName;
+	AddErrorIfFalse((*Mat)->TryGetStringField(TEXT("texture"), TexName) && !TexName.IsEmpty(), "wear_dirt.texture missing");
+	FString TexPath = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Textures"), TexName) + TEXT(".png");
+	FImage Img;
+	if (!AddErrorIfFalse(FImageUtils::LoadImage(*TexPath, Img) && Img.Format == ERawImageFormat::BGRA8,
+		FString::Printf(TEXT("%s not loadable as 8-bit RGB"), *TexPath))) { return true; }
+	// FSAreaBuilder::TextureTint: per-channel target/mean in linear light (clamped 0..8).
+	FLinearColor Sum = FLinearColor::Black;
+	const int32 N = Img.SizeX * Img.SizeY;
+	const FColor* Src = reinterpret_cast<const FColor*>(Img.RawData.GetData());
+	for (int32 i = 0; i < N; ++i)
+	{
+		Sum.R += ToLinear(Src[i].R / 255.f); Sum.G += ToLinear(Src[i].G / 255.f); Sum.B += ToLinear(Src[i].B / 255.f);
+	}
+	FLinearColor Mean(Sum.R / N, Sum.G / N, Sum.B / N);
+	FLinearColor Tint(
+		Mean.R < 1e-3f ? 1.f : FMath::Clamp(Color[0] / Mean.R, 0.f, 8.f),
+		Mean.G < 1e-3f ? 1.f : FMath::Clamp(Color[1] / Mean.G, 0.f, 8.f),
+		Mean.B < 1e-3f ? 1.f : FMath::Clamp(Color[2] / Mean.B, 0.f, 8.f));
+	AddInfo(FString::Printf(TEXT("wear_dirt tint (%.2f, %.2f, %.2f) from mean (%.4f, %.4f, %.4f)"), Tint.R, Tint.G, Tint.B, Mean.R, Mean.G, Mean.B));
+	// Every sampled pixel must render warm: sRGB R > G > B. (Green weeds under the old texture
+	// rendered G > R; ~45% of the old scan failed this, the dried scan must pass ~100%.)
+	int32 Warm = 0, Total = 0;
+	for (int32 y = 0; y < Img.SizeY; y += 4)
+	{
+		for (int32 x = 0; x < Img.SizeX; x += 4)
+		{
+			const FColor& Px = Src[y * Img.SizeX + x];
+			const float R = ToSrgb(ToLinear(Px.R / 255.f) * Tint.R);
+			const float G = ToSrgb(ToLinear(Px.G / 255.f) * Tint.G);
+			const float B = ToSrgb(ToLinear(Px.B / 255.f) * Tint.B);
+			++Total;
+			Warm += (R > G && G > B) ? 1 : 0;
+		}
+	}
+	const double Fraction = static_cast<double>(Warm) / Total;
+	AddErrorIfFalse(Fraction >= 0.98,
+		FString::Printf(TEXT("wear patch texture renders cool on %.0f%% of pixels (warm %.0f%%) - re-run Content/Data/fix_mudleaves.py"), 100.0 * (1.0 - Fraction), 100.0 * Fraction));
+	AddInfo(FString::Printf(TEXT("%s: %.1f%% of pixels render warm under the wear_dirt tint"), *TexName, 100.0 * Fraction));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSTexturedMaterialTest, "FS.Assets.TexturedMaterial", FSTest::Flags)
 bool FFSTexturedMaterialTest::RunTest(const FString& Parameters)
 {

@@ -75,10 +75,15 @@ blue/cool". Owner photo-likeness list (owner-notes 2026-12-13 10:00) still in fo
    or fog colour in training_yard.py (not the roof tint), A/B the two upper cells + refcam.
     R56: fog A/B + hills_mid lift REVERTED (fog lifts the already-bright foreground, -0.42/-0.10); far-mat
     albedo lift (foliage_far/hills) kept, 65.06 -All / chimney crop +9; sky rows 0-60 (~0.85x) remain (C++).
-2. WEAR PATCHES RENDER PINK (wear_bag.png, lawn_closeup.png): R52's dirt patches read as a pink-purple mottled
-   slab under the warm sun, not trodden warm brown - the T_MudLeaves scan blotches plus the tint multiply pink.
-   Test: sample patch RGB vs the photo dirt samples ((125,112,89) dummy-ground / (203,171,136) gate-path); swap
-   texture or warm/desaturate the tint until the sample lands between them; A/B wear_bag + lawn_closeup.
+2. WEAR PATCHES RENDER PINK (wear_bag.png, lawn_closeup.png) - FIXED (R57): root cause = tint math, not the
+   tint colour. FSAreaBuilder TextureTint = colour/mean(T_MudLeaves); the scan's green weeds (mean B 0.036)
+   forced a B 3.6x boost vs R 1.87x, pushing soil pixels to (156,114,114) grey-pink. Fix: Content/Data/
+   fix_mudleaves.py re-hues every pixel to the dominant soil brown (luminance-preserving, seamless, 1024^2),
+   TEX_MEAN in import_yard_meshes.py updated; colour [0.26,0.20,0.13] kept (mean albedo was already right -
+   dried texture renders soil (141,125,103), between the photo samples (125,112,89)/(203,171,136)). Regression:
+   unit test FS.Textures.WearPatchWarm (>=98% of pixels render warm R>G>B under the real wear_dirt tint) +
+   scatter_closeup screen.Wear_Bag.onscreen check. A/B wear_before/after crops: mauve mottle -> even trodden
+   brown. VISUAL 65.07 -All vs best 65.08 (-0.01); 13/13 PASS (20261213-120759).
 3. NEON SHARD BUSHES (smoke.png, walk_ring.png, proportions.png, bush_closeup.png, refcam right band): still
    the most jarring object at ground level - bright yellow-green paper-card piles. Mesh-side work: darken/
    desaturate or re-scale the SM_Bush leaf cards (import script or material slot tint). Test: A/B the right
