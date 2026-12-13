@@ -2,6 +2,9 @@
 # Loop agents: NEVER edit this file.
 # Usage:  powershell -ExecutionPolicy Bypass -File tools\loop.ps1 [-MaxRounds 200] [-MaxHours 0] [-RoundTimeoutMin 60] [-DryRun]
 #         [-Model claude-opus-5-5 -Effort high]   (default model: local Swift via OpenCode; Claude only when passed)
+# HARNESS RULE (owner): Hermes is the default launching/monitoring harness (see "Start loop - Hermes.cmd").
+# OpenCode is used ONLY for free/local models (provider/model ids containing '/'); paid/Claude models run via
+# Claude Code, never OpenCode, and are capped at ONE round (see OWNER RULE near Loop start below).
 #         [-Jobs area,build,...] [-Visuals] [-ShowConfig]   (-ShowConfig prints model + job rotation and exits)
 # Stop:   create loop\STOP in the main checkout (checked between rounds), or run "Stop loop.cmd".
 #
@@ -334,6 +337,7 @@ if (-not (Test-Path $ScoresCsv)) { Write-Text $ScoresCsv "time,round,job,verdict
 $deadline = if ($MaxHours -gt 0) { (Get-Date).AddHours($MaxHours) } else { $null }
 # OWNER RULE: Claude/Opus is only ever run when the owner asks, and then for exactly ONE round. Local Swift is the default.
 if ($Model -notlike "*/*" -and $MaxRounds -gt 1) { $MaxRounds = 1; Log "Claude model requested: capped at ONE round (owner rule); the next run is local Swift" }
+Log ("Harness: Hermes-supervised; builder model {0} via {1}; OpenCode restricted to free/local (provider/model) models" -f $Model, $(if ($Model -like "*/*") { "OpenCode" } else { "Claude Code" }))
 Log ("Loop start: rounds<=" + $MaxRounds + ", until " + $(if ($deadline) { "$deadline" } else { "stopped by the owner" }) + ", model " + $Model + ", worktree " + $W + $(if ($DryRun) { " [DRY RUN]" } else { "" }))
 $wtOk = @(Ensure-Worktree) | Select-Object -Last 1
 if ($wtOk -ne $true) { Remove-Item $Lock -ErrorAction SilentlyContinue; Log "Loop end (no worktree)"; exit 1 }
