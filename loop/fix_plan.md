@@ -1,4 +1,10 @@
 # Fix plan
+## R37 STATUS (area job): training_yard.py only. Top-10 #1 first move landed: far mats pulled to the
+## warm fog tone (foliage_far/hills) + the tree-line band made continuous by widening the EXISTING
+## foliage_dark crowns x1.35 (same object count - R33's added-band lesson). Score 63.34 -> 63.42
+## (two deterministic runs 024534/024711; best stays 63.48, floor safe); worst cells unchanged - the
+## remaining horizon delta is SSIM-scale silhouette work (taller/layered hill shapes), next round.
+## Reverted after A/B: added tree-band 63.11, garden+widen 62.09, flower-cap shrink 63.39.
 ## R35 STATUS (review job): no game code changed. Full suite green (loop/runs/20261213-020942): BUILD OK, UNIT 15/15, 6/6 PASS, VISUAL 63.48 (== best, ratchet safe), console clean, known_red empty. All 8 screenshots opened; top-10 rewritten below from compare.png worst cells (upper-left 0.46, upper-centre-right 0.40, bottom-centre-right 0.39, bottom-centre-left 0.36) + ground-level shots. Texture override (owner 2026-12-13) is COMPLETE; remaining delta is silhouette/geometry (hills, rocks, bushes) and the S6/S7 gameplay gap.
 ## S9 FIGHTER ASSETS (owner downloaded them 2026-12-13 into assets_src/; do after the S8 tree step, one per round)
 (1) Import assets_src/tomhollow/TomHollow_GLB/TomHollow.glb (or the FBX) into Content/Characters/TomHollow with editor Python (skill unreal-python-assets; save the .uasset), check height ~180 cm against Manny with a proportions measure; it already uses UE5 Mannequin bones so the Manny ABP/animations should drive it - make it the swappable test fighter (area/character JSON `mesh` field), keep Manny as the default.
@@ -70,6 +76,8 @@ texture override complete (R24-R32), crop band (R33), parser hardening (R34), sp
    ground-disc rim visible as a straight line in ground shots (walk_chase, gas_basics). Test: crop the
    top strip of compare.png; push hills material pale blue-grey + 2-3 haze layers and soften the disc
    rim (fade ring or extra haze); A/B upper-left cell delta + look at walk_chase horizon.
+   (R37 partial: pale-warm far mats + continuous band via crown widening landed, 63.42; hill SHAPE
+   layers and the disc rim still open.)
 2. NEON SHARD BUSHES (right row of refcam, whole right side of smoke/walk_ring/proportions): SM_Bush
    leaf cards render as bright yellow-green paper shards vs the ref's darker rounded clumps; at close
    range the bush material dominates and the tint cannot pull it down. Test: crop the right band in

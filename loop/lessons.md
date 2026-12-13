@@ -146,3 +146,5 @@
 - 'flowers' mound caps read as big pink blobs at ground level although the ref beds read mostly green: keep blossom caps small and the tint green-dominant (R35 review).
 - A dense structure can shade its own bay against the ref: the R36 pergola's new 17-slat mat cast a cool shadow over its wall/bench (ref reads sunlit) - the slats needed cast_shadow:false (wood_nocast), which also erased the overview zebra band (top-10 #6) with score flat.
 - A denser/darker roof silhouette can cost a little score even when the shape is the explicit sprint item (-0.14 for the pergola mat, R36): build rounds keep it under the 3.0 floor, area rounds must A/B and revert per R7.
+- A tree-line band's gaps close by WIDTH, not count: an added crown band cost score again (63.34 -> 63.11, R33 lesson re-confirmed); widening the EXISTING foliage_dark crowns x1.35 (same object count) -> 63.42 (R37).
+- Patch-sample means before acting on a critic complaint: our lawn already matched the ref (delta < 5/255 per channel) while the critic said 'recolour grass' - and three plausible-looking edits (garden lengthen, willow widen, flower-cap shrink) all cost or wasted score (R37).

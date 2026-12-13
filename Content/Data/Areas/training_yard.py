@@ -237,8 +237,10 @@ MATERIALS = {
     "willow":       {"color": [0.36, 0.42, 0.09], "roughness": 0.9},
     # R9 (critic: aerial haze on the background): the top band rendered (170,179,184) vs the ref's
     # pale haze (237,238,239) -> lift the far mats toward the haze tone.
-    "foliage_far":  {"color": [0.66, 0.7, 0.71], "roughness": 1.0},
-    "hills":        {"color": [0.75, 0.79, 0.79], "roughness": 1.0},
+    # R37 (critic: hazy pale hills): the far mats rendered as a saturated blue-grey slab with a crisp
+    # top edge vs the ref's faint warm haze -> pull both toward the fog tone (slightly warm, less blue).
+    "foliage_far":  {"color": [0.73, 0.76, 0.73], "roughness": 1.0},
+    "hills":        {"color": [0.81, 0.82, 0.77], "roughness": 1.0},
     "canvas":       {"color": [0.55, 0.47, 0.36], "roughness": 0.8},
     "rope":         {"color": [0.34, 0.21, 0.1], "roughness": 0.9},
     "glass_dark":   {"color": [0.03, 0.03, 0.035], "roughness": 0.3},
@@ -783,6 +785,12 @@ def build_vegetation():
         # R9: clustering the big foreground crowns improved upper-left (0.402 -> 0.375) but cost
         # ~0.2 global (satellite shadows) -> off; the tree() cluster hook stays for future rounds.
         # R30: content-mesh crowns cycle through the three NormalTree variants for silhouette variety.
+        # R37 (worst upper-left 0.46): the ref tree-line band is continuous; ours shows gaps between
+        # the hand-picked crowns. R33's added-crown band failed (occluded the pale hills / darkened the
+        # cell); widening the EXISTING crowns closes the gaps without new objects: same count, broader
+        # silhouette. Big foreground trees (foliage) keep their pixel-fit widths.
+        if m == "foliage_dark":
+            w *= 1.35
         tree(nxt("Tree"), base, h, w, m, 0.3, h * 0.75, mesh=MESHES["tree"][i % 3])
     # bushes / flower beds (no collision)
     # R7c: foreground bushes were shrunk + darkened, but that cost hist/edges (61.56 -> 61.06) -
