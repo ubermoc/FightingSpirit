@@ -103,3 +103,7 @@
   the texture only adds grain (R27 deck). Poly Haven `gravel_road` is brown dirt, not drive gravel (R27).
 - Texture seams narrower than ~1 refcam pixel vanish in the mips: deck board lines at refcam still need geometry
   strips; textures pay off mostly at ground-level shots and on big planes (R27).
+- The area JSON is written by python tools/gen_area.py Content/Data/Areas/<area>.py; running the .py itself only
+  verifies (reprojection report). Editing the generator without regenerating = silent old JSON in the game (R28).
+- Poly Haven ids are not guessable: ieldstone 404s; check pi.polyhaven.com/assets?t=textures first. ock_wall
+  (2 m, Baglioni/Barresi) reads as fieldstone masonry on the chimney at refcam (R28).

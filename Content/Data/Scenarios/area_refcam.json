@@ -760,6 +760,18 @@
       "op": "==",
       "value": 1,
       "label": "R27 S8: the striking posts render T_FencePost"
+    },
+    {
+      "check": "object.Chimney.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R28 S8: the chimney shaft renders the CC0 rock_wall fieldstone scan (T_ChimneyStone)"
+    },
+    {
+      "check": "object.GravelDrive.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R28 S8: the gravel drive renders the CC0 gravel scan (T_GravelDrive)"
     }
   ]
 }

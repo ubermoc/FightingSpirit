@@ -190,7 +190,8 @@ MATERIALS = {
     # distance. Same recipe as the R14 deck seams (soft+warm trim gains, hard near-black costs).
     "shingle_seam": {"color": [0.28, 0.19, 0.12], "roughness": 0.9},
     # R9: chimney rendered (56,67,70) cool vs ref (73,68,59) warm stone -> lift + warm the fieldstone
-    "fieldstone":   {"color": [0.42, 0.39, 0.34], "roughness": 0.95},
+    # R28: CC0 Poly Haven "rock_wall" (2 m scan) as T_ChimneyStone - fieldstone grain on the shaft/base.
+    "fieldstone":   {"color": [0.42, 0.39, 0.34], "roughness": 0.95, "texture": "T_ChimneyStone", "tiling_cm": 200},
     # R9 tried a warmer stone (0.58,0.5,0.4): ring stones matched (191,169,135 vs 195,157,117) but the
     # global score slipped -> reverted; the cool cast is lighting, not albedo.
     "stone_light":  {"color": [0.55, 0.52, 0.46], "roughness": 0.9},
@@ -202,7 +203,8 @@ MATERIALS = {
     "stone_ring":   {"color": [0.6, 0.545, 0.42], "roughness": 0.95},
     # R25: CC0 Poly Haven "sand_01" (Rob Tuytel, 1.5 m scan) as T_SandRing - trampled patchy sand like the ref ring.
     "sand":         {"color": [0.72, 0.47, 0.27], "roughness": 1.0, "texture": "T_SandRing", "tiling_cm": 150},
-    "gravel":       {"color": [0.216, 0.2, 0.194], "roughness": 1.0},
+    # R28: CC0 Poly Haven "gravel" (Dimitrios Savva, 2 m scan) as T_GravelDrive - drive gravel grain.
+    "gravel":       {"color": [0.216, 0.2, 0.194], "roughness": 1.0, "texture": "T_GravelDrive", "tiling_cm": 200},
     "path_stone":   {"color": [0.4, 0.34, 0.22], "roughness": 0.95},
     "soil":         {"color": [0.32, 0.21, 0.09], "roughness": 1.0},
     "crop":         {"color": [0.36, 0.41, 0.08], "roughness": 0.9},
