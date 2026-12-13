@@ -536,6 +536,20 @@ bool UFSScenarioSubsystem::ResolveNumber(const FString& Key, double& Out, FStrin
 	{
 		return CharNumber(GetPlayer(), Key.RightChop(7), TEXT("player"));
 	}
+	if (Key.StartsWith(TEXT("env.")))
+	{
+		// R66: env.<sun_pitch|sun_yaw|sun_intensity|sun_source_angle|sun_source_soft_angle|
+		// sun_shadow_amount|sky_intensity|skylight_indirect_intensity|fog_density|exposure_ev>
+		// (the active area's lighting values, so area rounds can pin their tuned light).
+		const AFSAreaBuilder* B = GetBuilder();
+		if (!B) { OutError = TEXT("env: no area builder"); return false; }
+		if (!B->GetDef().Env.Number(Key.RightChop(4), Out))
+		{
+			OutError = FString::Printf(TEXT("unknown env key '%s'"), *Key.RightChop(4));
+			return false;
+		}
+		return true;
+	}
 	if (Key.StartsWith(TEXT("actor.")))
 	{
 		const FString Rest = Key.RightChop(6);

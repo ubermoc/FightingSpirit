@@ -2,32 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 26 (build)
-- Owner note 2026-12-13 (textures are the job) overrides the SPRINT order: S8 step (4) rest - real CC0 cabin textures.
-  Downloaded with curl (no login): Poly Haven dark_planks (Rob Tuytel, 2 m) -> Content/Textures/T_CabinSiding.png,
-  rotated 90 deg so the boards run VERTICAL (the triplanar maps image v to world Z on walls); ambientCG
-  RoofingTiles015A (CC0 asphalt shingle tabs, 2.9 m) -> T_RoofShingle.png. Both 1024 8-bit RGB, logged in docs/ASSETS.md.
-- training_yard.py: wood_cabin -> T_CabinSiding @200 cm, shingle -> T_RoofShingle @290 cm (mean-preserving tint keeps
-  the calibrated colours). A/B (area_refcam): baseline 63.00 -> siding 63.02 (alt weathered_plank_siding @157: 63.01)
-  -> + roof 63.02 (flat). New best 63.02 (old 63.00). Worst cells unchanged (0.40 / 0.39 / 0.35 / 0.34).
-- C++ (Source/FightingSpirit/FSTests.cpp): FS.Textures.TilingPngs now covers EVERY Content/Textures/T_*.png (was the
-  4 procedural ones) and also requires 8-bit BGRA8 (FSAreaBuilder silently falls back to flat colour on 16-bit), and
-  parses every Content/Data/Areas/*.json and fails if a material's "texture" names a PNG that does not exist (a typo
-  also falls back silently). Proved: a planted 16-bit T_ZZProbe16.png and a "T_SandRingTypo" JSON edit both failed
-  the test with clear messages (build-20261213-002307, UNIT 12/13); probes removed -> BUILD OK + UNIT 13/13
-  (build-20261213-002343; "5 area materials reference a texture; 8 T_*.png checked").
-- area_refcam extended: object.Cabin_Gable_R / Cabin_Gable_L / Cabin_SidePorch_Roof .textured == 1.
-  tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-002422), VISUAL 63.02.
-- Looked: cabin crop ref | R25 | R26 - the walls changed from horizontal procedural planks to weathered vertical boards
-  with dark gaps and grain, clearly closer to the ref's board siding; still cooler/greyer than the ref's warm brown
-  (lighting/shade, not the texture mean). Roof: barely different at refcam - the dominant stripes are the Roof_Course
-  trim boxes; the new texture adds a fine tab grain instead of a second coarse stripe. gas_basics (cabin in the
-  distance) shows the vertical siding at ground level; proportions/smoke/walk_ring/walk_chase do not frame the cabin
-  and look as before (Manny at scale, ring, posts). No error lines in the run logs.
-- No FSTuning.h change -> no build-log entry. Next: S8 (5) - real CC0 wood on deck / fence / porch (wood_deck,
-  fence_wood, wood_porch), gravel drive (Poly Haven gravel_ground / ambientCG Gravel), chimney fieldstone (rock_wall
-  / ambientCG Rocks), then tree meshes for the sphere crowns.
-
 ## Round 27 (area)
 - Owner note 2026-12-13 (textures are the job) -> S8 step (5), aimed at the worst cell bottom-centre-right (near
   fence + posts + deck edge). Downloaded with curl (no login), logged in docs/ASSETS.md: Poly Haven
@@ -900,3 +874,23 @@ ock_wall is the owner-note pick.
   status line appended (all standing items unchanged; no new judgement calls).
 - No game code changed; nothing committed. Next: the lighting BUILD round (C++ env fields + unit tests),
   then the area round that tunes them vs the photo.
+
+## Round 66 (area) - golden-hour lighting tune (owner 14:25/15:30 LIGHTING IS NEXT), env fields now pinned.
+- ENV in Content/Data/Areas/training_yard.py: sun_source_angle 0.5357 -> 3.0 (soft penumbra, photo band 2-4),
+  sun_shadow_amount 1.0 -> 0.85 (lifts shadow interiors ~15%), sun_color G/B 0.93/0.83 -> 0.90/0.78 (warmer
+  late-afternoon), exposure_ev 0.6 -> 0.5 (foreground pull-down). sun_yaw 135 kept: ref post shadows already
+  fall camera-right at 135 (verified vs stump_field crop). JSON regenerated via tools\gen_area.py (R28/R58).
+- A/B trail (comments kept in the ENV block): exposure_ev 0.4 A/B'd out at -0.17 (64.91 vs 65.08;
+  -154221 vs -154106) - the fg overbright the owner saw is shadow-lift-compensated, 0.5 kept.
+- Proof: scenario extension - new env.<key> measure keys (FFSAreaEnv::Number, pure + unit-tested) and area_refcam
+  now checks sun_source_angle in [2,4], sun_shadow_amount in [0.7,0.9], exposure_ev >= 0.45, sun_yaw == 135.
+  Build: BUILD OK + UNIT 29/29 (build-20261213-155232). -Scenario area_refcam,proportions PASS (20261213-155314):
+  VISUAL 65.09 vs best 65.08 (+0.01, flat), baseline 64.76 -> +0.33; proportions green (door 203.5, rail 140,
+  fence 115.2, bag 90, Manny 175.4).
+- Crops (r66-before -> r66-after): stump_field 39.5 -> 40.3, strike_posts 50.1 -> 51.0, front_fence_gate 42.5 ->
+  42.4 (flat), side_deck 39.0 -> 38.8 (flat, deck pale-read still blocked per R64 verdict). Opened compare.png +
+  stump_field + side_deck crops: shadow edges soft (was hard-edged), shadow interiors lifted, warm grade close
+  to ref; worst cell stays upper-left 0.48 "render too bright" = the R61 sky-band blocker, not lighting.
+- Gotcha (lessons.md): FMath::IsNearlyEqual(V, 0.7) with default tolerance returned false for V=0.699999988
+  (diff 1.2e-8, tol 1e-4) inside the automation test; explicit 1e-6 tolerances added + comment pinning why.
+- -All 13/13 PASS (20261213-155352), VISUAL 65.08 = best kept (65.09/65.08 across runs = noise band), baseline 64.76 -> +0.32; known_red empty, proportions + gas + scatter measures green. Nothing committed - runner commits on loop.

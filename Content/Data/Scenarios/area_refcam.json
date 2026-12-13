@@ -728,6 +728,50 @@
       "label": "overhaul: SM_SteppingStone path by the porch steps on screen"
     },
     {
+      "measure": [
+        "env.sun_source_angle",
+        "env.sun_shadow_amount",
+        "env.sun_yaw",
+        "env.exposure_ev"
+      ]
+    },
+    {
+      "check": "env.sun_source_angle",
+      "op": ">=",
+      "value": 2,
+      "label": "R66 owner 14:25: golden-hour soft shadows need a ~2-4 deg light source angle (engine default 0.5357 = hard edges)"
+    },
+    {
+      "check": "env.sun_source_angle",
+      "op": "<=",
+      "value": 4,
+      "label": "R66: soft source angle stays in the photo's 2-4 deg band"
+    },
+    {
+      "check": "env.sun_shadow_amount",
+      "op": ">=",
+      "value": 0.7,
+      "label": "R66: shadows lifted (ShadowAmount < 1) like the photo's soft light ones"
+    },
+    {
+      "check": "env.sun_shadow_amount",
+      "op": "<=",
+      "value": 0.9,
+      "label": "R66: shadow amount stays lifted (>= 0.7), not back at 1"
+    },
+    {
+      "check": "env.exposure_ev",
+      "op": ">=",
+      "value": 0.45,
+      "label": "R66: foreground exposure pull-down (0.6 -> 0.5; 0.4 A/B'd out at -0.17)"
+    },
+    {
+      "check": "env.sun_yaw",
+      "op": "==",
+      "value": 135,
+      "label": "R66: sun yaw unchanged - ref post shadows already fall camera-right at 135 (verified vs stump_field crop)"
+    },
+    {
       "camera": "overview"
     },
     {

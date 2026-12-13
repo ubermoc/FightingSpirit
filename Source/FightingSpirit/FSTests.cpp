@@ -176,6 +176,16 @@ bool FFSAreaParseTest::RunTest(const FString& Parameters)
 	AddErrorIfFalse(FMath::IsNearlyEqual(Def.Env.SunSourceAngle, 2.5f) && FMath::IsNearlyEqual(Def.Env.SunSourceSoftAngle, 1.f)
 		&& FMath::IsNearlyEqual(Def.Env.SunShadowAmount, 0.7f) && FMath::IsNearlyEqual(Def.Env.SkylightIndirectIntensity, 1.4f), TEXT("soft-shadow / skylight knobs"));
 	{
+		// R66: env.<key> scenario measure keys (FFSAreaEnv::Number) return the parsed values; unknown keys fail.
+		// Explicit 1e-6 tolerances: the default-tolerance IsNearlyEqual overload misbehaved on V vs a double
+		// literal here (20261213-155129 DBG: diff 1.2e-8, tol 1e-4, still false) - do not "simplify" these back.
+		double V = 0.0;
+		AddErrorIfFalse(Def.Env.Number(TEXT("sun_source_angle"), V) && FMath::IsNearlyEqual(V, 2.5, 1e-6), TEXT("env number sun_source_angle"));
+		AddErrorIfFalse(Def.Env.Number(TEXT("sun_shadow_amount"), V) && FMath::IsNearlyEqual(V, 0.7, 1e-6), TEXT("env number sun_shadow_amount"));
+		AddErrorIfFalse(Def.Env.Number(TEXT("exposure_ev"), V) && FMath::IsNearlyEqual(V, 12.0, 1e-6), TEXT("env number exposure_ev"));
+		AddErrorIfFalse(Def.Env.Number(TEXT("sun_yaw"), V) && FMath::IsNearlyEqual(V, 225.0, 1e-6), TEXT("env number sun_yaw"));
+		double D = 0.0;
+		AddErrorIfFalse(!Def.Env.Number(TEXT("sun_color"), D), TEXT("env number rejects non-scalar keys"));
 	}
 	AddErrorIfFalse(Def.Materials.Num() == 2 && FMath::IsNearlyEqual(Def.Materials[TEXT("grass")].Roughness, 0.9f), TEXT("materials"));
 	AddErrorIfFalse(Def.PlayerStartPos.Equals(FVector(10, 20, 0)) && FMath::IsNearlyEqual(Def.PlayerStartYaw, 90.f), TEXT("player_start"));

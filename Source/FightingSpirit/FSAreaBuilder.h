@@ -38,6 +38,9 @@ struct FIGHTINGSPIRIT_API FFSAreaEnv
 	float FogHeightFalloff = 0.2f;
 	FLinearColor FogColor = FLinearColor(0.75f, 0.8f, 0.85f);
 	float ExposureEV = 1.5f;              // manual-exposure EV100 (auto exposure off)
+
+	/** R66: scenario measure key `env.<key>` (pure, unit-tested) so area rounds can pin their lighting. */
+	bool Number(const FString& Key, double& Out) const;
 };
 
 struct FIGHTINGSPIRIT_API FFSAreaMaterial

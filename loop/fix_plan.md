@@ -7,16 +7,12 @@ MCP port-8000 bind noise + engine DLL probes). All 23 screenshots opened. Worst 
 "LIGHTING IS NEXT" overrides the rest, and R64 proved the C++ env fields it needs do not exist yet, so the
 lighting BUILD round is first and the area tune second.
 
-1. LIGHTING (owner 14:25, overrides; build half then area half). BUILD: add env fields sun_source_angle
-   (UDirectionalLightComponent::LightSourceAngle; the photo's soft shadows need ~2-4 deg, engine default 0.5357),
-   skylight_intensity (USkyLightComponent intensity), sun_shadow_amount if useful + a unit test for parse and
-   defaults (= old behaviour). AREA: tune against the photo by patch-sampling - soft light shadows (post/fence
-   edge blur + darkness), shadow direction toward the lower right ~2-3x post height (check sun_yaw against the
-   post shadows in the stump field), warm late-afternoon sun_color, pull the foreground down with exposure_ev
-   while keeping the far haze pale. Measured wrong now: fence/post shadows hard-edged and dark (meadow_band,
-   walk_chase); ground-level sky saturated blue vs the photo's pale haze (smoke/walk_ring/proportions); foreground
-   1.08-1.12x too bright per the owner. Test: patch-sample shadow-edge blur + darkness vs the photo; crops
-   strike_posts, stump_field, side_deck, front_fence_gate; before/after compare.png; -All ratchet.
+ 1. LIGHTING (owner 14:25, overrides) - DONE (round 66): env fields shipped (build round) and tuned
+    (sun_source_angle 3.0, sun_shadow_amount 0.85, sun_color [1.0,0.90,0.78], exposure_ev 0.5; yaw 135 kept -
+    ref shadows already fall camera-right), pinned by area_refcam env.<key> checks. Score 65.09 (baseline
+    64.76), proof crops stump_field 39.5->40.3, strike_posts 50.1->51.0, side_deck/front_fence_gate flat (deck
+    pale-read still per R64 verdict). Remaining lighting-adjacent residue lives under items 2/5. Test: kept -
+    area_refcam env checks + the four crops.
 2. SKY / UPPER BAND + TREE-LINE (upper-left 0.47 "render too bright"; ref (108,107,72) vs render (136,131,91)):
    the upper-left trees + sky read brighter and more saturated than the photo's hazy pale band; R61 showed
    SkyLuminanceFactor feeds the skylight capture, so a sky/tree-line-only fix needs a decoupled knob or albedo

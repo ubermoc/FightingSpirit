@@ -516,6 +516,22 @@ bool FFSAreaDef::LoadFromFile(const FString& Area, FFSAreaDef& Out, FString& Out
 	return Parse(Text, Out, OutError);
 }
 
+bool FFSAreaEnv::Number(const FString& Key, double& Out) const
+{
+	// R66: scenario measure keys for the lighting env (area rounds pin their tuned values).
+	if (Key == TEXT("sun_pitch")) { Out = SunPitch; return true; }
+	if (Key == TEXT("sun_yaw")) { Out = SunYaw; return true; }
+	if (Key == TEXT("sun_intensity")) { Out = SunIntensity; return true; }
+	if (Key == TEXT("sun_source_angle")) { Out = SunSourceAngle; return true; }
+	if (Key == TEXT("sun_source_soft_angle")) { Out = SunSourceSoftAngle; return true; }
+	if (Key == TEXT("sun_shadow_amount")) { Out = SunShadowAmount; return true; }
+	if (Key == TEXT("sky_intensity")) { Out = SkyIntensity; return true; }
+	if (Key == TEXT("skylight_indirect_intensity")) { Out = SkylightIndirectIntensity; return true; }
+	if (Key == TEXT("fog_density")) { Out = FogDensity; return true; }
+	if (Key == TEXT("exposure_ev")) { Out = ExposureEV; return true; }
+	return false;
+}
+
 bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 {
 	Out = FFSAreaDef();

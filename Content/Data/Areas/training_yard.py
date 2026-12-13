@@ -544,7 +544,13 @@ ENV = {
     # (10/pi / (1.2 * 2^1.5) ~= 0.94). Starting point only: the area loop tunes both from real renders.
     # R3 (critic): sun lower (~25 deg) behind the yard's left, lights toward camera-right (same yaw),
     # warmer ~4500 K, more sky fill and light haze so far hills / orchard fade and shadows stay soft.
-    "sun_pitch": -25.0, "sun_yaw": 135.0, "sun_intensity": 14.0, "sun_color": [1.0, 0.93, 0.83],
+    # R66 (owner 14:25/15:30 LIGHTING IS NEXT): golden-hour tune with the 81950d4 env fields.
+    # Reference patch samples (r66-shadow.py): ref lit pixels ~1.15-1.2x the render's lit level while the
+    # render's shadow interiors read ~15% too dark and hard-edged; front fence ground 1.14x too bright.
+    # -> soft light source (~3 deg, engine default 0.5357 gives the hard edges), lifted shadows (0.85),
+    # warmer late-afternoon sun, exposure_ev 0.6 -> 0.5 pulls the too-bright foreground down.
+    "sun_pitch": -25.0, "sun_yaw": 135.0, "sun_intensity": 14.0, "sun_color": [1.0, 0.90, 0.78],
+    "sun_source_angle": 3.0, "sun_shadow_amount": 0.85,
     # R12 A/B (reverted): sky 2.0->3.0 lifted the whole image ("render too bright" x2 cells) and the score
     # fell 61.95->60.26 while the ring band cell barely moved (0.4832->0.4725). The bands are structural
     # thin hard lines, not merely over-dark, so ambient fill cannot remove them. Keep 2.0.
@@ -558,7 +564,9 @@ ENV = {
     # sky 0.86, fg 1.10-1.22, score 63.89 (-1.19). Sky rows are ~0.85x at ANY cheap lift -> the lever is
     # coupled to the foreground; keep the field for future rounds and stay neutral here (see progress.md).
     "sky_luminance": [1.0, 1.0, 1.0],
-    "exposure_ev": 0.6,
+    # R66 A/B: exposure_ev 0.4 (deeper fg pull-down) cost -0.17 (64.91 vs 65.08 at 0.5, 20261213-154221 vs
+    # -154106); the fg overbright the owner saw is shadow-lift-compensated, keep 0.5.
+    "exposure_ev": 0.5,
 }
 
 # ----------------------------------------------------------------------------------------------

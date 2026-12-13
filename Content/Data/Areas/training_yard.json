@@ -4,12 +4,14 @@
     "sun_pitch": -25,
     "sun_yaw": 135,
     "sun_intensity": 14,
-    "sun_color": [1, 0.93, 0.83],
+    "sun_color": [1, 0.9, 0.78],
     "sky_intensity": 2,
     "fog_density": 0.012,
     "fog_height_falloff": 0.2,
     "fog_color": [0.87, 0.85, 0.78],
-    "exposure_ev": 0.6,
+    "exposure_ev": 0.5,
+    "sun_source_angle": 3,
+    "sun_shadow_amount": 0.85,
     "sky_luminance": [1, 1, 1]
   },
   "materials": {
