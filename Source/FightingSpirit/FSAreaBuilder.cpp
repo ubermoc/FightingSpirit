@@ -539,7 +539,11 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 		ReadFloat(E, TEXT("sun_yaw"), Out.Env.SunYaw);
 		ReadFloat(E, TEXT("sun_intensity"), Out.Env.SunIntensity);
 		ReadColor(E, TEXT("sun_color"), Out.Env.SunColor);
+		ReadFloat(E, TEXT("sun_source_angle"), Out.Env.SunSourceAngle);
+		ReadFloat(E, TEXT("sun_source_soft_angle"), Out.Env.SunSourceSoftAngle);
+		ReadFloat(E, TEXT("sun_shadow_amount"), Out.Env.SunShadowAmount);
 		ReadFloat(E, TEXT("sky_intensity"), Out.Env.SkyIntensity);
+		ReadFloat(E, TEXT("skylight_indirect_intensity"), Out.Env.SkylightIndirectIntensity);
 		ReadColor(E, TEXT("sky_luminance"), Out.Env.SkyLuminance);
 		ReadFloat(E, TEXT("sky_multi_scatter"), Out.Env.SkyMultiScatter);
 		ReadFloat(E, TEXT("fog_density"), Out.Env.FogDensity);
@@ -1331,6 +1335,9 @@ void AFSAreaBuilder::SpawnEnvironment(const FFSAreaEnv& Env)
 			L->SetLightColor(Env.SunColor);
 			L->SetAtmosphereSunLight(true);
 			L->SetCastShadows(true);
+			L->SetLightSourceAngle(FMath::Max(Env.SunSourceAngle, 0.f));
+			L->SetLightSourceSoftAngle(FMath::Max(Env.SunSourceSoftAngle, 0.f));
+			L->SetShadowAmount(FMath::Clamp(Env.SunShadowAmount, 0.f, 1.f));
 		}
 		Sun->SetActorRotation(FRotator(Env.SunPitch, Env.SunYaw, 0.f));
 		SpawnedActors.Add(Sun);
@@ -1354,6 +1361,7 @@ void AFSAreaBuilder::SpawnEnvironment(const FFSAreaEnv& Env)
 			S->SetMobility(EComponentMobility::Movable);
 			S->SetRealTimeCapture(true);
 			S->SetIntensity(Env.SkyIntensity);
+			S->SetIndirectLightingIntensity(Env.SkylightIndirectIntensity);
 			S->RecaptureSky();
 		}
 		SpawnedActors.Add(SkyLight);

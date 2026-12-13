@@ -142,6 +142,7 @@ bool FFSAreaParseTest::RunTest(const FString& Parameters)
 	const FString Json = TEXT(R"JSON({
 	  "name": "unit",
 	  "env": { "sun_pitch": -15, "sun_yaw": 225, "sun_intensity": 6.0, "sun_color": [1.0,0.93,0.82],
+	           "sun_source_angle": 2.5, "sun_source_soft_angle": 1.0, "sun_shadow_amount": 0.7, "skylight_indirect_intensity": 1.4,
 	           "sky_intensity": 1.0, "sky_luminance": [1.2,1.15,1.05], "sky_multi_scatter": 2.0, "fog_density": 0.02, "fog_height_falloff": 0.2, "fog_color": [0.75,0.8,0.85],
 	           "exposure_ev": 12.0 },
 	  "materials": { "grass": {"color": [0.25,0.42,0.15], "roughness": 0.9}, "wood": {"color": [0.4,0.3,0.2]} },
@@ -169,6 +170,12 @@ bool FFSAreaParseTest::RunTest(const FString& Parameters)
 	{
 		FFSAreaEnv D;
 		AddErrorIfFalse(D.SkyLuminance.Equals(FLinearColor::White) && FMath::IsNearlyEqual(D.SkyMultiScatter, 1.f), TEXT("sky knob defaults"));
+		AddErrorIfFalse(FMath::IsNearlyEqual(D.SunSourceAngle, 0.5357f) && FMath::IsNearlyEqual(D.SunSourceSoftAngle, 0.f)
+			&& FMath::IsNearlyEqual(D.SunShadowAmount, 1.f) && FMath::IsNearlyEqual(D.SkylightIndirectIntensity, 1.f), TEXT("soft-shadow / skylight knob defaults"));
+	}
+	AddErrorIfFalse(FMath::IsNearlyEqual(Def.Env.SunSourceAngle, 2.5f) && FMath::IsNearlyEqual(Def.Env.SunSourceSoftAngle, 1.f)
+		&& FMath::IsNearlyEqual(Def.Env.SunShadowAmount, 0.7f) && FMath::IsNearlyEqual(Def.Env.SkylightIndirectIntensity, 1.4f), TEXT("soft-shadow / skylight knobs"));
+	{
 	}
 	AddErrorIfFalse(Def.Materials.Num() == 2 && FMath::IsNearlyEqual(Def.Materials[TEXT("grass")].Roughness, 0.9f), TEXT("materials"));
 	AddErrorIfFalse(Def.PlayerStartPos.Equals(FVector(10, 20, 0)) && FMath::IsNearlyEqual(Def.PlayerStartYaw, 90.f), TEXT("player_start"));
