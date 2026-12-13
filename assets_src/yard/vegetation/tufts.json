@@ -1,0 +1,50 @@
+{
+ "SM_LawnTuft_A": {
+  "tris": 280,
+  "bounds_cm": [
+   [
+    -15.6,
+    -17.0,
+    -0.4
+   ],
+   [
+    15.2,
+    12.7,
+    8.2
+   ]
+  ],
+  "fbx": "SM_LawnTuft_A.fbx"
+ },
+ "SM_LawnTuft_B": {
+  "tris": 220,
+  "bounds_cm": [
+   [
+    -15.4,
+    -14.5,
+    -0.4
+   ],
+   [
+    17.3,
+    13.8,
+    6.6
+   ]
+  ],
+  "fbx": "SM_LawnTuft_B.fbx"
+ },
+ "SM_MeadowTuft_A": {
+  "tris": 300,
+  "bounds_cm": [
+   [
+    -25.3,
+    -30.8,
+    -0.4
+   ],
+   [
+    29.6,
+    23.9,
+    37.8
+   ]
+  ],
+  "fbx": "SM_MeadowTuft_A.fbx"
+ }
+}
