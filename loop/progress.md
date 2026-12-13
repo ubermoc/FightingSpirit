@@ -2,33 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 10 (bugs)
-- Bug round on the R9 base. BUILD OK first (loop/runs/build-20261212-204523, UNIT 9/9); no C++ changed, so
-  no new unit test and no build-log entry (FSTuning.h untouched).
-- Bug found and fixed: the 40 sand-ring pebbles (RingStone_*) were the only decorative trim in the yard with
-  collide=true (SandRing, PathStone, garden rows, crowns are all collide=False). The walking player was
-  physically shoved up on them at the south stone line: loc.z spiked 92.15 -> 96.86 and the pose/bounds-based
-  player.height collapsed 175.6 -> 157.4 on the contact frame. This is the residual source of smoke's
-  run-dependent player.height (163.2 / 161.2 / 157.4 across runs vs 175.59 idle) - a measurement landing on
-  the stone transient vs clear of it - i.e. an invisible stumble block corrupting every walk-path measure.
-  Fix: RingStone collide=False in Content/Data/Areas/training_yard.py, JSON regenerated
-  (python tools/gen_area.py; reprojection unchanged, mean 4.3 px). Rendering is untouched.
-- Proof scenario: new Content/Data/Scenarios/walk_ring.json - same 1.5 s walk as smoke onto the stone line,
-  then 0.3 s through the ring; checks player.height >= 160 and player.loc.z <= 94 at both samples, then
-  measures loc/height and shoots. Red-validated twice with the fix reverted (deterministic: walkheight
-  157.36 < 160, walkz 96.86 > 94 in loop/runs/20261212-205456 and -205655), green with the fix
-  (loop/runs/20261212-205624 and the full suite).
-- Calibration note: a moving player's mesh-bounds height reads ~164 (walk lean), not the ~175.6 idle value -
-  thresholds are set from measured walk samples (160), not the standing number. After the fix, smoke's
-  player.height is stable at 164.03 instead of wobbling 157-163.
-- Screenshots: walk_ring.png shows the player standing full-height (175.65) on the sand disc after walking
-  through the pebble border - stones still ring the sand exactly as before, pergola slats left, bushes right,
-  long player shadow on the sand; refcam/gas_basics unaffected.
-- tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-205725); VISUAL SCORE 61.95 (best held, floor 60.95 met);
-  proportions PASS (player 175.6, door 203, rail 95, fence 115, bag min_z 90 / h 110, ring 650). No commit
-  (loop policy).
-- Next: S1 remainder - pergola shadow bands on the ring, deck plank lines; S3/S5 texture work for crowns/hills.
-
 ## Round 11 (review)
 - Review round on the R10 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
   (loop/runs/build-20261212-210019); tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-210048); console.txt has no
@@ -958,3 +931,26 @@ ock_wall is the owner-note pick.
   QueryOnly/Pawn-only). Two failures on the way, both fixed: sweep missed the proxy (object type), regen
   never ran (never-tick). Nothing committed.
 - Next: S6 remainder (sand ring sparring circle, plum-post footwork) or S7 talent trees (WS-D).
+
+## Round 50 (area) - 2026-12-13
+- Job per owner-notes 10:00 photo-likeness list, item 1 GARDEN (crops garden_beds 31.1 / crop_field 46.4 were
+  among the worst). training_yard.py build_garden rewritten: Garden_Bed_1..3 kept (scenario pins) as dark
+  furrow-soil planes; the 45 cm green box rows are gone; every planted row = a low soil ridge + a "rows" scatter
+  of real Quaternius crop meshes with per-slot recolours through the foliage shader (new mats soil_garden,
+  soil_ridge, stake, twine, crop_bean/kale/sage/lettuce/cabbage/grain). Left beds yaw 40, 1100 cm, rows
+  bean,bean,kale,sage,lettuce (Crop_Lettuce_Demo = front row) + stakes/twine on the bean rows; right plot yaw 45
+  (ref row slope ~0.28 px/px vs 0.54 at yaw 34), 14 rows @45 cm incl. 2 bare furrows, kale/cabbage block,
+  4-stake trellis at the upper-right end, 5-row Wheat_4 grain strip beyond the last row; far-left band = rows too.
+- Iterations: v1 62.25 (kale icy blue, lettuce lime, Tomato_3/4 read as bare stalks, grain too tall/bright) ->
+  v2 63.14 (darker tints, Carrot_4 bushy rows, shorter grain) -> v3 63.16 (kale de-teal, bean darker) -> v4 63.18:
+  the crop_row close-up showed Carrot_4's carrot ROOT (recoloured green) standing above the soil as a big bulb;
+  measured in Blender (root = bottom 48% of the mesh) and fixed with height 150-170 + z_offset -76.
+- Screenshots: refcam shows planted rows in both plots and the far-left band (dense dark-green rows, grey-green
+  kale block with purple cabbages, pale grain strip, thin stakes); garden_plot close-up (new shot) shows lettuce,
+  onion-like sage, bare furrows, bushy beans, cabbage/kale heads and wheat in brown soil; crop_row shows leafy bean
+  rows on stakes, roots hidden. Remaining gap vs ref: left beds less bushy/irregular, kale slightly teal.
+- Scores: VISUAL 63.08 -> 63.18 (new best); garden_beds 31.1 -> 37.4, crop_field 46.4 -> 47.4.
+  scatter_closeup extended (Crop_1_1 >= 25, Crop_2_11 >= 20, Crop_Grain >= 200, Crop_3_1 >= 40 + garden_plot shot).
+  Full suite -All 13/13 PASS (loop/runs/20261213-101020), proportions green, console has no slot/FSArea warnings.
+  No C++ / FSTuning.h change. Nothing committed.
+- Next: owner item 2, bare-dirt wear patches (patch shader) under the bag / dummy / step landings / gate path.

@@ -10,7 +10,11 @@
       "measure": [
         "object.Lawn_Yard.instances",
         "object.Lawn_Front.instances",
-        "object.Crop_Lettuce_Demo.instances"
+        "object.Crop_Lettuce_Demo.instances",
+        "object.Crop_1_1.instances",
+        "object.Crop_2_11.instances",
+        "object.Crop_Grain.instances",
+        "object.Crop_3_1.instances"
       ]
     },
     {
@@ -38,9 +42,41 @@
       "label": "the crop-row demo places one row of lettuce plants (rows scatter)"
     },
     {
+      "check": "object.Crop_1_1.instances",
+      "op": ">=",
+      "value": 25,
+      "label": "R50 garden: the left beds' tall bushy back row is a 3-D crop row (~40 plants), not a box"
+    },
+    {
+      "check": "object.Crop_2_11.instances",
+      "op": ">=",
+      "value": 20,
+      "label": "R50 garden: the right plot carries a purple-red cabbage row (~26 plants)"
+    },
+    {
+      "check": "object.Crop_Grain.instances",
+      "op": ">=",
+      "value": 200,
+      "label": "R50 garden: golden grain strip beyond the right plot (5 rows of wheat, ~360 stalks)"
+    },
+    {
+      "check": "object.Crop_3_1.instances",
+      "op": ">=",
+      "value": 40,
+      "label": "R50 garden: the far-left field band is planted rows too"
+    },
+    {
       "camera": {
-        "pos": [-760, -420, 45],
-        "rot": [-14, 40, 0],
+        "pos": [
+          -760,
+          -420,
+          45
+        ],
+        "rot": [
+          -14,
+          40,
+          0
+        ],
         "fov": 60
       }
     },
@@ -52,8 +88,16 @@
     },
     {
       "camera": {
-        "pos": [1900, -380, 90],
-        "rot": [-10, 25, 0],
+        "pos": [
+          1900,
+          -380,
+          90
+        ],
+        "rot": [
+          -10,
+          25,
+          0
+        ],
         "fov": 55
       }
     },
@@ -62,6 +106,27 @@
     },
     {
       "shot": "crop_row"
+    },
+    {
+      "camera": {
+        "pos": [
+          1100,
+          700,
+          260
+        ],
+        "rot": [
+          -12,
+          30,
+          0
+        ],
+        "fov": 55
+      }
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "garden_plot"
     },
     {
       "camera": "refcam"

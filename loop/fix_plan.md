@@ -1,4 +1,14 @@
-﻿# Fix plan
+# Fix plan
+## R50 STATUS (area, owner-notes 2026-12-13 10:00 photo-likeness list): item 1 GARDEN = DONE (first full pass).
+Flat green box rows replaced by tended beds: dark furrow soil (soil_garden) + 8 cm mounded ridges + 24 real 3-D
+crop-row scatters (Quaternius Crops, slots recoloured through the foliage shader: bean=Carrot_4 sunk 76 cm so the
+root is underground, kale/lettuce/cabbage=Lettuce_2-4, sage=Corn_1-2, grain=Wheat_4), stakes + twine on the left
+bean rows and a trellis at the right plot's upper-right end, a 5-row golden grain strip. Right plot yaw 45 / left
+beds yaw 40 (ref row slope). refcam 63.08 -> 63.18; crops garden_beds 31.1 -> 37.4, crop_field 46.4 -> 47.4.
+Remainder (optional, later): left-bed rows still thinner/more regular than the ref's bushy mass; kale reads a touch
+teal; far-left band rows are tiny at refcam. NEXT owner item: 2. BARE-DIRT WEAR PATCHES (patch shader) under the
+bag, at the dummy, deck step landings, gate path; exclude the lawn scatter there.
+
 ## Top-10 worst problems (round 47 review, 2026-12-13; most important first, each with a test idea)
 Basis: full suite run 20261213-054234 - 10/10 PASS, VISUAL 63.99 (== best 63.99, ratchet safe), BUILD OK +
 UNIT 22/22 (build-20261213-054114), known_red empty, console clean (engine plugin noise only). All 13

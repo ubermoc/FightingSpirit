@@ -222,8 +222,20 @@ MATERIALS = {
     "gravel":       {"color": [0.216, 0.2, 0.194], "roughness": 1.0, "texture": "T_GravelDrive", "tiling_cm": 200},
     "path_stone":   {"color": [0.4, 0.34, 0.22], "roughness": 0.95},
     "soil":         {"color": [0.32, 0.21, 0.09], "roughness": 1.0},
-    "crop":         {"color": [0.36, 0.41, 0.08], "roughness": 0.9},
-    "crop_blue":    {"color": [0.34, 0.37, 0.11], "roughness": 0.9},
+    # R50 garden (owner job 1, brief 6): tended beds = dark brown furrow soil + mounded row ridges, with real
+    # 3-D Quaternius crop plants scattered in rows (build_garden / garden_scatter). Crop slot colours go
+    # through the two-sided foliage shader (white texture x Tint) at ~2x the brief hex in linear, the
+    # scene's measured render loss for sunlit MIs (see the arch slot note below).
+    "soil_garden":  {"color": [0.2, 0.12, 0.06], "roughness": 1.0},
+    "soil_ridge":   {"color": [0.22, 0.135, 0.065], "roughness": 1.0},
+    "stake":        {"color": [0.42, 0.34, 0.25], "roughness": 0.9},
+    "twine":        {"color": [0.7, 0.6, 0.42], "roughness": 0.95, "cast_shadow": False},
+    "crop_bean":    {"color": [0.12, 0.24, 0.045], "roughness": 0.85, "shader": "foliage"},
+    "crop_kale":    {"color": [0.22, 0.3, 0.19], "roughness": 0.85, "shader": "foliage"},
+    "crop_sage":    {"color": [0.4, 0.5, 0.3], "roughness": 0.85, "shader": "foliage"},
+    "crop_lettuce": {"color": [0.3, 0.48, 0.09], "roughness": 0.85, "shader": "foliage"},
+    "crop_cabbage": {"color": [0.41, 0.2, 0.28], "roughness": 0.85, "shader": "foliage"},
+    "crop_grain":   {"color": [0.66, 0.52, 0.2], "roughness": 0.9, "shader": "foliage"},
     # R3: far tree lines read as dark green blobs against the reference's pale haze: lift them
     # toward a grey-green so the aerial fog can fade them further (top-left / upper-right worst regions).
     # R7: ref canopy lit (86,96,47) vs render darker -> lift foliage; ref far hills are pale haze.
@@ -871,28 +883,88 @@ def build_fences():
     build_fence_line("Fence_FarC", [(705, 257), (1000, 268), (1344, 300)])
 
 
+# R50 (owner job 1 "GARDEN", brief 6 + 8.4; crops garden_beds 31.1 / crop_field 46.4 were the worst):
+# the flat green box rows on a tan slab become TENDED beds - a dark brown furrow-soil plane, a low mounded
+# soil ridge under every planted row, and real 3-D crop plants (Quaternius Crops via the "rows" scatter,
+# slot colours through the foliage shader) - plus stakes + twine. Rows run lower-left -> upper-right in
+# frame: the right plot turns to yaw 45 (row slope 0.29 px/px like the ref's ~0.28; yaw 34 gave 0.54),
+# the left beds to yaw 40 (0.24, ref ~0.24) and 1100 cm long (ref beds span ~200 px of frame).
+# Plot centres keep the scenario-pinned Garden_Bed_1..3 names (u/v windows in area_refcam).
+# kind -> (meshes, weights, slot overrides, height cm, step cm along the row)
+CROP_KINDS = {
+    # bushy tall rows: Carrot_4 is the densest leafy mass in the pack (Tomato_3/4 rendered as bare stalks)
+    # Its carrot root (slot LightOrange, z -0.61..+0.09 m of a 1.28 m mesh = bottom 48%) must sit UNDER the
+    # soil: total height 150-170 cm sunk 76 cm (CROP_SINK) leaves a 70-90 cm leafy top over the ridge.
+    "bean":    (["SM_Carrot_4"], [1.0], {"Green": "crop_bean", "DarkGreen2": "crop_bean", "LightOrange": "crop_bean"}, [150, 170], 34),
+    "kale":    (["SM_Lettuce_3", "SM_Lettuce_4"], [0.5, 0.5], {"DarkGreen": "crop_kale"}, [40, 55], 40),
+    "sage":    (["SM_Corn_2", "SM_Corn_1"], [0.6, 0.4], {"Green": "crop_sage"}, [30, 45], 22),
+    "lettuce": (["SM_Lettuce_3", "SM_Lettuce_4"], [0.6, 0.4], {"DarkGreen": "crop_lettuce"}, [24, 34], 36),
+    "cabbage": (["SM_Lettuce_3", "SM_Lettuce_2"], [0.7, 0.3], {"DarkGreen": "crop_cabbage"}, [28, 38], 40),
+    "grain":   (["SM_Wheat_4"], [1.0], {"Yellow": "crop_grain"}, [45, 65], 14),
+}
+# (centre px, yaw, row length cm, row spacing cm, rows from back-left (-y) to front-right (+y); None = bare furrow)
+GARDEN_PLOTS = [
+    ((770, 315), 40.0, 1100, 100, ["bean", "bean", "kale", "sage", "lettuce"]),
+    ((1080, 340), 45.0, 1000, 45, ["lettuce", "lettuce", "sage", None, None, "bean", "bean", "lettuce",
+                                   "kale", "kale", "cabbage", "kale", "cabbage", "kale"]),
+    ((255, 197), YARD_YAW, 2600, 100, ["bean", "lettuce", "bean", "lettuce", "bean", "lettuce"]),
+]
+CROP_SINK = {"bean": -76.0}   # z_offset cm (mesh part that belongs below ground)
+GARDEN_SCATTER = []
+CROP_DEMO = (0, 4)      # (plot, row) that keeps the scatter_closeup-pinned name Crop_Lettuce_Demo
+
+
+def _crop_row(name, kind, a, b, seed, far=False, count=1, spacing=100):
+    meshes, weights, slots, height, step = CROP_KINDS[kind]
+    return {"name": name, "meshes": ["/Game/Meshes/Crops/" + m for m in meshes], "weights": weights,
+            "slots": slots, "rows": {"start": r1(a)[:2], "end": r1(b)[:2], "count": count, "spacing": spacing,
+                                     "step": step * (1.2 if far else 1.0), "jitter": 4},
+            "height": height, "tilt_max": 6, "scale_z_jitter": 0.15, "seed": seed, "tint_jitter": 0.1,
+            "dry_jitter": 0.15, "cast_shadow": not far, "cull_distance": 20000 if far else 12000,
+            "z_offset": CROP_SINK.get(kind, 0.0)}
+
+
+def _stake_line(f, x0, y0, x1, y1, n, h, twine_z):
+    """n round stakes from local (x0,y0) to (x1,y1), h cm tall, with twine strung at the given heights."""
+    pts = [(x0 + (x1 - x0) * i / (n - 1), y0 + (y1 - y0) * i / (n - 1)) for i in range(n)]
+    for x, y in pts:
+        f.box(nxt("Garden_Stake"), x, y, h / 2, 4, 4, h, "stake", shape="cylinder", collide=False)
+    L = math.hypot(x1 - x0, y1 - y0)
+    yaw = math.degrees(math.atan2(y1 - y0, x1 - x0))
+    for z in twine_z:
+        f.box(nxt("Garden_Twine"), (x0 + x1) / 2, (y0 + y1) / 2, z, L, 1.2, 1.2, "twine", yaw=yaw, collide=False)
+
+
 def build_garden():
-    # vegetable garden behind the yard fence: two small plots of thin, low rows on the yard axis.
-    # R6: the reference garden sits further back and much subtler than R1-R5 (giant soil slabs with
-    # thick bright bars filled the centre-right band). Smaller plots, thin 45 cm rows on 100 cm
-    # spacing (grass shows between them), soil bed only a hand-width around the rows; the left plot
-    # carries taller crops like the reference's left-hand rows. Shadow check: 35 cm / tan(25 deg)
-    # ~ 75 cm < 100 cm spacing, so rows still do not shade each other black (lessons.md).
-    # R33 (worst cell upper-left): the reference carries a THIRD crop-row band far left (full-res
-    # x ~170-560, y ~165-235) behind the cabin; the render's left background was a flat empty field.
-    # (Placed last so Garden_Bed_1/2 keep their scenario-pinned names.)
-    for plot, (px, nrows, length, row_h, mat_cycle) in enumerate(
-            [((770, 315), 5, 900, 35.0, ("crop", "crop_blue")),
-             ((1120, 340), 6, 1100, 22.0, ("crop_blue", "crop")),
-             ((255, 197), 6, 2600, 30.0, ("crop", "crop_blue"))]):
-        c = backproject(px)
-        f = Frame(c, YARD_YAW)
-        spacing = 100
-        f.box(f"Garden_Bed_{plot + 1}", 0, 0, 1.0, length + 120, nrows * spacing + 40, 2, "soil", shape="plane", collide=False)
-        for r in range(nrows):
-            y = (r - (nrows - 1) / 2) * spacing
-            m = mat_cycle[r % len(mat_cycle)]
-            f.box(nxt("Garden_Row"), 0, y, row_h / 2, length, 45, row_h, m, collide=False)
+    global GARDEN_SCATTER
+    GARDEN_SCATTER = []
+    for plot, (px, yaw, length, spacing, rows) in enumerate(GARDEN_PLOTS):
+        f = Frame(backproject(px), yaw)
+        far = plot == 2
+        n = len(rows)
+        f.box(f"Garden_Bed_{plot + 1}", 0, 0, 1.0, length + 80, n * spacing + 30, 2, "soil_garden", shape="plane", collide=False)
+        half = length / 2
+        for r, kind in enumerate(rows):
+            y = (r - (n - 1) / 2) * spacing
+            if kind is None:
+                continue                                 # bare brown furrow (ref right plot, between the leafy blocks)
+            f.box(nxt("Garden_Ridge"), 0, y, 4.0, length + 20, spacing * 0.6, 8, "soil_ridge", collide=False)
+            name = "Crop_Lettuce_Demo" if (plot, r) == CROP_DEMO else f"Crop_{plot + 1}_{r + 1}"
+            GARDEN_SCATTER.append(_crop_row(name, kind, f.w(-half, y), f.w(half, y), 300 + plot * 40 + r, far))
+        if plot == 0:
+            # bean/tomato rows on low stakes with a twine line (ref: thin verticals behind the tall rows)
+            for r in (0, 1):
+                y = (r - (n - 1) / 2) * spacing - 18
+                _stake_line(f, -half, y, half, y, 7, 110, (95,))
+        if plot == 1:
+            # stakes + twine trellis across the right (upper-right, +x) end of the cabbage/kale block,
+            # and the golden ripening-grain strip beyond the last row (ref x ~1225-1290, y 320-385)
+            yb = (n - 1) / 2 * spacing
+            _stake_line(f, half + 30, spacing, half + 30, yb, 4, 150, (60, 120))
+            g0 = yb + 70
+            GARDEN_SCATTER.append(_crop_row("Crop_Grain", "grain", f.w(-half, g0), f.w(half, g0), 390,
+                                            count=5, spacing=22))
+            f.box("Garden_Grain_Bed", 0, g0 + 44, 1.0, length + 40, 140, 2, "soil_garden", shape="plane", collide=False)
 
 
 def tree(name, base, height, crown, mat="foliage", trunk_ratio=0.35, crown_h=None, cluster=False, mesh=None):
@@ -1085,8 +1157,8 @@ def build_hills():
 # so the grass never pokes through floors and follows future layout edits automatically.
 # Budget: ~150-200k instances total (FSAreaBuilder caps 400k); no shadows (perf) and a 60 m cull
 # so the refcam (~20-60 m from the lawn) still sees the blades.
-# ONE crop-row demo (lettuce, native Quaternius Crops colours) on Garden_Bed_1 between rows 1-2.
-# The integration pass places the rest (meadow edges, flower strips, crop beds).
+# R50: the garden crop rows (build_garden -> GARDEN_SCATTER) are appended here; Crop_Lettuce_Demo is now
+# the front lettuce row of Garden_Bed_1 (scatter_closeup pin).
 LAWN_MESHES = ["/Game/Meshes/Vegetation/SM_LawnTuft_A", "/Game/Meshes/Vegetation/SM_LawnTuft_B",
                "/Game/Meshes/Vegetation/SM_Clover_1", "/Game/Meshes/Vegetation/SM_Grass_Common_Short"]
 LAWN_WEIGHTS = [0.47, 0.41, 0.05, 0.07]
@@ -1131,14 +1203,7 @@ def build_scatter():
     lawn_yard = {"name": "Lawn_Yard", **common, "seed": 101, "region": _rect_region(yard), "exclude": ex}
     lawn_front = {"name": "Lawn_Front", **common, "seed": 202, "region": _rect_region(front),
                   "exclude": ex + [_rect_region(yard)]}
-    bed = by["Garden_Bed_1"]
-    f = Frame(bed["pos"], bed["rot"][1])
-    half = (bed["size"][0] - 120) / 2 - 20
-    crops = {"name": "Crop_Lettuce_Demo", "meshes": ["/Game/Meshes/Crops/SM_Lettuce_3", "/Game/Meshes/Crops/SM_Lettuce_4"],
-             "weights": [0.6, 0.4], "rows": {"start": r1(f.w(-half, -150))[:2], "end": r1(f.w(half, -150))[:2],
-                                             "count": 1, "spacing": 100, "step": 42, "jitter": 4},
-             "height": [24, 34], "tilt_max": 4, "seed": 303, "tint_jitter": 0.08, "cull_distance": 12000}
-    return [lawn_yard, lawn_front, crops]
+    return [lawn_yard, lawn_front] + GARDEN_SCATTER
 
 def build():
     OBJ.clear()
