@@ -245,6 +245,27 @@ MATERIALS = {
     "rope_post":    {"color": [0.34, 0.21, 0.1], "roughness": 0.9, "cast_shadow": False},
 }
 
+# ----------------------------------------------------------------------------------------------
+# R30 (owner 2026-12-13): crown primitives -> real tree/bush meshes. CC0 Quaternius "Ultimate
+# Stylized Nature Pack" (Content/ThirdParty/QuaterniusStylizedNature, imported headless by
+# Content/Data/import_nature_pack.py into /Game/Meshes/Nature). gen_area.py's frozen OBJ_KEYS
+# whitelist only lets values ride in `mat`, so a mesh object carries the asset path as its mat:
+# FSAreaBuilder (FFSAreaObject::Mesh) loads it as a StaticMesh scaled from bounds to `size`, and
+# the materials entry under the same key supplies the tint (the pack's meshes ship untextured).
+# ----------------------------------------------------------------------------------------------
+MESHES = {
+    "tree": ["/Game/Meshes/Nature/SM_NormalTree_1", "/Game/Meshes/Nature/SM_NormalTree_2", "/Game/Meshes/Nature/SM_NormalTree_3"],
+    "bush": "/Game/Meshes/Nature/SM_Bush",
+}
+
+
+def mesh_mat(path, tint):
+    """Register the tint material under the mesh-path key (gen_area requires mat to be a materials key)."""
+    if path not in MATERIALS:
+        src = MATERIALS[tint]
+        MATERIALS[path] = {"color": list(src["color"]), "roughness": src.get("roughness", 0.9)}
+    return path
+
 ENV = {
     # warm sun from back-left: light travels toward camera-right (yaw 135), 32 deg above horizon.
     # R1: 14 deg + EV 1.5 rendered ~4x too dark with shadows covering the right half (score 28 -> 55 after fix)
@@ -670,7 +691,12 @@ def build_garden():
             f.box(nxt("Garden_Row"), 0, y, row_h / 2, length, 45, row_h, m, collide=False)
 
 
-def tree(name, base, height, crown, mat="foliage", trunk_ratio=0.35, crown_h=None, cluster=False):
+def tree(name, base, height, crown, mat="foliage", trunk_ratio=0.35, crown_h=None, cluster=False, mesh=None):
+    if mesh:
+        # R30: one content mesh (trunk + crown, feet at its origin); bbox centre at height/2 sits the
+        # whole tree on the ground, and `size` maps the bounds onto (crown, crown, height) like any object.
+        add("sphere", (base[0], base[1], height / 2), (crown, crown, height), mesh_mat(mesh, mat), name=name, collide=False)
+        return
     th = height * trunk_ratio
     if crown_h is None:
         crown_h = min(crown, height - th * 0.6)
@@ -696,18 +722,21 @@ def build_vegetation():
         vx, vy = -vx, -vy
     # young fruit trees: ~3.4 m tall, 2.7 m crowns (sized from the front row's pixel extents)
     n = 10
+    k = 0
     for r in range(4):
         for c in range(n):
             t = (c + 0.5 * (r % 2)) * L / (n - 1)
             base = (a[0] + ux * t + vx * r * 600, a[1] + uy * t + vy * r * 600)
-            tree(f"Orchard_Tree_{r * n + c + 1}", base, 300, 210, "foliage", 0.35, 180)   # smaller crowns: 270 cm crowns shaded the garden
+            tree(f"Orchard_Tree_{r * n + c + 1}", base, 300, 210, "foliage", 0.35, 180, mesh=MESHES["tree"][k % 3])   # smaller crowns: 270 cm crowns shaded the garden
+            k += 1
     # weeping willows (height from the picture); R7: 900 cm crowns read as giant smooth eggs
     # in the upper-centre-right cell vs the reference's narrower weeping crowns
+    # R30: single NormalTree mesh per willow (bbox centre h/2 vs the old crown's h*0.52 keeps the
+    # screen.Willow_1.u/v pin inside its band - the pack has no weeping variant, the tint stays).
     for n, w in (("Willow_1", 720), ("Willow_2", 720)):
         p = P(n)
         h = height_for_top(p, TOPS[n])
-        add("cylinder", (p[0], p[1], h * 0.25), (60, 60, h * 0.5), "wood_dark", name=n + "_Trunk")
-        add("sphere", (p[0], p[1], h * 0.52), (w, w, h * 0.96), "willow", name=n, collide=False)
+        add("sphere", (p[0], p[1], h / 2), (w, w, h), mesh_mat(MESHES["tree"][1], "willow"), name=n, collide=False)
         expect(n, p)
     # big shade trees and the back tree line: (base px, top row, crown width px, material)
     trees = [((85, 282), 75, 175, "foliage"), ((222, 268), 185, 100, "foliage"), ((62, 455), 285, 140, "foliage"),
@@ -718,13 +747,14 @@ def build_vegetation():
              ((1110, 190), 90, 90, "foliage"), ((1200, 186), 85, 80, "foliage"), ((1300, 192), 70, 100, "foliage"),
              ((1250, 140), 75, 120, "foliage_dark"), ((1140, 130), 70, 120, "foliage_dark"), ((990, 120), 62, 90, "foliage_dark"),
              ((900, 108), 58, 80, "foliage_dark"), ((130, 120), 60, 150, "foliage_dark"), ((30, 130), 55, 100, "foliage_dark")]
-    for (bx, by), top, wpx, m in trees:
+    for i, ((bx, by), top, wpx, m) in enumerate(trees):
         base = backproject((bx, by))
         h = height_for_top(base, top)
         w = width_for_pixels(base, wpx)
         # R9: clustering the big foreground crowns improved upper-left (0.402 -> 0.375) but cost
         # ~0.2 global (satellite shadows) -> off; the tree() cluster hook stays for future rounds.
-        tree(nxt("Tree"), base, h, w, m, 0.3, h * 0.75)
+        # R30: content-mesh crowns cycle through the three NormalTree variants for silhouette variety.
+        tree(nxt("Tree"), base, h, w, m, 0.3, h * 0.75, mesh=MESHES["tree"][i % 3])
     # bushes / flower beds (no collision)
     # R7c: foreground bushes were shrunk + darkened, but that cost hist/edges (61.56 -> 61.06) -
     # the reference's shaded foliage reads as a solid green mass; keep the R7b size/colour.
@@ -747,12 +777,14 @@ def build_vegetation():
             add("sphere", (base[0], base[1], h * 0.4), (w, w, h * 0.8), "foliage", name=nxt("Bush"), collide=False)
             add("sphere", (base[0], base[1], h * 0.75), (w * 0.55, w * 0.55, h * 0.4), m, name=nxt("Flowers"), collide=False)
         else:
-            add("sphere", (base[0], base[1], h / 2), (w, w, h), m, name=nxt("Bush"), collide=False)
+            # R30: bush mound is the SM_Bush mesh (irregular leafy silhouette); the satellite lobes
+            # stay (the pack mesh alone reads too tidy at the fence line) and keep the Bush_N numbering.
+            add("sphere", (base[0], base[1], h / 2), (w, w, h), mesh_mat(MESHES["bush"], m), name=nxt("Bush"), collide=False)
             if bx > 1200 and wpx >= 90:
                 # R9: right-edge bushes near the sand ring were lone smooth balls vs the ref's leafy
                 # shrub clusters -> satellite mounds break the silhouette (worst cell r3c2)
-                add("sphere", (base[0] + w * 0.7, base[1] + w * 0.3, h * 0.62), (w * 0.7, w * 0.7, h * 0.6), m, name=nxt("Bush"), collide=False)
-                add("sphere", (base[0] - w * 0.55, base[1] - w * 0.45, h * 0.45), (w * 0.6, w * 0.6, h * 0.45), m, name=nxt("Bush"), collide=False)
+                add("sphere", (base[0] + w * 0.7, base[1] + w * 0.3, h * 0.62), (w * 0.7, w * 0.7, h * 0.6), mesh_mat(MESHES["bush"], m), name=nxt("Bush"), collide=False)
+                add("sphere", (base[0] - w * 0.55, base[1] - w * 0.45, h * 0.45), (w * 0.6, w * 0.6, h * 0.45), mesh_mat(MESHES["bush"], m), name=nxt("Bush"), collide=False)
 
 
 def hill(name, u, v_top, dist, width, mat, depth=None):

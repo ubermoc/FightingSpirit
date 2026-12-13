@@ -194,6 +194,7 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 			ReadVec(*O, TEXT("size"), Obj.Size, OutError, Ctx);
 			if (!OutError.IsEmpty()) { return false; }
 			(*O)->TryGetStringField(TEXT("mat"), Obj.Mat);
+			if (Obj.Mat.StartsWith(TEXT("/"))) { Obj.Mesh = Obj.Mat; }   // asset-path mat = content mesh override (see FFSAreaObject::Mesh)
 			(*O)->TryGetBoolField(TEXT("collide"), Obj.bCollide);
 			Out.Objects.Add(Obj);
 		}
@@ -405,7 +406,10 @@ UMaterialInstanceDynamic* AFSAreaBuilder::MakeTexturedMaterial(const FString& Ma
 		TextureMeans.Add(M.Texture, Mean);
 	}
 	const FLinearColor Tint = TextureTint(M.Color, TextureMeans.FindRef(M.Texture));
-	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Parent, this, FName(*(TEXT("MIDT_") + MatName)));
+	// R30: mat may carry an asset path ("/Game/..."); '/' is not safe inside an object name.
+	FString SafeName = MatName;
+	SafeName.ReplaceCharInline(TEXT('/'), TEXT('_'));
+	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Parent, this, FName(*(TEXT("MIDT_") + SafeName)));
 	MID->SetTextureParameterValue(TEXT("BaseTexture"), Tex);
 	MID->SetVectorParameterValue(TEXT("Tint"), Tint);
 	MID->SetScalarParameterValue(TEXT("TileSize"), M.TilingCm);
@@ -438,7 +442,9 @@ UMaterialInterface* AFSAreaBuilder::GetMaterial(const FString& MatName)
 		}
 	}
 
-	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Base, this, FName(*(TEXT("MID_") + MatName)));
+	FString SafeName = MatName;
+	SafeName.ReplaceCharInline(TEXT('/'), TEXT('_'));
+	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Base, this, FName(*(TEXT("MID_") + SafeName)));
 	MID->SetVectorParameterValue(ColorParamName(), Def_.Color);
 	MID->SetScalarParameterValue(TEXT("Roughness"), Def_.Roughness); // no-op if the parent lacks the parameter
 	MaterialCache.Add(MatName, MID);
@@ -472,7 +478,7 @@ void AFSAreaBuilder::Build(const FFSAreaDef& InDef)
 	TMap<FString, UInstancedStaticMeshComponent*> Instanced;
 	for (const FFSAreaObject& Obj : Def.Objects)
 	{
-		if (Obj.Shape == TEXT("prism") || !Obj.Name.IsEmpty())
+		if (Obj.Shape == TEXT("prism") || !Obj.Name.IsEmpty() || !Obj.Mesh.IsEmpty())
 		{
 			UPrimitiveComponent* Comp = (Obj.Shape == TEXT("prism")) ? SpawnPrism(Obj) : SpawnObject(Obj);
 			if (Comp && !Obj.Name.IsEmpty())
@@ -544,7 +550,15 @@ void AFSAreaBuilder::Build(const FFSAreaDef& InDef)
 
 UPrimitiveComponent* AFSAreaBuilder::SpawnObject(const FFSAreaObject& Obj)
 {
-	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, ShapeMeshPath(Obj.Shape));
+	// R30: content mesh override first (mat carrying an asset path); fall back to the shape's engine
+	// mesh when the asset is missing so a bad path degrades to a primitive instead of dropping the object.
+	UStaticMesh* Mesh = nullptr;
+	if (!Obj.Mesh.IsEmpty())
+	{
+		Mesh = LoadObject<UStaticMesh>(nullptr, *Obj.Mesh);
+		if (!Mesh) { UE_LOG(LogFSArea, Warning, TEXT("Object '%s': mesh '%s' missing, falling back to shape %s"), *Obj.Name, *Obj.Mesh, *Obj.Shape); }
+	}
+	if (!Mesh) { Mesh = LoadObject<UStaticMesh>(nullptr, ShapeMeshPath(Obj.Shape)); }
 	if (!Mesh) { UE_LOG(LogFSArea, Error, TEXT("Missing mesh for shape %s"), *Obj.Shape); return nullptr; }
 	UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(this, Obj.Name.IsEmpty() ? NAME_None : FName(*Obj.Name));
 	Comp->SetMobility(EComponentMobility::Static);
@@ -554,7 +568,10 @@ UPrimitiveComponent* AFSAreaBuilder::SpawnObject(const FFSAreaObject& Obj)
 	const FVector Base = B.BoxExtent * 2.0;
 	const FVector Scale(Base.X > 1.0 ? Obj.Size.X / Base.X : 1.0, Base.Y > 1.0 ? Obj.Size.Y / Base.Y : 1.0, Base.Z > 1.0 ? Obj.Size.Z / Base.Z : 1.0);
 	Comp->SetWorldTransform(FTransform(Obj.Rot, Obj.Pos - Obj.Rot.RotateVector(B.Origin * Scale), Scale));
-	Comp->SetMaterial(0, GetMaterial(Obj.Mat));
+	// R30: content meshes carry multiple material slots (NormalTree = bark + leaves); the per-object
+	// calibrated tint applies to every slot (leaves left on WorldGridMaterial rendered black).
+	UMaterialInterface* ObjMat = GetMaterial(Obj.Mat);
+	for (int32 Slot = 0; Slot < Mesh->GetNumSections(0); ++Slot) { Comp->SetMaterial(Slot, ObjMat); }
 	if (const FFSAreaMaterial* MD = Def.Materials.Find(Obj.Mat)) { Comp->SetCastShadow(MD->CastShadow); }
 	SetupCollision(Comp, Obj.bCollide);
 	Comp->RegisterComponent();

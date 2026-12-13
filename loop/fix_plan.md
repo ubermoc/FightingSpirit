@@ -27,8 +27,13 @@ area_refcam pins Gable_R/Gable_L/SidePorch_Roof textured==1. (5) STARTED R27 - w
 materials `wood` + `wood_sun` + `wood_porch` (porch posts/beams/rails/balusters, pergola posts/beams/slats/wall/
 bench/table, gate, plum stumps, dummy arms, bag frame, climbing frame), tiling 200 cm; score 63.10 -> 63.11
 (new best); area_refcam pins Porch_Post_1/Pergola_Post_1/Pergola_Slat_1/PlumPost_1/Gate/WingChunDummy_Arm_1
-textured==1; Pergola_Wall went flat grey slab -> vertical boards (closer to the ref's timber pergola). NEXT =
-tree meshes for the sphere crowns (S8 "also free": Poly Haven / Quaternius free tree meshes). Original text: DOWNLOAD real CC0 textures (Poly Haven api.polyhaven.com/files/<id> 1k png diffuse;
+textured==1; Pergola_Wall went flat grey slab -> vertical boards (closer to the ref's timber pergola). DONE R30 -
+tree/bush meshes for the sphere crowns: CC0 Quaternius "Ultimate Stylized Nature Pack" (SM_NormalTree_1/2/3 +
+SM_Bush under Content/ThirdParty/QuaterniusStylizedNature, imported headless by Content/Data/import_nature_pack.py
+to /Game/Meshes/Nature); mat carrying an asset path = StaticMesh override (FFSAreaObject::Mesh, shape mesh is
+fallback); orchard rows cycle the 3 tree variants, willows use SM_NormalTree_2, bushes/lobes use SM_Bush with the
+existing tints; score 63.11 -> 63.17 (new best); new unit test FS.Area.MeshObject. NEXT = the hazy sky / hills
+band, then rock meshes for the ring edge. Original text: DOWNLOAD real CC0 textures (Poly Haven api.polyhaven.com/files/<id> 1k png diffuse;
 ambientCG 1K-JPG) -> Content/Textures/T_<Name>.png 1024 8-bit RGB (the loader rejects 16-bit), log in
 docs/ASSETS.md; A/B each vs the procedural one. Then (5) apply to deck, fence/porch wood, grass ground, stone
 ring edge, gravel drive, chimney (T_Stone - ref chimney is fieldstone, ours flat grey). Seen in R24: ref cabin

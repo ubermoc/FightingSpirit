@@ -111,3 +111,16 @@
   raw scan works on thin timbers; the high-pass was only needed for stain-mottled scans (R27 deck) (R29).
 - Generated-object names are the name=f"..." in the generator loop (PlumPost_1..12), not the PICKS anchor keys
   (PlumPost_Front0) - pin scenarios on the generated name or the measure errors "object not found" (R29).
+- A content mesh can carry several material slots (Quaternius NormalTree = bark + leaves); SetMaterial(0, ..)
+  leaves the other slots on the import default (WorldGridMaterial headless) which renders near-black - tint
+  EVERY slot (UStaticMesh::GetNumSections(0) loop; StaticMaterials is private, GetNumMaterials doesn't exist) (R30).
+- FBX leaf-card import: FBXNIM_IMPORT_NORMALS (pack's own normals) beat FBXNIM_COMPUTE_NORMALS; there is no
+  two_sided_material attr on FbxStaticMeshImportData in UE 5.9 python (setting it throws and silently leaves the
+  PREVIOUS mesh import in place - re-running the importer is idempotent, so check the exit path) (R30).
+- Editor-Python API facts (R30): no SystemLibrary.convert_relative_path_to_full (use unreal.Paths.project_content_dir());
+  FbxImportUI attrs are import_materials / create_physics_asset; FbxStaticMeshImportData has remove_degenerates;
+  BoxSphereBounds attrs are origin / box_extent / sphere_radius; StaticMesh python has static_materials +
+  get_material(slot) but no get_static_mesh_description() without lod_index.
+- drive.usercontent.google.com/download?id=<FILE_ID>&export=download&confirm=t with a browser User-Agent fetches
+  individual Google Drive files headless; a folder id needs the folder listing trick - verify the pack NAME before
+  importing (first download was the wrong Quaternius pack) (R30).

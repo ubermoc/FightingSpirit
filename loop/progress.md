@@ -730,3 +730,33 @@ score before/after if any, what is next.
   visible win is the pergola wall/bench and the ground-level grain.
 - No FSTuning.h change -> no build-log entry. Next: free tree meshes (Poly Haven / Quaternius) for the sphere
   crowns (S8 "also free"), then the hazy sky / hills band.
+
+## Round 30 (build): sphere crowns -> real tree/bush meshes (owner 2026-12-13: TEXTURES ARE THE JOB NOW)
+- Job: S8 step (5) remainder - free tree meshes for the sphere crowns. Downloaded CC0 Quaternius "Ultimate
+  Stylized Nature Pack" (Google Drive, folder ids in loop notes; first download was the WRONG pack - "Ultimate
+  Nature Pack" - discarded): NormalTree_1/2/3.fbx + Bush.fbx + Bush_Large.fbx kept under
+  Content/ThirdParty/QuaterniusStylizedNature/ (pack textures stay there too, unused - flat calibrated tints
+  match the area palette better than the leaf PNGs), logged in docs/ASSETS.md.
+- Import: new headless editor-Python importer Content/Data/import_nature_pack.py (AssetImportTask, replace_existing,
+  FBXNIM_IMPORT_NORMALS, no collisions) -> /Game/Meshes/Nature/SM_NormalTree_1/2/3, SM_Bush, SM_Bush_Large.
+  Measured bounds (extent x2): trees 405x274x687 / 455x279x656 / 504x288x528 cm, Bush 109x105x69, origins near ground.
+- Integration: gen_area.py's frozen OBJ_KEYS whitelist only lets values ride in `mat`, so an asset-path mat
+  ("/Game/...") is the mesh override - FSAreaBuilder parses it into FFSAreaObject::Mesh (shape mesh kept as
+  fallback with a warning) and SpawnObject scales the mesh bounds onto Obj.Size exactly like a shape. training_yard.py
+  now routes orchard rows (3 tree variants cycled), big foreground trees (cycled), willows (SM_NormalTree_2) and
+  fence-line bushes + satellite lobes (SM_Bush) through mesh_mat() materials keyed by the asset path.
+- Bugs found on the way: (1) trees rendered near-black - NormalTree has TWO material slots (bark + leaves) and
+  SetMaterial(0, ..) left the leaves on WorldGridMaterial; fix = tint EVERY slot (Mesh->GetNumSections(0) loop).
+  (2) FBXNIM_COMPUTE_NORMALS was also suspect but the pack's own normals (FBXNIM_IMPORT_NORMALS) are now used.
+  (3) FString::ReplaceCharInline takes TEXT('/'), not TEXT("/") - two C2664 compile errors.
+- Proof: new unit test FS.Area.MeshObject (parse sets Mesh from path mat, missing asset falls back to shape at
+  spawn, mesh scales to size within 2 cm bounds tolerance; asset-load check per lesson) -> UNIT 14/14.
+  tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-011312), VISUAL 63.11 -> 63.17 (new best, +0.06);
+  area_refcam pins all pass (Willow_1 u 0.589 v 0.249, Bush_17 u 0.454 v 0.845 height 103.2); reprojection mean
+  4.3 px unchanged; known_red empty. Screenshots: compare.png - orchard reads as a tree line with trunks +
+  irregular canopies instead of green eggs, worst cells upper-left 0.47 / bottom-centre-right 0.40 (was 0.40/0.39);
+  walk_chase.png - orchard rows are proper stylized trees with ground shadows; smoke/proportions - bushes are
+  leafy card clusters (brighter than the old spheres in direct sun, still reads fine at distance); gas_basics -
+  cabin-adjacent trees look like trees, no black artifacts anywhere.
+- No FSTuning.h change -> no build-log entry. Nothing committed. Next: hazy sky / hills band, then rock meshes
+  for the ring edge (S8 "also free" remainder).

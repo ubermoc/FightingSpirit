@@ -51,12 +51,16 @@ struct FIGHTINGSPIRIT_API FFSAreaCamera
 struct FIGHTINGSPIRIT_API FFSAreaObject
 {
 	FString Name;             // optional; named objects are measurable
-	FString Shape;            // cube|cylinder|sphere|cone|plane|prism
+	FString Shape;            // cube|cylinder|sphere|cone|plane|prism (fallback when Mesh fails to load)
 	FVector Pos = FVector::ZeroVector;   // centre of the bounding box
 	FRotator Rot = FRotator::ZeroRotator;
 	FVector Size = FVector(100.f);       // final world size in cm
 	FString Mat;
 	bool bCollide = true;
+	// R30: content mesh override. The frozen gen_area.py whitelist only lets values ride in `mat`, so a
+	// mat that looks like an asset path ("/Game/...") is parsed as a StaticMesh path; the materials map
+	// still needs an entry under that exact key (it supplies the tint colour). Empty = shape mesh.
+	FString Mesh;
 };
 
 struct FIGHTINGSPIRIT_API FFSAreaSpawn

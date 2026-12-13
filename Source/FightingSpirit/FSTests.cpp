@@ -276,6 +276,51 @@ bool FFSAreaBuildTest::RunTest(const FString& Parameters)
 }
 
 // ---------------------------------------------------------------------------
+// R30 (owner 2026-12-13): content-mesh objects. gen_area.py's frozen OBJ_KEYS whitelist only lets
+// values ride in `mat`, so a mat that looks like an asset path ("/Game/...") is parsed as a
+// StaticMesh override (FSAreaBuilder: FFSAreaObject::Mesh) with the shape mesh as fallback.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaMeshTest, "FS.Area.MeshObject", FSTest::Flags)
+bool FFSAreaMeshTest::RunTest(const FString& Parameters)
+{
+	const FString MeshPath = TEXT("/Game/Meshes/Nature/SM_Bush");
+	AddErrorIfFalse(LoadObject<UStaticMesh>(nullptr, *MeshPath) != nullptr,
+		TEXT("SM_Bush.uasset missing (run Content/Data/import_nature_pack.py)"));
+
+	FFSAreaDef Def;
+	FString Error;
+	const FString Json = TEXT(R"JSON({ "name": "mesh",
+	  "materials": { "/Game/Meshes/Nature/SM_Bush": {"color": [0.2,0.4,0.15]} },
+	  "objects": [
+	    { "name": "Bushy", "shape": "sphere", "pos": [0,0,50], "size": [110,110,70], "mat": "/Game/Meshes/Nature/SM_Bush", "collide": false },
+	    { "shape": "cube", "pos": [500,0,10], "size": [20,20,20], "mat": "/Game/Meshes/Nature/DoesNotExist", "collide": false }
+	  ] })JSON");
+	if (!FFSAreaDef::Parse(Json, Def, Error)) { AddError(Error); return true; }
+	AddErrorIfFalse(Def.Objects.Num() == 2, FString::Printf(TEXT("objects %d"), Def.Objects.Num()));
+	if (Def.Objects.Num() != 2) { return true; }
+	AddErrorIfFalse(Def.Objects[0].Mesh == MeshPath, FString::Printf(TEXT("Mesh = '%s'"), *Def.Objects[0].Mesh));
+	AddErrorIfFalse(Def.Objects[1].Mesh == TEXT("/Game/Meshes/Nature/DoesNotExist"), TEXT("path mat sets Mesh even when the asset is missing (fallback happens at spawn)"));
+
+	FSTest::FScopedTestWorld TW;
+	AFSAreaBuilder* B = TW.World->SpawnActor<AFSAreaBuilder>();
+	if (!B) { AddError(TEXT("builder spawn failed")); return true; }
+	B->Build(Def);
+	// missing-mesh object must fall back to its shape mesh, not vanish
+	AddErrorIfFalse(B->NumSpawnedObjects() == 2, FString::Printf(TEXT("spawned %d"), B->NumSpawnedObjects()));
+	double H = 0, W = 0, Z = 0;
+	const bool bOk = B->GetObjectNumber(TEXT("Bushy"), TEXT("height"), H)
+		&& B->GetObjectNumber(TEXT("Bushy"), TEXT("width"), W)
+		&& B->GetObjectNumber(TEXT("Bushy"), TEXT("z"), Z);
+	AddErrorIfFalse(bOk, TEXT("Bushy not measurable"));
+	if (bOk)
+	{
+		// scaled-from-bounds: size maps to the object's Size within the 2 cm bounds tolerance
+		AddErrorIfFalse(FMath::Abs(W - 110.0) <= 2.0 && FMath::Abs(H - 70.0) <= 2.0 && FMath::Abs(Z - 50.0) <= 2.0,
+			FString::Printf(TEXT("Bushy w %.1f h %.1f z %.1f, expected 110/70/50"), W, H, Z));
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSScenarioParseTest, "FS.Scenario.ParseJson", FSTest::Flags)
 bool FFSScenarioParseTest::RunTest(const FString& Parameters)
 {
