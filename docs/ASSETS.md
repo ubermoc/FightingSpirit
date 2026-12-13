@@ -19,6 +19,7 @@ Every downloaded free asset is logged here: name | URL | licence | author | file
 | Tom Hollow low-poly character | owner downloaded (tomhollow_glb.zip); GLB copied to Content/ThirdParty/TomHollow/TomHollow.glb, imported headless (Content/Data/import_tomhollow.py, UE Interchange glTF path) to /Game/Characters/TomHollow/TomHollow/ | see assets_src/tomhollow/TomHollow_GLB/TomHollow_ReadMe.txt | Tom Hollow | test fighter: skeletal mesh TomHollow (181 cm, UE5 Mannequin bones), skeleton, physics asset, 11 anim sequences, palette material/textures; fielded via the area spawn `mesh` field (S9 step 1, R38) |
 | Rigged stick man | owner downloaded (free_pack_stick_man_rigged.glb) | unknown, check | unknown | assets_src/misc: placeholder rigged figure |
 | MetaHuman Creator base (female) | owner downloaded, 482 MB, left in C:/Users/Ubermoc/Downloads/mhc_base.mhpkg (not copied) | Epic MetaHuman licence | Epic | import through the MetaHuman plugin, not by hand |
+| Training Yard props + equipment (35 procedural meshes: SM_BagStand, SM_HeavyBag, SM_BagRope, SM_WingChunDummy, SM_StrikePost_Wrapped_A/B/C, SM_Stump_1-4, SM_StaffRack(_Ladder), SM_RingStone_1-6, bench, work table, barrel, barrel table, tub, bucket, hoe, rake, crate, rocking chair, flower pot, hanging basket, hydrangea, lavender, black-eyed susan, low shrub) | generated: scripts/blender/props/build_props.py (Blender 5.2.5 headless, seeded) | own work (CC0) | project | assets_src/yard/props/*.fbx + manifest.json + previews/; not yet imported into UE |
 
 ## Tools, plugins, MCP servers, apps
 

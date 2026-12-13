@@ -1,0 +1,1050 @@
+{
+ "SM_BagRope": {
+  "fbx": "SM_BagRope.fbx",
+  "pivot": "beam axis (loop centre); rope hangs to z=-48 cm",
+  "bbox_cm": {
+   "min": [
+    -2.5,
+    -10.3,
+    -51.3
+   ],
+   "max": [
+    2.5,
+    10.3,
+    10.3
+   ],
+   "size": [
+    5.1,
+    20.6,
+    61.6
+   ]
+  },
+  "tris": 1818,
+  "material_slots": [
+   "rope",
+   "metal"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "3-strand twisted hemp rope looped around the 16 cm beam with an S-hook at the end. Place at the bag stand beam axis (0,0,252 cm); hook meets SM_HeavyBag ring at 204 cm.",
+  "preview": "previews/SM_BagRope.png",
+  "preview_detail": "previews/SM_BagRope_detail.png"
+ },
+ "SM_BagStand": {
+  "fbx": "SM_BagStand.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -140.1,
+    -72.1,
+    -0.4
+   ],
+   "max": [
+    140.0,
+    72.1,
+    260.3
+   ],
+   "size": [
+    280.1,
+    144.1,
+    260.6
+   ]
+  },
+  "tris": 3012,
+  "material_slots": [
+   "wood_rough",
+   "wood_end_dark",
+   "metal"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Heavy-bag frame. Beam along X, 2.8 m long, top at 260 cm (axis 252 cm). Each end: vertical round-ish 15 cm post, knee braces to the beam, two foot struts splayed front/back (inverted V) on a ground sill cross-tie - construction read from the photo. Hang SM_BagRope at (0,0,252 cm) and SM_HeavyBag at (0,0,190 cm) in stand space.",
+  "preview": "previews/SM_BagStand.png"
+ },
+ "SM_Barrel": {
+  "fbx": "SM_Barrel.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -30.0,
+    -30.2,
+    0.0
+   ],
+   "max": [
+    30.4,
+    30.4,
+    85.5
+   ],
+   "size": [
+    60.4,
+    60.6,
+    85.5
+   ]
+  },
+  "tris": 2684,
+  "material_slots": [
+   "wood_brown",
+   "wood_end_dark",
+   "metal"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Wooden barrel 85 cm tall, 60 cm bulge dia: 16 gapped staves, 4 steel hoops, plank head.",
+  "preview": "previews/SM_Barrel.png"
+ },
+ "SM_BarrelTable": {
+  "fbx": "SM_BarrelTable.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -27.2,
+    -27.8,
+    0.0
+   ],
+   "max": [
+    27.3,
+    27.8,
+    65.9
+   ],
+   "size": [
+    54.5,
+    55.6,
+    65.9
+   ]
+  },
+  "tris": 2060,
+  "material_slots": [
+   "wood_brown",
+   "wood_end_dark",
+   "metal"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Small barrel table: 62 cm barrel + 56 cm round plank top (porch).",
+  "preview": "previews/SM_BarrelTable.png",
+  "preview_detail": "previews/SM_BarrelTable_detail.png"
+ },
+ "SM_Bench_Plank": {
+  "fbx": "SM_Bench_Plank.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -70.2,
+    -15.3,
+    -0.1
+   ],
+   "max": [
+    70.2,
+    15.2,
+    45.3
+   ],
+   "size": [
+    140.4,
+    30.5,
+    45.4
+   ]
+  },
+  "tris": 176,
+  "material_slots": [
+   "wood_weathered"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Rustic plank bench 140 x 30 cm, seat top 45 cm, slab legs + stretcher.",
+  "preview": "previews/SM_Bench_Plank.png"
+ },
+ "SM_BlackEyedSusan": {
+  "fbx": "SM_BlackEyedSusan.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -37.7,
+    -38.1,
+    -5.5
+   ],
+   "max": [
+    38.8,
+    36.8,
+    61.6
+   ],
+   "size": [
+    76.5,
+    74.9,
+    67.1
+   ]
+  },
+  "tris": 2488,
+  "material_slots": [
+   "leaf_dark",
+   "leaf",
+   "stem",
+   "flower_yellow",
+   "flower_center"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Black-eyed susan clump ~60 cm tall, 70 cm wide: leaf mound + 28 yellow daisies with dark centres.",
+  "preview": "previews/SM_BlackEyedSusan.png",
+  "preview_detail": "previews/SM_BlackEyedSusan_detail.png"
+ },
+ "SM_Bucket_Blue": {
+  "fbx": "SM_Bucket_Blue.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -15.8,
+    -15.2,
+    0.0
+   ],
+   "max": [
+    15.8,
+    15.2,
+    43.9
+   ],
+   "size": [
+    31.6,
+    30.4,
+    43.9
+   ]
+  },
+  "tris": 1300,
+  "material_slots": [
+   "plastic_blue",
+   "metal"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Blue plastic bucket 30 cm top dia, 30 cm tall, rim + grip ribs, steel bail handle.",
+  "preview": "previews/SM_Bucket_Blue.png",
+  "preview_detail": "previews/SM_Bucket_Blue_detail.png"
+ },
+ "SM_Crate": {
+  "fbx": "SM_Crate.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -25.2,
+    -17.7,
+    -0.1
+   ],
+   "max": [
+    25.2,
+    17.7,
+    32.1
+   ],
+   "size": [
+    50.3,
+    35.4,
+    32.3
+   ]
+  },
+  "tris": 880,
+  "material_slots": [
+   "wood_weathered"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Slatted wooden crate 50 x 35 x 32 cm, corner posts, 3 side slats with gaps.",
+  "preview": "previews/SM_Crate.png",
+  "preview_detail": "previews/SM_Crate_detail.png"
+ },
+ "SM_FlowerPot": {
+  "fbx": "SM_FlowerPot.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -23.9,
+    -23.8,
+    0.0
+   ],
+   "max": [
+    24.4,
+    23.5,
+    57.7
+   ],
+   "size": [
+    48.2,
+    47.3,
+    57.7
+   ]
+  },
+  "tris": 1076,
+  "material_slots": [
+   "terracotta",
+   "soil",
+   "leaf_dark",
+   "leaf",
+   "flower_pink"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Terracotta pot 32 cm dia, 28 cm tall with soil and a leafy plant + pink blooms; total ~60 cm tall.",
+  "preview": "previews/SM_FlowerPot.png",
+  "preview_detail": "previews/SM_FlowerPot_detail.png"
+ },
+ "SM_HangingBasket": {
+  "fbx": "SM_HangingBasket.fbx",
+  "pivot": "top centre (hook, z=0); basket hangs to ~-75 cm",
+  "bbox_cm": {
+   "min": [
+    -24.7,
+    -23.9,
+    -80.5
+   ],
+   "max": [
+    25.5,
+    25.4,
+    0.3
+   ],
+   "size": [
+    50.2,
+    49.3,
+    80.7
+   ]
+  },
+  "tris": 1468,
+  "material_slots": [
+   "metal",
+   "wicker",
+   "leaf_dark",
+   "leaf",
+   "flower_white",
+   "flower_pink"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Hanging flower basket: hook + 3 chains (45 cm), 36 cm wicker bowl, trailing greenery + pink/white blooms. Place pivot at porch beam underside.",
+  "preview": "previews/SM_HangingBasket.png"
+ },
+ "SM_HeavyBag": {
+  "fbx": "SM_HeavyBag.fbx",
+  "pivot": "top centre of canvas body (z=0); body hangs to z=-100 cm, straps/ring rise to +14 cm",
+  "bbox_cm": {
+   "min": [
+    -18.2,
+    -18.6,
+    -100.0
+   ],
+   "max": [
+    18.2,
+    18.2,
+    14.4
+   ],
+   "size": [
+    36.4,
+    36.8,
+    114.4
+   ]
+  },
+  "tris": 1436,
+  "material_slots": [
+   "canvas",
+   "leather",
+   "metal"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Place pivot at 190 cm (bag bottom at 90 cm). Cream canvas, vertical seams, leather band + label, top gathered by four straps into a steel ring.",
+  "preview": "previews/SM_HeavyBag.png"
+ },
+ "SM_Hoe": {
+  "fbx": "SM_Hoe.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -8.0,
+    -7.7,
+    -0.0
+   ],
+   "max": [
+    8.0,
+    2.0,
+    150.0
+   ],
+   "size": [
+    16.0,
+    9.7,
+    150.0
+   ]
+  },
+  "tris": 330,
+  "material_slots": [
+   "wood_brown",
+   "wood_end_dark",
+   "metal"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Garden hoe stood upright, blade down at ground: 150 cm ash handle, steel blade 16 cm.",
+  "preview": "previews/SM_Hoe.png"
+ },
+ "SM_Hydrangea": {
+  "fbx": "SM_Hydrangea.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -55.1,
+    -50.1,
+    -4.3
+   ],
+   "max": [
+    55.0,
+    51.3,
+    78.4
+   ],
+   "size": [
+    110.2,
+    101.4,
+    82.6
+   ]
+  },
+  "tris": 7240,
+  "material_slots": [
+   "leaf_dark",
+   "leaf",
+   "flower_white"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Hydrangea shrub ~85 cm tall, 100 cm wide: dark leaf mass + 16 white lumpy flower balls. Leaf/flower materials should be two-sided in UE.",
+  "preview": "previews/SM_Hydrangea.png"
+ },
+ "SM_Lavender": {
+  "fbx": "SM_Lavender.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -41.5,
+    -41.8,
+    -5.0
+   ],
+   "max": [
+    41.5,
+    43.1,
+    74.6
+   ],
+   "size": [
+    83.0,
+    84.9,
+    79.7
+   ]
+  },
+  "tris": 5290,
+  "material_slots": [
+   "leaf_silver",
+   "stem",
+   "flower_purple"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Lavender clump ~65 cm tall, 70 cm wide: silver-green base + 70 stems with purple spikes.",
+  "preview": "previews/SM_Lavender.png"
+ },
+ "SM_Rake": {
+  "fbx": "SM_Rake.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -18.0,
+    -3.3,
+    -0.2
+   ],
+   "max": [
+    18.0,
+    1.9,
+    160.0
+   ],
+   "size": [
+    36.0,
+    5.2,
+    160.2
+   ]
+  },
+  "tris": 596,
+  "material_slots": [
+   "wood_brown",
+   "wood_end_dark",
+   "metal"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Bow/garden rake stood upright, head down: 160 cm handle, 36 cm steel head, 12 tines.",
+  "preview": "previews/SM_Rake.png"
+ },
+ "SM_RingStone_1": {
+  "fbx": "SM_RingStone_1.fbx",
+  "pivot": "ground centre (ground line z=0; ~40% of the stone is below z=0)",
+  "bbox_cm": {
+   "min": [
+    -11.9,
+    -8.7,
+    -4.3
+   ],
+   "max": [
+    10.9,
+    8.9,
+    8.5
+   ],
+   "size": [
+    22.8,
+    17.6,
+    12.8
+   ]
+  },
+  "tris": 320,
+  "material_slots": [
+   "stone_pale"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Rounded irregular river stone, half buried (flat base below z=0).",
+  "preview": "previews/SM_RingStone_1.png",
+  "preview_detail": "previews/SM_RingStone_1_detail.png"
+ },
+ "SM_RingStone_2": {
+  "fbx": "SM_RingStone_2.fbx",
+  "pivot": "ground centre (ground line z=0; ~40% of the stone is below z=0)",
+  "bbox_cm": {
+   "min": [
+    -11.7,
+    -9.2,
+    -3.4
+   ],
+   "max": [
+    10.9,
+    9.4,
+    7.0
+   ],
+   "size": [
+    22.6,
+    18.6,
+    10.4
+   ]
+  },
+  "tris": 320,
+  "material_slots": [
+   "stone"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Rounded irregular river stone, half buried (flat base below z=0).",
+  "preview": "previews/SM_RingStone_2.png",
+  "preview_detail": "previews/SM_RingStone_2_detail.png"
+ },
+ "SM_RingStone_3": {
+  "fbx": "SM_RingStone_3.fbx",
+  "pivot": "ground centre (ground line z=0; ~40% of the stone is below z=0)",
+  "bbox_cm": {
+   "min": [
+    -16.0,
+    -12.5,
+    -4.9
+   ],
+   "max": [
+    15.5,
+    12.5,
+    9.7
+   ],
+   "size": [
+    31.5,
+    25.0,
+    14.6
+   ]
+  },
+  "tris": 320,
+  "material_slots": [
+   "stone_grey"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Rounded irregular river stone, half buried (flat base below z=0).",
+  "preview": "previews/SM_RingStone_3.png",
+  "preview_detail": "previews/SM_RingStone_3_detail.png"
+ },
+ "SM_RingStone_4": {
+  "fbx": "SM_RingStone_4.fbx",
+  "pivot": "ground centre (ground line z=0; ~40% of the stone is below z=0)",
+  "bbox_cm": {
+   "min": [
+    -11.8,
+    -10.4,
+    -4.1
+   ],
+   "max": [
+    11.7,
+    10.8,
+    8.1
+   ],
+   "size": [
+    23.5,
+    21.2,
+    12.2
+   ]
+  },
+  "tris": 320,
+  "material_slots": [
+   "stone_pale"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Rounded irregular river stone, half buried (flat base below z=0).",
+  "preview": "previews/SM_RingStone_4.png",
+  "preview_detail": "previews/SM_RingStone_4_detail.png"
+ },
+ "SM_RingStone_5": {
+  "fbx": "SM_RingStone_5.fbx",
+  "pivot": "ground centre (ground line z=0; ~40% of the stone is below z=0)",
+  "bbox_cm": {
+   "min": [
+    -12.8,
+    -10.2,
+    -4.6
+   ],
+   "max": [
+    14.6,
+    9.9,
+    8.8
+   ],
+   "size": [
+    27.4,
+    20.1,
+    13.4
+   ]
+  },
+  "tris": 320,
+  "material_slots": [
+   "stone"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Rounded irregular river stone, half buried (flat base below z=0).",
+  "preview": "previews/SM_RingStone_5.png",
+  "preview_detail": "previews/SM_RingStone_5_detail.png"
+ },
+ "SM_RingStone_6": {
+  "fbx": "SM_RingStone_6.fbx",
+  "pivot": "ground centre (ground line z=0; ~40% of the stone is below z=0)",
+  "bbox_cm": {
+   "min": [
+    -13.3,
+    -10.9,
+    -4.2
+   ],
+   "max": [
+    13.0,
+    10.6,
+    9.1
+   ],
+   "size": [
+    26.4,
+    21.5,
+    13.3
+   ]
+  },
+  "tris": 320,
+  "material_slots": [
+   "stone_grey"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Rounded irregular river stone, half buried (flat base below z=0).",
+  "preview": "previews/SM_RingStone_6.png",
+  "preview_detail": "previews/SM_RingStone_6_detail.png"
+ },
+ "SM_RockingChair": {
+  "fbx": "SM_RockingChair.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -27.7,
+    -43.2,
+    0.4
+   ],
+   "max": [
+    27.7,
+    51.2,
+    112.2
+   ],
+   "size": [
+    55.3,
+    94.4,
+    111.8
+   ]
+  },
+  "tris": 1392,
+  "material_slots": [
+   "wood_brown"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Porch rocking chair: 112 cm tall, seat 44 cm, 7 spindle back, arms, curved rockers. Faces -Y.",
+  "preview": "previews/SM_RockingChair.png"
+ },
+ "SM_Shrub_Low": {
+  "fbx": "SM_Shrub_Low.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -48.1,
+    -36.8,
+    -1.8
+   ],
+   "max": [
+    50.0,
+    39.8,
+    58.1
+   ],
+   "size": [
+    98.0,
+    76.6,
+    59.9
+   ]
+  },
+  "tris": 3160,
+  "material_slots": [
+   "leaf_dark",
+   "leaf"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Low rounded dark-green shrub ~55 cm tall, 90 cm wide, dense small leaves over a lumpy core (no leaf cards).",
+  "preview": "previews/SM_Shrub_Low.png"
+ },
+ "SM_StaffRack": {
+  "fbx": "SM_StaffRack.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -74.0,
+    -31.4,
+    -0.9
+   ],
+   "max": [
+    74.0,
+    31.4,
+    190.0
+   ],
+   "size": [
+    148.0,
+    62.8,
+    190.8
+   ]
+  },
+  "tris": 2960,
+  "material_slots": [
+   "wood_rough",
+   "wood_end_dark",
+   "wood_brown",
+   "wood_staff_dark",
+   "bamboo"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "A-frame weapon rack ~180 cm tall overall: two inverted-V end frames, low and high rails, 8 leaning staffs / poles / bamboo canes.",
+  "preview": "previews/SM_StaffRack.png"
+ },
+ "SM_StaffRack_Ladder": {
+  "fbx": "SM_StaffRack_Ladder.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -69.3,
+    -30.2,
+    -0.7
+   ],
+   "max": [
+    69.3,
+    47.7,
+    196.5
+   ],
+   "size": [
+    138.6,
+    78.0,
+    197.2
+   ]
+  },
+  "tris": 3696,
+  "material_slots": [
+   "wood_rough",
+   "wood_end_dark",
+   "wood_brown",
+   "wood_staff_dark",
+   "bamboo"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Ladder-rung variant: front ladder (2 rails + 6 rungs) leaning back on two rear legs, 8 poles standing through the rungs.",
+  "preview": "previews/SM_StaffRack_Ladder.png"
+ },
+ "SM_StrikePost_Wrapped_A": {
+  "fbx": "SM_StrikePost_Wrapped_A.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -14.6,
+    -14.4,
+    -0.1
+   ],
+   "max": [
+    14.6,
+    14.4,
+    153.0
+   ],
+   "size": [
+    29.2,
+    28.8,
+    153.1
+   ]
+  },
+  "tris": 5502,
+  "material_slots": [
+   "wood_grey",
+   "wood_end_dark",
+   "rope"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "150 cm, 22 cm dia, 3 sisal bands (helical rope geometry).",
+  "preview": "previews/SM_StrikePost_Wrapped_A.png"
+ },
+ "SM_StrikePost_Wrapped_B": {
+  "fbx": "SM_StrikePost_Wrapped_B.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -16.1,
+    -15.9,
+    -0.0
+   ],
+   "max": [
+    16.1,
+    15.9,
+    173.0
+   ],
+   "size": [
+    32.3,
+    31.8,
+    173.0
+   ]
+  },
+  "tris": 6222,
+  "material_slots": [
+   "wood_grey",
+   "wood_end_dark",
+   "rope"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "170 cm, 25 cm dia, 4 sisal bands.",
+  "preview": "previews/SM_StrikePost_Wrapped_B.png"
+ },
+ "SM_StrikePost_Wrapped_C": {
+  "fbx": "SM_StrikePost_Wrapped_C.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -17.7,
+    -17.4,
+    -0.2
+   ],
+   "max": [
+    17.7,
+    17.4,
+    193.0
+   ],
+   "size": [
+    35.4,
+    34.8,
+    193.2
+   ]
+  },
+  "tris": 6942,
+  "material_slots": [
+   "wood_grey",
+   "wood_end_dark",
+   "rope"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "190 cm, 28 cm dia, 4 sisal bands.",
+  "preview": "previews/SM_StrikePost_Wrapped_C.png"
+ },
+ "SM_Stump_1": {
+  "fbx": "SM_Stump_1.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -11.9,
+    -12.2,
+    -0.1
+   ],
+   "max": [
+    11.8,
+    12.3,
+    51.8
+   ],
+   "size": [
+    23.7,
+    24.5,
+    51.9
+   ]
+  },
+  "tris": 210,
+  "material_slots": [
+   "wood_rough",
+   "wood_end_dark"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Bark-less plum-blossom stump 50 cm tall, ~23 cm dia, darker chamfered top.",
+  "preview": "previews/SM_Stump_1.png",
+  "preview_detail": "previews/SM_Stump_1_detail.png"
+ },
+ "SM_Stump_2": {
+  "fbx": "SM_Stump_2.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -10.6,
+    -11.3,
+    -0.2
+   ],
+   "max": [
+    10.5,
+    11.2,
+    71.8
+   ],
+   "size": [
+    21.1,
+    22.5,
+    72.0
+   ]
+  },
+  "tris": 266,
+  "material_slots": [
+   "wood_rough",
+   "wood_end_dark"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Bark-less plum-blossom stump 70 cm tall, ~21 cm dia, darker chamfered top.",
+  "preview": "previews/SM_Stump_2.png",
+  "preview_detail": "previews/SM_Stump_2_detail.png"
+ },
+ "SM_Stump_3": {
+  "fbx": "SM_Stump_3.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -12.4,
+    -12.4,
+    -0.1
+   ],
+   "max": [
+    12.3,
+    12.2,
+    91.8
+   ],
+   "size": [
+    24.7,
+    24.6,
+    91.9
+   ]
+  },
+  "tris": 350,
+  "material_slots": [
+   "wood_rough",
+   "wood_end_dark"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Bark-less plum-blossom stump 90 cm tall, ~24 cm dia, darker chamfered top.",
+  "preview": "previews/SM_Stump_3.png"
+ },
+ "SM_Stump_4": {
+  "fbx": "SM_Stump_4.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -11.5,
+    -11.4,
+    -0.1
+   ],
+   "max": [
+    11.3,
+    10.9,
+    111.8
+   ],
+   "size": [
+    22.8,
+    22.3,
+    111.9
+   ]
+  },
+  "tris": 406,
+  "material_slots": [
+   "wood_rough",
+   "wood_end_dark"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Bark-less plum-blossom stump 110 cm tall, ~22 cm dia, darker chamfered top.",
+  "preview": "previews/SM_Stump_4.png"
+ },
+ "SM_WingChunDummy": {
+  "fbx": "SM_WingChunDummy.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -58.9,
+    -57.0,
+    -0.4
+   ],
+   "max": [
+    58.9,
+    36.4,
+    177.5
+   ],
+   "size": [
+    117.8,
+    93.4,
+    177.9
+   ]
+  },
+  "tris": 1192,
+  "material_slots": [
+   "wood_dark_red",
+   "wood_end_dark"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Red-brown 25 cm trunk 160 cm tall (base 12 cm up), two upper arms angled forward (-Y) in a V, one lower middle arm, one bent leg, on a splayed two-leg sawhorse stand + foot block.",
+  "preview": "previews/SM_WingChunDummy.png"
+ },
+ "SM_WoodTub": {
+  "fbx": "SM_WoodTub.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -31.5,
+    -29.9,
+    0.0
+   ],
+   "max": [
+    31.5,
+    29.9,
+    36.0
+   ],
+   "size": [
+    63.0,
+    59.7,
+    36.0
+   ]
+  },
+  "tris": 1328,
+  "material_slots": [
+   "wood_brown",
+   "wood_end_dark",
+   "metal"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Wide low staved wash tub 60 cm dia, 34 cm tall, 2 hoops, two stave handles.",
+  "preview": "previews/SM_WoodTub.png",
+  "preview_detail": "previews/SM_WoodTub_detail.png"
+ },
+ "SM_WorkTable": {
+  "fbx": "SM_WorkTable.fbx",
+  "pivot": "ground centre",
+  "bbox_cm": {
+   "min": [
+    -80.2,
+    -31.7,
+    -0.2
+   ],
+   "max": [
+    80.3,
+    31.7,
+    62.3
+   ],
+   "size": [
+    160.5,
+    63.4,
+    62.4
+   ]
+  },
+  "tris": 528,
+  "material_slots": [
+   "wood_weathered"
+  ],
+  "source": "procedural (scripts/blender/props/build_props.py, seeded) - own work, CC0",
+  "notes": "Low work table 160 x 65 cm, 62 cm tall; gapped plank top, apron, rough legs.",
+  "preview": "previews/SM_WorkTable.png"
+ }
+}
