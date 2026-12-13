@@ -824,3 +824,25 @@ score before/after if any, what is next.
   reads as a crop plot from above.
 - No FSTuning.h change -> no build-log entry. Nothing committed. Next: rock meshes for the ring edge,
   then the sky/hill silhouette (ref sky whiter), then S9 fighters.
+
+## Round 34 (bugs): parser hardening - required fields can no longer be silently missing
+- Job: bugs. Starting state clean (BUILD OK, UNIT 14/14, 6/6 PASS, console clean, known_red empty, no
+  broken screenshot behaviour found), so ran a very-thorough scan of all C++ + scenario JSONs + area data;
+  it ranked candidates and resolved every false positive (dash cost >=, prism winding, exposure sign,
+  combo window, timeout path, ProjectToScreen, all object/screen keys - all verified intended).
+- The one genuine bug: ReadVec (FSAreaBuilder.cpp) only errored on a WRONG-LENGTH array, never on an
+  ABSENT field, and the four required call sites (player_start.pos, cameras.*.pos, objects[].pos/size,
+  spawns[].pos) ignored its return - a typo'd area JSON would build spawns/objects/cameras at the world
+  origin (0,0,0) silently instead of failing parse. The explicit HasField check for "size" proved intent.
+  No shipped JSON affected (all carry pos), so no scenario could show it - the unit test is the proof.
+- Fix: ReadVec takes bRequired (default true) and sets "<ctx> missing <field>" on absence; the four
+  required call sites return false on failure; rot stays optional (zero-rotation default). Second, found
+  by the new test failing: Parse never reset OutError, so a reused error string tripped the
+  camera/object/spawn "!OutError.IsEmpty()" guards - Parse now resets it at entry.
+- Test: FS.Area.ParseJson extended - object missing pos/size, player_start/camera/spawn missing pos all
+  rejected; missing rot accepted with zero defaults. First run 13/14 exposed the stale-OutError bug
+  (fix above), then 14/14.
+- Proof: tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-020627), console.txt clean, VISUAL 63.48
+  (best, ratchet floor safe), proportions pins unchanged (door 203, post 115, bag 90/110, ring 650).
+- No FSTuning.h change -> no build-log entry. known_red stays empty. Nothing committed. Next: rock meshes
+  for the ring edge, then the sky/hill silhouette, then S9 fighters.

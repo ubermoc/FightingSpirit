@@ -141,3 +141,5 @@
 - A dense tree-line band of overlapping crowns can COST score even when it looks closer: it occludes the pale hazy hills behind it (-0.2, R33 A/B, reverted). Darken cells with added MID-GROUND objects, not by thickening the horizon band.
 - Appending a plot to a generated list renames every Garden_Bed_N/Garden_Row_N after it: add new plots LAST or scenario pins break (R33 first run failed on Garden_Bed_1.u).
 - Visual score run-to-run noise is ~+-0.06 (same JSON, 63.22 vs 63.16); treat deltas < 0.1 as flat and re-run before judging (R33).
+- A parser that shares an out-error string across calls must reset it at entry: a stale "missing pos" made the optional-rot acceptance case fail in the camera guard (R34).
+- Required-field validation must reject ABSENT fields, not just wrong-length arrays: ReadVec was silent on missing pos, so objects/spawns/cameras would build at the world origin (R34).

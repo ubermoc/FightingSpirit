@@ -32,10 +32,17 @@ namespace
 	constexpr float PlayerHalfHeight = 90.f;   // AFSCharacter capsule half height
 	constexpr float SpawnLift = 2.f;           // spawn slightly above the ground
 
-	bool ReadVec(const TSharedPtr<FJsonObject>& Obj, const TCHAR* Field, FVector& Out, FString& Err, const FString& Ctx)
+	bool ReadVec(const TSharedPtr<FJsonObject>& Obj, const TCHAR* Field, FVector& Out, FString& Err, const FString& Ctx, bool bRequired = true)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
-		if (!Obj->TryGetArrayField(Field, Arr)) { return false; }
+		if (!Obj->TryGetArrayField(Field, Arr))
+		{
+			// R34 (bugs): a required field that is ABSENT must fail the parse like a wrong-length array does;
+			// before, ReadVec stayed silent and the caller's OutError test passed, silently defaulting the
+			// position to (0,0,0) - objects/spawns/cameras/player start landing at the world origin.
+			if (bRequired) { Err = FString::Printf(TEXT("%s missing %s"), *Ctx, Field); }
+			return false;
+		}
 		if (Arr->Num() != 3) { Err = FString::Printf(TEXT("%s.%s must have 3 numbers"), *Ctx, Field); return false; }
 		Out = FVector((*Arr)[0]->AsNumber(), (*Arr)[1]->AsNumber(), (*Arr)[2]->AsNumber());
 		return true;
@@ -89,6 +96,9 @@ bool FFSAreaDef::LoadFromFile(const FString& Area, FFSAreaDef& Out, FString& Out
 bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 {
 	Out = FFSAreaDef();
+	// R34 (bugs): Parse owns OutError; a stale value from an earlier call used to trip the
+	// "!OutError.IsEmpty()" guards in the camera/object/spawn loops (optional-rot path).
+	OutError.Reset();
 	TSharedPtr<FJsonObject> Root;
 	TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
 	if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
@@ -147,7 +157,7 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 	const TSharedPtr<FJsonObject>* PS = nullptr;
 	if (Root->TryGetObjectField(TEXT("player_start"), PS))
 	{
-		ReadVec(*PS, TEXT("pos"), Out.PlayerStartPos, OutError, TEXT("player_start"));
+		if (!ReadVec(*PS, TEXT("pos"), Out.PlayerStartPos, OutError, TEXT("player_start"))) { return false; }
 		ReadFloat(*PS, TEXT("yaw"), Out.PlayerStartYaw);
 		Out.bHasPlayerStart = true;
 		if (!OutError.IsEmpty()) { return false; }
@@ -166,8 +176,8 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 			}
 			FFSAreaCamera Cam;
 			FVector Rot = FVector::ZeroVector;
-			ReadVec(*C, TEXT("pos"), Cam.Pos, OutError, TEXT("cameras.") + Pair.Key);
-			if (ReadVec(*C, TEXT("rot"), Rot, OutError, TEXT("cameras.") + Pair.Key)) { Cam.Rot = VecToRot(Rot); }
+			if (!ReadVec(*C, TEXT("pos"), Cam.Pos, OutError, TEXT("cameras.") + Pair.Key)) { return false; }
+			if (ReadVec(*C, TEXT("rot"), Rot, OutError, TEXT("cameras.") + Pair.Key, /*bRequired=*/false)) { Cam.Rot = VecToRot(Rot); }
 			ReadFloat(*C, TEXT("fov"), Cam.Fov);
 			if (!OutError.IsEmpty()) { return false; }
 			Out.Cameras.Add(Pair.Key, Cam);
@@ -188,10 +198,9 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 			Obj.Shape = Obj.Shape.ToLower();
 			if (!IsKnownShape(Obj.Shape)) { OutError = FString::Printf(TEXT("%s unknown shape '%s'"), *Ctx, *Obj.Shape); return false; }
 			FVector Rot = FVector::ZeroVector;
-			ReadVec(*O, TEXT("pos"), Obj.Pos, OutError, Ctx);
-			if (ReadVec(*O, TEXT("rot"), Rot, OutError, Ctx)) { Obj.Rot = VecToRot(Rot); }
-			if (!(*O)->HasField(TEXT("size"))) { OutError = Ctx + TEXT(" missing size"); return false; }
-			ReadVec(*O, TEXT("size"), Obj.Size, OutError, Ctx);
+			if (!ReadVec(*O, TEXT("pos"), Obj.Pos, OutError, Ctx)) { return false; }
+			if (ReadVec(*O, TEXT("rot"), Rot, OutError, Ctx, /*bRequired=*/false)) { Obj.Rot = VecToRot(Rot); }
+			if (!ReadVec(*O, TEXT("size"), Obj.Size, OutError, Ctx)) { return false; }
 			if (!OutError.IsEmpty()) { return false; }
 			(*O)->TryGetStringField(TEXT("mat"), Obj.Mat);
 			if (Obj.Mat.StartsWith(TEXT("/"))) { Obj.Mesh = Obj.Mat; }   // asset-path mat = content mesh override (see FFSAreaObject::Mesh)
@@ -211,7 +220,7 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 			FFSAreaSpawn Spawn;
 			(*S)->TryGetStringField(TEXT("class"), Spawn.Class);
 			(*S)->TryGetStringField(TEXT("name"), Spawn.Name);
-			ReadVec(*S, TEXT("pos"), Spawn.Pos, OutError, Ctx);
+			if (!ReadVec(*S, TEXT("pos"), Spawn.Pos, OutError, Ctx)) { return false; }
 			ReadFloat(*S, TEXT("yaw"), Spawn.Yaw);
 			if (!OutError.IsEmpty()) { return false; }
 			Out.Spawns.Add(Spawn);

@@ -179,6 +179,21 @@ bool FFSAreaParseTest::RunTest(const FString& Parameters)
 	FFSAreaDef Bad;
 	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"objects":[{"shape":"torus","pos":[0,0,0],"size":[1,1,1]}]})"), Bad, Error), TEXT("unknown shape rejected"));
 	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT("{ not json"), Bad, Error), TEXT("bad JSON rejected"));
+	// R34 (bugs): a required position field that is ABSENT must fail the parse like a wrong-length
+	// array does; before the fix ReadVec stayed silent and the object / spawn / camera / player
+	// start silently defaulted to (0,0,0) and built at the world origin.
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"objects":[{"shape":"cube","size":[1,1,1]}]})"), Bad, Error), TEXT("object missing pos rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"objects":[{"shape":"cube","pos":[0,0,0]}]})"), Bad, Error), TEXT("object missing size rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"player_start":{"yaw":90}})"), Bad, Error), TEXT("player_start missing pos rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"cameras":{"refcam":{"fov":55}}})"), Bad, Error), TEXT("camera missing pos rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"spawns":[{"class":"dummy","name":"D"}]})"), Bad, Error), TEXT("spawn missing pos rejected"));
+	// rot stays optional (defaults to zero rotation) on cameras and objects.
+	FFSAreaDef Opt;
+	AddErrorIfFalse(FFSAreaDef::Parse(TEXT(R"JSON({"cameras":{"refcam":{"pos":[1,2,3],"fov":55}},
+		"objects":[{"shape":"cube","pos":[0,0,0],"size":[1,1,1]}]})JSON"), Opt, Error),
+		FString::Printf(TEXT("missing rot accepted (defaults to zero): %s"), *Error));
+	AddErrorIfFalse(Opt.Cameras.Contains(TEXT("refcam")) && Opt.Cameras[TEXT("refcam")].Rot.IsZero()
+		&& Opt.Objects.Num() == 1 && Opt.Objects[0].Rot.IsZero(), TEXT("optional rot defaults to zero"));
 	return true;
 }
 
