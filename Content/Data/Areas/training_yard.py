@@ -719,7 +719,9 @@ def build_training():
     a, b = P("PlumPost_Front0"), P("PlumPost_Front3")
     ux, uy = (b[0] - a[0]) / 3, (b[1] - a[1]) / 3            # along a row
     L = math.hypot(ux, uy)
-    vx, vy = uy / L * 95, -ux / L * 95                        # perpendicular, away from the camera
+    # props pass: rows ~60 cm apart (brief 3 "about 50 cm"; the old 95 cm spread the field far wider
+    # than the ref's tight cluster)
+    vx, vy = uy / L * 60, -ux / L * 60                        # perpendicular, away from the camera
     if vx < 0:
         vx, vy = -vx, -vy
     heights = [100, 85, 70, 90, 60, 95, 75, 55, 80, 65, 110, 50]
