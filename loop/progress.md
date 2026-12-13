@@ -252,3 +252,29 @@ score before/after if any, what is next.
   proportions PASS (player 175.6, door 203, rail 95, fence 115, bag min_z 90 / h 110, ring 650). No commit
   (loop policy).
 - Next: S1 remainder - pergola shadow bands on the ring, deck plank lines; S3/S5 texture work for crowns/hills.
+
+## Round 11 (review)
+- Review round on the R10 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
+  (loop/runs/build-20261212-210019); tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-210048); console.txt has no
+  ENGINE error lines (only UE's own UnifiedErrorTest self-log and benign profiler-dll notices). No game code changed.
+- VISUAL SCORE 61.95 (best held exactly; fresh run pixel-identical to R10 - the R8 determinism fix holds).
+  Worst cells unchanged: bottom-centre-right 0.48 (pergola slat shadow bands stripe the sand ring), upper-left 0.40
+  (smooth-sphere crowns / grey hill blobs vs the ref's hazy tree line), upper-centre-right 0.36 (lollipop orchard),
+  lower-centre-right 0.34. proportions PASS (player 175.59, door 203, rail 95, fence 115, bag min_z 90 / h 110,
+  ring 650); smoke player.height stable 164.03; walk_ring full-height 175.65 on the ring.
+- Screenshots opened and looked at: refcam.png - grey cabin with black window holes, near-white deck slab, plain
+  grey chimney, striped ring shadows, lollipop orchard, dark grey horizon band, sparse bright garden bars on bare
+  soil, flat gravel with few stepping stones, closed grey pergola box; smoke.png - clean sky, player mid-run on the
+  ring, pergola left; gas_basics.png - player + dummy standing on a featureless plain behind the cabin (dummy offscreen
+  from refcam by design, but the GAS shot is barren); walk_ring.png - player full-height on clean sand, slat shadows
+  on the grass left; walk_chase.png - orchard + garden rows read as bars-on-soil from ground level.
+- (a) fix_plan.md top rewritten as the round-11 Top-10 (pergola shadow bands first, then tree/hill silhouette,
+  orchard, deck slab, porch, garden contrast, chimney, pergola box, gravel drive, proportions-no-shot); SPRINT left
+  untouched for the next build round (S1 remainder).
+  (b) lessons.md compacted to 52 lines (merged the two determinism entries, dropped the stale noise-policy half,
+  kept every still-true gotcha; added two R11 lessons: "colour close" hints mean silhouette/texture work not
+  albedo, and check worst-cell crops for slat shadow bands before moving objects).
+  (c) needs-owner.md: marked the R5 determinism question resolved, noted the refcam-pitch question still open and
+  the Dummy_Ring restyle awaiting owner confirmation; no new judgement calls.
+- Next: S1 remainder per the new Top-10 - kill the pergola slat shadow bands on the ring first (sun yaw vs slat
+  geometry), then deck plank lines / porch read; S3/S5 texture work for crowns/hills/orchard.

@@ -1,56 +1,42 @@
 # Fix plan
-## Top-10 worst problems (round 5 review, 2026-12-12; most important first, each with a test idea)
-1. Player placement is non-deterministic between runs, so shots and scores are noise. Three identical
-   full-suite runs (loop/runs/20261212-193648 / -194104 / -194512) render the player at two different spots in
-   refcam (one near the intended front-gate player_start, one at the stake row beside the deck); smoke's
-   player.loc varies wildly between runs; meanwhile every screen.* measurement is identical and the Dummy_Ring
-   Manny never moves. Consequence: VISUAL SCORE wobbles 59.36..59.47 on the same build and refcam diffs between
-   runs can't drive layout work. Test: add `measure player.loc.x/y` at shot time in area_refcam, run it twice in
-   fresh processes and diff the shots + logs; then bisect the spawn path (FSAreaBuilder placement, FSCharacter
-   capsule initial overlap / root motion, controller possession timing).
-2. Garden band ADDRESSED in R6 (build): plots shrunk to 900/1100 cm long with thin 45 cm rows on 100 cm
-   spacing (soil bed only a hand-width around them), centres back-projected onto the reference garden band;
-   screen.Garden_Bed_1/2 u/v checks added to area_refcam; score 59.47 -> 59.96 and upper-right left the worst
-   list. REMAINDER: rows read as clean stripes vs the reference's dense crop texture (palette/texture, S3).
-   Test: crop-compare the garden band, upper-centre-right cell 0.38.
-3. Background crowns are round blobs and the hills grey spheres; the reference has a soft hazy tree line and
-   layered hills (worst cells upper-left 0.40, upper-centre-left 0.36). PARTIALLY ADDRESSED in R7 (area): hills/
-   foliage_far lifted to the reference's pale-haze tone and canopies lifted to lit olive, so colour now matches
-   (deltaE 3.7-5.4, "colour close"); the smooth-sphere SILHOUETTE remains - flattening crowns did not help the
-   scorer in R7 trials. Test: crop-compare the top strip; a texture/normal-map pass (S5) is the real fix.
-4. Lighting is flatter and shadows darker than the reference's bright warm morning; grass olive vs the reference's
-   fresher warm green (S3/S4 remainder). ADDRESSED in R7 (albedo half): patch-sampled render-vs-ref calibration
-   fixed gravel (+25% too bright), lifted porch/deck/canopy/foliage, left the already-matching roof and mid-lawn
-   alone; score 59.97 -> 61.47, all worst cells "colour close". Sun/fog untouched (tuned trade-off). REMAINDER:
-   shadow softness is engine-side; texture detail (S3) still missing.
-5. Cabin porch reads as a dark recess: Porch posts/rail/steps are invisible in the render although the Porch_*
-   objects exist (16x16 posts too thin / too dark against the shaded wall). ADDRESSED in R7 (area): posts 24x24,
-   new lighter wood_porch material; screen.Porch_Post_1 u/v checks added to area_refcam and green. Verify with a
-   porch-region crop in the next review round.
-6. Deck reads as a grey slab: no plank lines, steps barely visible; the reference deck is warm wood with visible
-   boards and steps. Test: crop-compare the deck region; add plank striping and a warmer wood_deck albedo, and a
-   screen.Deck_Steps.onscreen check if steps are added.
-7. Fences read as thin lines: 14 cm posts and 8x10 cm rails vs the reference's chunkier split-rail.
-   ADDRESSED in R9 (area): posts 14 -> 20 cm, rails 8x10 -> 14x16, fence reads as chunky split-rail in refcam;
-   proportions fence-height check still 115 (110-120 green). Test: crop-compare the front fence band.
-8. The sand ring contains a standing Manny mannequin (Dummy_Ring) that reads as an intruder in the reference
-   composition, and the WingChunDummy prop is a bare cylinder with no arms/leg. ADDRESSED in R9 (area):
-   Dummy_Ring moved out of the ring to the open field behind the cabin (-2200,-2600, yaw 45), outside the
-   refcam fov - ring reads empty like the reference, pinned by screen.Dummy_Ring.onscreen==0 +
-   dist.player.Dummy_Ring>1500 checks; the dummy stays a GAS target (gas_basics teleports to it, Health check
-   passes). WingChunDummy already carries arms/leg posts in the generator. Owner question in needs-owner
-   effectively resolved for refcam (dummy no longer in frame) - confirm at next owner pass.
-9. Gravel drive lower-left is a flat pale plane: the drive rendered ~25% too bright (ref 134,125,116 vs render
-   170,155,128) - albedo FIXED in R7 (0.216,0.2,0.194, bottom-left deltaE 12.7 -> within the <=7.7 worst band).
-   REMAINING: stepping stones stop after the first few and the flower-bed edge of the reference is missing.
-   Test: screen checks that the PathStone chain spreads v across the lower band; add stones / edging in the
+## Top-10 worst problems (round 11 review, 2026-12-12; most important first, each with a test idea)
+1. Pergola slat shadows stripe the sand ring: the 9 Pergola_Slat boxes under the 25 deg sun cast two hard
+   dark bands across the SandRing (refcam + walk_ring), while the reference ring is clean sand. This is the
+   worst scorer cell (bottom-centre-right 0.48, ssim 0.21). The bands are a lighting/geometry interaction,
+   not a palette problem. Test: crop the ring region of compare.png; A/B a sun-yaw nudge or wider slat
+   spacing in the generator; global score must not drop below 61.95 - 1.0 and proportions/walk_ring stay green.
+2. Background tree line and hills are smooth spheres / grey blobs against the reference's soft hazy tree
+   line and layered pale hills (upper-left 0.40, ssim 0.27). deltaE is small (3.6) so colour is done; the
+   silhouette and the dark grey-green horizon band are the delta (S5 work). Test: crop-compare the top
+   strip; flatten/haze the hill band toward the reference's pale blue-grey and break crown silhouettes;
+   A/B on score (R7 showed flattening alone did not help).
+3. Orchard rows read as lollipop spheres (upper-centre-right 0.36): 4x10 identical ball crowns on sticks vs
+   the reference's smaller, denser, darker fruit trees. Test: crop-compare the orchard band; shrink crowns
+   and darken the orchard foliage material; A/B on score.
+4. Deck reads as a pale grey-white slab: the Deck top renders near-white while the reference deck is warm
+   mid-brown wood with visible plank lines and steps (lower-centre-right 0.34 partly). Test: patch-sample
+   the deck-top RGB vs the reference; warm the wood_deck albedo and/or add thin plank-strip boxes; extend
+   the screen.Deck check with a Deck_Steps u/v once steps read.
+5. Cabin porch is invisible and the walls read grey concrete with black window holes: Porch posts/rail
+   exist but disappear against the shaded wall; the reference cabin is warm weathered wood with a readable
+   porch (posts, rail, overhang). Test: crop-compare the porch region; lighten/thicken porch rail + posts
+   or lift the wall albedo; verify with a porch crop in the next review.
+6. Garden rows are high-contrast bright-green bars on bare tan soil; the reference garden is dense,
+   multi-tone crop rows where soil is a thin line. Test: crop the garden band; narrow the soil bed further
+   and vary row tones (crop/crop_blue cycle already exists - add a third tone or shrink the bed); A/B.
+7. Chimney is a plain cold-grey slab standing off the gable; the reference chimney is warm fieldstone
+   bonded into the cabin side. Test: crop-compare; warm the fieldstone albedo toward the sampled stone
+   RGB; object.Chimney.width <= 140 check already pins the width.
+8. Pergola reads as a closed grey box: Pergola_Wall is a solid dark panel and the bench/table are
+   unreadable; the reference pergola is an open posts-and-rafters structure with a readable bench. Test:
+   crop-compare; open/remove the wall, lighten the slat wood; A/B on score.
+9. Gravel drive is a flat pale plane: the reference has a stepping-stone chain and a flower-bed edge
+   running along the drive; the render stops the stones after the first few and has no edging. Test:
+   screen checks that the PathStone chain spreads v across the lower band; add stones / bed edging in the
    generator.
-10. Pergola reads as a dark box: Pergola_Wall is a solid dark panel under sparse slats and the bench/table are
-    unreadable; the reference pergola is an open posts-and-rafters structure. Test: crop-compare the pergola
-    region; open/remove the wall, widen rafter spacing, lighten the wood.
-
-Harness note (not top-10): the proportions scenario is measure-only and emits no screenshot, so the measured
-props never get a visual review; add a shot step to it in a future round.
+10. proportions is measure-only and emits no screenshot, so the measured props (door, rail, fence, bag,
+    ring) never get a visual review. Test: add a shot step to the proportions scenario and confirm the
+    PNG is non-black (harness note carried since round 5).
 
 ## SPRINT (take the first line that is not DONE; one per round; rewrite a line when you split it)
 - [ ] S1 Training Yard blockout matches the refcam composition: `area_refcam` scenario + `refcam` camera (elevated
@@ -118,7 +104,7 @@ props never get a visual review; add a shot step to it in a future round.
       (gameplay effect / tag), sand ring = sparring circle, plum posts = footwork course. Scenario per prop.
 - [ ] S7 Talent trees per WS-D in docs/PLAN.md: `Content/Data/Talents/{physical,chi,general}.json` +
       `UFSTalentComponent` (points per level, tier gate 3x(tier-1) points in the same tree, nodes grant GAS abilities /
-      infinite GEs / attribute mods, respec) + `FS.Talents.*` automation tests.
+      attribute mods, respec) + `FS.Talents.*` automation tests.
 
 ## Backlog / found problems
-(round 5 review rewrote them as the Top-10 above; future review rounds replace that section)
+(round 11 review rewrote them as the Top-10 above; future review rounds replace that section)
