@@ -2,6 +2,12 @@
 The loop reads this file from the owner's checkout (`..\FightingSpirit\loop\owner-notes.md`) at the start of every
 round and copies it into the worktree. Write new notes at the TOP, dated. Agents: never edit this file.
 
+- 2026-12-13 (15:30) The lighting env fields now EXIST on main (owner commit 81950d4), so no build round is needed for them. The keys are:
+  - `sun_source_angle` (deg, default 0.5357; the photo's soft shadows want about 2-4)
+  - `sun_source_soft_angle` (default 0)
+  - `sun_shadow_amount` (0..1, default 1)
+  - `skylight_indirect_intensity` (default 1; sky_intensity is still the skylight Intensity)
+  The NEXT AREA round must tune golden-hour light with them, following the 14:25 note: soft lighter shadows toward the lower right, a warm sun, and a darker foreground through exposure_ev. Prove it with the crops strike_posts, stump_field, side_deck and front_fence_gate.
 - 2026-12-13 (14:25) LIGHTING IS NEXT, and it overrides the remaining addendum items. R61 showed that sky luminance alone cannot do it.
   - NEXT BUILD round: add env fields `sun_source_angle` (UDirectionalLightComponent::LightSourceAngle; the photo's soft shadows need about 2-4 deg, the engine default is 0.5357 and gives the hard edges), `skylight_intensity` (USkyLightComponent intensity, to lift and brighten shadowed areas), and `sun_shadow_amount` / `ShadowAmount` if useful. Add a unit test for parse + defaults (defaults = old behaviour).
   - NEXT AREA round: tune them against the photo by patch-sampling.
