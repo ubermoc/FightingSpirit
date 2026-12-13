@@ -2,38 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 8 (build)
-- S1 first part, build round: top-10 #1 determinism. Before: the engine spawned the pawn at two spots
-  across runs - majority near the world origin at the deck's right corner, occasional at the intended
-  player_start by the gate - so refcam diffs (11-31% of frame) and the score were noise (R5: 59.36..59.47
-  on one build). Diagnosis: pixel-diffed the three R5 refcam shots (strong diffs confined to the player
-  region), projected player_start and the origin back to pixels to name the two clusters, and confirmed
-  the deck-side figure is the player (Dummy_Ring projects elsewhere). game.log carries no PlayerStart/
-  RestartPlayer lines, so the engine discovery path is unlogged and the fix must not depend on it.
-- Fix (two layers, neither relies on the engine quirk): AFSAreaBuilder stores the spawned APlayerStart
-  (spawned only when the area defines player_start, via new FFSAreaDef::bHasPlayerStart); AFSGameMode::
-  ChoosePlayerStart_Implementation returns it; UFSScenarioSubsystem::SnapPlayerToAreaStart places the
-  possessed pawn at PlayerStartPos + (0,0,capsuleHalfHeight+2) with the area yaw, velocity zeroed and
-  control-rotation yaw set - the teleport step's recipe - once at WaitingForPawn->Warmup, before any
-  steps. Shared FFSAreaDef::GetPlayerSpawnTransform so the builder marker and the snap always agree.
-- Proof: new FS.Player.DeterministicSpawn unit test (parse flag, spawn transform, shipped training_yard
-  values, marker == snap position); area_refcam gained player.loc.x/y measures + 4 loose checks
-  (contract 3b); two fresh-process refcam runs (loop/runs/r8-det-a / -b): snap log identical, player.loc
-  exactly (-338.2, -342.3) in both, all 52 measures identical, screenshots pixel-identical (max channel
-  diff 2/255, 0 px > 30) where R5 identical-config runs differed by 11-31% of frame. smoke's walk now
-  always starts at the gate.
-- VISUAL SCORE 61.47 (full-suite run loop/runs/20261212-202704; equals the previous full-suite best,
-  best intermediate 61.56 - ratchet held, delta 0.0). Worst cells unchanged: bottom-centre-right 0.44,
-  upper-left 0.40, upper-centre-right/left 0.34, all "colour close; shapes/layout differ" - the remainder
-  is texture/shape work (S3/S5), not noise.
-- Screenshots: refcam.png shows the player mannequin standing at the gate beside the stepping stones
-  (the intended player_start), Dummy_Ring still on the sand ring; cabin/deck/garden/pergola/ring read
-  as in R7. smoke.png unchanged framing with Manny walking from the gate.
-- BUILD OK, UNIT 9/9, tools\test.ps1 -All 5/5 PASS (proportions: player 175.6, door 203, rail 95,
-  fence 115, bag min_z 90 / h 110, ring 650). No commit (loop policy).
-- Next: S1/S3 remainder in an area round (deck plank lines, pergola open structure, fence thickness) or
-  S5 background texture work; refcam diffs can now drive layout work because runs are identical.
-
 ## Round 9 (area)
 - Area round on the deterministic R8 base: worst-region work in `Content/Data/Areas/training_yard.py` only
   (plus scenario pins). BUILD OK first (loop/runs/build-20261212-203036, UNIT 9/9); reprojection unchanged
@@ -978,3 +946,27 @@ ock_wall is the owner-note pick.
   S6/S7 gameplay gap - S9 now DONE); lessons.md compacted 171 -> 103 lines (all still-true gotchas
   kept, stale/duplicate entries merged away); needs-owner.md dated status appended (no new
   judgement calls; overrides (e) closed). Nothing committed.
+
+## Round 48 (build) - 2026-12-13
+- Job = first not-DONE SPRINT line (S1); took R47 top-10 #1 (hard horizon / flat hill band / disc rim,
+  worst cells upper-left 0.46 + upper-centre-right 0.40). Baseline verified first: build.ps1 BUILD OK
+  (3 s) + UNIT 22/22 (build-20261213-055300).
+- A/B, lever 1 (add ridge layers): a pale hills_haze material + 4 Hill_13-16 spheres at 700-850 m,
+  tops v66-71 under the hills_mid line -> score 63.99 FLAT and the horizon crop was pixel-identical:
+  the nearer hills_mid bodies cover every row below their tops, so a lower ridge behind them cannot
+  show. REVERTED (hills + material; JSON back to 425 objects / 45 materials). The visible 'disc rim'
+  in ground shots is the flat hills_mid top edge from ground level, not the 6 km plane edge - no disc
+  change needed.
+- A/B, lever 2 (what the ref ROWS actually differ on): ref u22-300 stays pale to v~77 (tree line
+  starts v78-80) while our two leftmost foliage_dark crowns topped at v55/v60 and darkened v55-77.
+  Lowered those two tops 60->78 / 55->80 in training_yard.py (widths kept, R37 overlap intact, no new
+  objects). area_refcam + proportions PASS, VISUAL 64.10 (+0.11 > noise 0.06) = NEW BEST; horizon crop
+  confirms the left edge now exposes the pale haze rows above the lowered crowns, matching ref.
+- Full suite tools\test.ps1 -All: 10/10 PASS (loop/runs/20261213-060354, 57 s), VISUAL 64.10 (ratchet
+  safe), proportions green (door 203, rail 125 max_z, fence 115, bag 90-200), known_red empty.
+  build.ps1 BUILD OK (2 s) + UNIT 22/22 (build-20261213-060504). Reprojection mean 4.3 px unchanged.
+  Worst cells: upper-left 0.46, bottom-centre-right 0.40, upper-centre-right 0.40, bottom-centre-left
+  0.38 (remaining upper-left delta = near-horizon sky/fog tone, a lighting call).
+- Docs: fix_plan.md #1 annotated (ridge-layer lever exhausted; #1 remainder = fog tone); lessons.md
+  appended. No C++ touched; no FSTuning.h change -> no build-log entry. Nothing committed.
+- Next: top-10 #2 (SM_Bush leaf-card .uasset work) or #3 (ring pebble mesh swap, data-side, cheap).
