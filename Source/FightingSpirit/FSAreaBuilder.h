@@ -20,7 +20,15 @@ struct FIGHTINGSPIRIT_API FFSAreaEnv
 	float SunYaw = 225.f;
 	float SunIntensity = 10.f;            // lux (UDirectionalLightComponent::Intensity)
 	FLinearColor SunColor = FLinearColor(1.f, 0.95f, 0.88f);
+	// Soft-shadow / shadow-strength knobs (optional; defaults = UDirectionalLightComponent engine defaults,
+	// which the builder relied on before these existed, so existing areas are unchanged).
+	float SunSourceAngle = 0.5357f;       // UDirectionalLightComponent::LightSourceAngle (deg; penumbra width)
+	float SunSourceSoftAngle = 0.f;       // UDirectionalLightComponent::LightSourceSoftAngle (deg)
+	float SunShadowAmount = 1.f;          // UDirectionalLightComponent::ShadowAmount (0..1; <1 lifts shadows)
 	float SkyIntensity = 1.f;             // USkyLightComponent::Intensity (real-time captured atmosphere)
+	// sky_intensity already drives the skylight's Intensity, so the separate skylight knob is its indirect
+	// (GI bounce) multiplier: USkyLightComponent::IndirectLightingIntensity (engine default 1.0).
+	float SkylightIndirectIntensity = 1.f;
 	// R61 (top-10 #1 sky band, owner addendum A): SkyAtmosphere art-direction knobs. SkyLuminance is
 	// USkyAtmosphereComponent::SkyLuminanceFactor (tints/brightens sky pixels only, NOT aerial perspective;
 	// it does feed the captured skylight). White (engine default) keeps every existing area unchanged.
