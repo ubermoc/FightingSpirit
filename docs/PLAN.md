@@ -64,7 +64,7 @@ Units: cm, degrees, Z up, ground at Z=0. `pos` = centre of the object's bounding
 world size (builder scales each engine BasicShape from its own bounds). `prism` = triangular gable
 (triangle in the X-Z plane, apex up, extruded along Y). `name` optional; named objects are measurable
 by scenarios (`object.<name>.height` etc.). Unnamed objects of the same shape+mat are instanced.
-Colours are linear RGB 0-1. Materials = dynamic instances of `/Engine/BasicShapes/BasicShapeMaterial`
+Colours are linear RGB 0-1. `env.sun_intensity` = directional-light illuminance in **lux**; `env.exposure_ev` = **manual EV100** (auto-exposure off). Start values sun 10 lux / EV 1.5, tuned by area rounds. `player_start`/`spawns`/`teleport` pos = feet on the ground. refcam for the Training Yard is pitch -13 deg (the reference's horizon forces it), not 25-30. Materials = dynamic instances of `/Engine/BasicShapes/BasicShapeMaterial`
 (vector param `Color`) - verify the param name with a headless test.
 
 ### 3b. Scenario JSON (`Content/Data/Scenarios/<name>.json`)
@@ -117,4 +117,7 @@ Writes `score.json` `{score 0-100, ssim, color, hist, edges, worst_regions:[{cel
 
 - [x] Project scaffold, GAS/ProceduralMesh/MCP plugins, Mannequin content, reference image (commit 9100e9b)
 - [x] FSTuning.h, FSTags.h, FSAttributeSet.h/.cpp, FSAbilities.h, FSCharacter.h (WIP, uncompiled)
-- [ ] WS-A, WS-B, WS-C, integration
+- [x] WS-B loop tooling (08ad56d); dry run threw a red-gate round cleanly, main untouched
+- [~] WS-A code written (08ad56d), phase 2 compiling/testing
+- [~] WS-C layout 360 objects (08ad56d), phase 2 preview renderer + iteration
+- [ ] AGENTS.md (needs owner consent - protected file), WS-D talents, integration
