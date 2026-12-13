@@ -14,6 +14,14 @@
 - Character subclasses must include `Components/CapsuleComponent.h` and `GameFramework/CharacterMovementComponent.h` explicitly (C2027 otherwise).
 - Plugin headers export with `UE_API`, not `<Plugin>_API`; grep Engine/Plugins for real call-site patterns.
 - A C++ compile costs minutes: batch edits, build once, read the FIRST error (later ones cascade).
+- UE 5.9 editor-Python asset creation: MaterialEditingLibrary has no create_material - use
+  AssetToolsHelpers.get_asset_tools().create_asset(name, "/Game/Folder", unreal.Material,
+  MaterialFactoryNew(), overwrite_existing=True) + mel.create_material_expression(mat, class, x, y);
+  pin names are graph-abbreviated (TextureSample's texture pin is "tex", unnamed pins report "Input");
+  classes are MaterialExpressionAbs / MaterialExpressionWorldPosition; recompile_material raises under
+  -nullrhi, so skip it - graph edits + save_loaded_asset persist headless (R20).
+- Python print() is invisible in -run=pythonscript stdout; use unreal.log() and/or write a result file
+  outside the repo (TEMP), then read it (R20).
 ## Unreal gameplay / data
 - 1 uu = 1 cm, Z up. Size BasicShapes from `GetBounds().BoxExtent` of the loaded mesh, never assume a base size.
 - Build Enhanced Input actions/mapping contexts in C++ at runtime (no .uasset); `BindAction` takes an `ETriggerEvent`.

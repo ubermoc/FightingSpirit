@@ -3,10 +3,13 @@
 OWNER CONSENT GIVEN 2026-12-12 FOR ANY FREE DOWNLOAD (see PROMPT.md rules + docs/ASSETS.md). Preferred order: (a) download free CC0 PBR textures (Poly Haven / ambientCG: wood planks, roof shingles, fieldstone, grass, gravel, sand, bark/foliage) and free tree/prop meshes; (b) fall back to PROCEDURAL textures with Python/PIL (scripts/gen_textures.py -> Content/Textures/*.png) where nothing suitable exists: wood grain + plank lines, brown shingle rows, fieldstone, grass blades/noise, gravel, sand, foliage speckle.
 Steps, one per round: (1) DONE R18 - generator at Content/Data/gen_textures.py (tools/ is frozen) writes 4 seamless
 1024x1024 PNGs (T_Wood/T_Shingle/T_Grass/T_Stone) to Content/Textures/ + unit test FS.Textures.TilingPngs (size,
-wrap-seam, non-flat); (2) one editor-Python or commandlet run creates /Game/Materials/M_FS_Textured (texture param
-+ tint, tiling by world scale) following skill unreal-python-assets; (3) FSAreaBuilder loads the PNGs and applies
-them via a material->texture field in the area JSON (data, not hard-coded); (4) apply to Cabin walls/roof first,
-then deck, grass; A/B on visual score and critic palette each time.
+wrap-seam, non-flat); (2) DONE R20 - Content/Data/make_textured_material.py (headless editor-Python, idempotent)
+creates /Game/Materials/M_FS_Textured: triplanar world-scale UVs (WorldPosition/TileSize projected XY/XZ/YZ,
+blended by |normal| axis weights) + params BaseTexture (texture), Tint (vector, white), TileSize (scalar, 200 cm),
+Roughness (scalar, 0.85); unit test FS.Assets.TexturedMaterial pins the parameter contract + MID round-trip;
+(3) FSAreaBuilder loads the PNGs and applies them via a material->texture field in the area JSON (data, not
+hard-coded) - the FS.Assets.TexturedMaterial test already pins the MID parameter names to use; (4) apply to Cabin
+walls/roof first, then deck, grass; A/B on visual score and critic palette each time.
 Also free: tree / bush / rock meshes (replace the sphere trees) and a skybox or HDRI for the hazy morning sky.
 ## Top-10 worst problems (round 17 review, 2026-12-12; most important first, each with a test idea)
 Basis: full suite run 20261212-223221 - 6/6 PASS, VISUAL SCORE 62.2 (best 62.17), build BUILD OK + UNIT 9/9.
@@ -22,7 +25,9 @@ deck albedo+seams (R14), roof shingle courses (R15), proportions shot (R16), chi
    fieldstone, grass. Test: S8 step (1) - gen_textures.py writes 4 tiling PNGs with a size/tiling unit test;
    then A/B visual score + critic palette per material applied (cabin walls/roof first).
    (R18 DONE part: step (1) - Content/Data/gen_textures.py + 4 seamless PNGs in Content/Textures/ +
-   FS.Textures.TilingPngs, UNIT 10/10. REMAINING: steps 2-4 - M_FS_Textured material, builder consumption,
+   FS.Textures.TilingPngs, UNIT 10/10. R20 DONE part: step (2) - Content/Data/make_textured_material.py ->
+   /Game/Materials/M_FS_Textured (BaseTexture/Tint/TileSize/Roughness, triplanar world-scale UVs) +
+   FS.Assets.TexturedMaterial, UNIT 11/11. REMAINING: steps 3-4 - builder consumption,
    per-material A/B.)
 2. bottom-centre-right 0.46 (worst cell, ssim 0.20): the strike-post band + ring edge renders as chunky
    cool-grey posts and grey-white ring stones with loose extras; the reference shows slim warm-brown posts,

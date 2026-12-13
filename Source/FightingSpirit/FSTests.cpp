@@ -11,6 +11,8 @@
 #include "ImageUtils.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "FSAbilities.h"
 #include "FSAreaBuilder.h"
@@ -501,6 +503,53 @@ bool FFSTextureTilingTest::RunTest(const FString& Parameters)
 			FString::Printf(TEXT("%s seam not tiling: col %.2f row %.2f > tol %.2f (max adjacent %.2f)"), Name, ColWrap, RowWrap, Tol, MaxAdj));
 		AddInfo(FString::Printf(TEXT("%s: wrap col %.2f row %.2f, max adjacent %.2f, std %.1f"), Name, ColWrap, RowWrap, MaxAdj, Std));
 	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSTexturedMaterialTest, "FS.Assets.TexturedMaterial", FSTest::Flags)
+bool FFSTexturedMaterialTest::RunTest(const FString& Parameters)
+{
+	// Content/Data/make_textured_material.py (fix_plan.md S8 step 2) generates /Game/Materials/M_FS_Textured:
+	// triplanar world-scale tiling. FSAreaBuilder (step 3) will feed it through dynamic instances, so this
+	// test pins the parameter contract the builder relies on (names must match exactly or Set* is a no-op).
+	const TCHAR* Path = TEXT("/Game/Materials/M_FS_Textured.M_FS_Textured");
+	UMaterial* Mat = LoadObject<UMaterial>(nullptr, Path);
+	AddErrorIfFalse(Mat != nullptr, FString::Printf(TEXT("failed to load %s (run Content/Data/make_textured_material.py)"), Path));
+	if (!Mat) { return true; }
+
+	auto Collect = [this, Mat](auto UMaterial::* Getter, const TCHAR* Kind, TArray<FString>& Out)
+	{
+		TArray<FMaterialParameterInfo> Infos;
+		TArray<FGuid> Ids;
+		(Mat->*Getter)(Infos, Ids);
+		for (const FMaterialParameterInfo& I : Infos) { Out.Add(I.Name.ToString()); }
+		AddInfo(FString::Printf(TEXT("M_FS_Textured %s params: %s"), Kind, *FString::Join(Out, TEXT(", "))));
+	};
+	TArray<FString> Vectors, Scalars, Textures;
+	Collect(&UMaterial::GetAllVectorParameterInfo, TEXT("vector"), Vectors);
+	Collect(&UMaterial::GetAllScalarParameterInfo, TEXT("scalar"), Scalars);
+	Collect(&UMaterial::GetAllTextureParameterInfo, TEXT("texture"), Textures);
+	AddErrorIfFalse(Vectors.Contains(TEXT("Tint")), TEXT("no vector parameter 'Tint'"));
+	AddErrorIfFalse(Scalars.Contains(TEXT("TileSize")) && Scalars.Contains(TEXT("Roughness")), TEXT("missing scalar 'TileSize'/'Roughness'"));
+	AddErrorIfFalse(Textures.Contains(TEXT("BaseTexture")), TEXT("no texture parameter 'BaseTexture'"));
+
+	// The step-(3) contract: a dynamic instance can bind all three parameter kinds and read the scalars back.
+	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Mat, GetTransientPackage());
+	AddErrorIfFalse(MID != nullptr, TEXT("MID creation failed"));
+	if (!MID) { return true; }
+	MID->SetVectorParameterValue(TEXT("Tint"), FLinearColor(0.4f, 0.3f, 0.2f, 1.f));
+	MID->SetScalarParameterValue(TEXT("TileSize"), 150.f);
+	MID->SetScalarParameterValue(TEXT("Roughness"), 0.7f);
+	FLinearColor Tint;
+	AddErrorIfFalse(MID->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("Tint")), Tint)
+		&& FMath::IsNearlyEqual(Tint.R, 0.4f) && FMath::IsNearlyEqual(Tint.G, 0.3f), TEXT("Tint did not round-trip"));
+	float TileSize = 0.f, Roughness = 0.f;
+	AddErrorIfFalse(MID->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("TileSize")), TileSize)
+		&& FMath::IsNearlyEqual(TileSize, 150.f), TEXT("TileSize did not round-trip"));
+	AddErrorIfFalse(MID->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Roughness")), Roughness)
+		&& FMath::IsNearlyEqual(Roughness, 0.7f), TEXT("Roughness did not round-trip"));
+	AddInfo(TEXT("M_FS_Textured: BaseTexture/Tint/TileSize/Roughness contract OK"));
 	return true;
 }
 

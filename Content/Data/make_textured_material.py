@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""S8 step (2): create /Game/Materials/M_FS_Textured (fix_plan.md, owner asked 2026-12-12).
+
+One-shot editor-Python asset generator (headless):
+  UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=Content/Data/make_textured_material.py ...
+
+Material contract (FSAreaBuilder step (3) will drive these through dynamic instances):
+  BaseTexture  texture-object parameter - the tiling albedo (T_Wood / T_Shingle / T_Grass / T_Stone)
+  Tint         vector parameter, default white - multiplies the texture (area JSON material color)
+  TileSize     scalar parameter, default 200 - world cm covered by one texture tile (world-scale tiling)
+  Roughness    scalar parameter, default 0.85
+
+UVs are world-scale triplanar: AbsoluteWorldPosition / TileSize projected on XY/XZ/YZ and blended by
+the normal-axis weights, so the tile size is constant in the world on every face orientation
+(BasicShapes are scaled per object, mesh UVs would stretch). Idempotent: re-running overwrites.
+
+Deterministic: no clock, no randomness. Pure asset generation; nothing is rendered by this script.
+"""
+import unreal
+
+MAT_NAME = "M_FS_Textured"
+MAT_PACKAGE = "/Game/Materials"
+MAT_PATH = MAT_PACKAGE + "/" + MAT_NAME
+
+LINES = []
+
+
+def note(msg):
+    LINES.append(str(msg))
+    unreal.log("[make_textured_material] " + str(msg))
+
+
+def fail(msg):
+    note("FAIL " + str(msg))
+    with open(_OUT, "w") as f:
+        f.write("\n".join(LINES))
+    raise RuntimeError(str(msg))
+
+
+import os
+_OUT = os.path.join(os.environ.get("TEMP", "."), "make_textured_material_out.txt")
+
+mel = unreal.MaterialEditingLibrary
+eal = unreal.EditorAssetLibrary
+
+# --- asset -------------------------------------------------------------------
+if not eal.does_directory_exist(MAT_PACKAGE):
+    eal.make_directory(MAT_PACKAGE)
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+mat = tools.create_asset(MAT_NAME, MAT_PACKAGE, unreal.Material,
+                         unreal.MaterialFactoryNew(), overwrite_existing=True)
+if mat is None:
+    fail("create_asset returned None for " + MAT_PATH)
+note("material " + MAT_PATH)
+
+
+def expr(cls, x, y):
+    return mel.create_material_expression(mat, cls, x, y)
+
+
+def input_names(e):
+    return [n.lower() for n in mel.get_material_expression_input_names(e)]
+
+
+def conn(src, sout, dst, din_want):
+    """Connect src.sout -> dst input: exact name, else substring, else the sole input of a
+    single-input node (Abs/Normalize/ComponentMask name their pin 'Input'). No silent wrong-pin fallback."""
+    names = input_names(dst)
+    low = din_want.lower()
+    match = [n for n in names if n == low] or [n for n in names if low in n]
+    if not match and len(names) == 1:
+        match = names
+    if not match:
+        fail("no input containing %r on %s (has %s)" % (din_want, dst.get_name(), names))
+    if not mel.connect_material_expressions(src, sout, dst, match[0]):
+        fail("connect %s.%s -> %s.%s rejected" % (src.get_name(), sout, dst.get_name(), match[0]))
+
+
+# --- parameters --------------------------------------------------------------
+tex_param = expr(unreal.MaterialExpressionTextureObjectParameter, -1200, -400)
+tex_param.set_editor_property("parameter_name", "BaseTexture")
+
+tint = expr(unreal.MaterialExpressionVectorParameter, -400, 600)
+tint.set_editor_property("parameter_name", "Tint")
+tint.set_editor_property("default_value", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+
+tile = expr(unreal.MaterialExpressionScalarParameter, -1200, 200)
+tile.set_editor_property("parameter_name", "TileSize")
+tile.set_editor_property("default_value", 200.0)
+
+rough = expr(unreal.MaterialExpressionScalarParameter, -400, 800)
+rough.set_editor_property("parameter_name", "Roughness")
+rough.set_editor_property("default_value", 0.85)
+
+# --- world position / TileSize ------------------------------------------------
+world = expr(unreal.MaterialExpressionWorldPosition, -1400, 0)
+pos = expr(unreal.MaterialExpressionDivide, -1000, 0)          # P = world / TileSize
+conn(world, "", pos, "a")
+conn(tile, "", pos, "b")
+
+# --- normal-axis weights -------------------------------------------------------
+nrm = expr(unreal.MaterialExpressionVertexNormalWS, -1400, -200)
+nabs = expr(unreal.MaterialExpressionAbs, -1200, -200)
+conn(nrm, "", nabs, "a")
+nnrm = expr(unreal.MaterialExpressionNormalize, -1100, -200)
+conn(nabs, "", nnrm, "a")
+
+
+def weight(ch, x, y):
+    m = expr(unreal.MaterialExpressionComponentMask, x, y)
+    for c in ("r", "g", "b", "a"):
+        m.set_editor_property(c, c == ch)
+    conn(nnrm, "", m, "input")
+    return m
+
+
+wx = weight("r", -900, -300)
+wy = weight("g", -900, -200)
+wz = weight("b", -900, -100)
+
+# --- triplanar projections + samples -------------------------------------------
+def projection(axes, x, y):
+    m = expr(unreal.MaterialExpressionComponentMask, x, y)
+    for c in ("r", "g", "b", "a"):
+        m.set_editor_property(c, c in axes)
+    conn(pos, "", m, "input")
+    return m
+
+
+def sample(uv, x, y):
+    s = expr(unreal.MaterialExpressionTextureSample, x, y)
+    conn(tex_param, "", s, "tex")
+    conn(uv, "", s, "uv")
+    return s
+
+
+uv_xy = projection(("r", "g"), -700, -400)
+uv_xz = projection(("r", "b"), -700, -200)
+uv_yz = projection(("g", "b"), -700, 0)
+s_xy = sample(uv_xy, -500, -400)
+s_xz = sample(uv_xz, -500, -200)
+s_yz = sample(uv_yz, -500, 0)
+
+
+def blend(src, weight_expr, x, y):
+    m = expr(unreal.MaterialExpressionMultiply, x, y)
+    conn(src, "", m, "a")
+    conn(weight_expr, "", m, "b")
+    return m
+
+
+c_xy = blend(s_xy, wz, -200, -400)   # top/bottom faces sample XY
+c_xz = blend(s_xz, wy, -200, -200)   # +/-Y faces sample XZ
+c_yz = blend(s_yz, wx, -200, 0)      # +/-X faces sample YZ
+add1 = expr(unreal.MaterialExpressionAdd, 0, -300)
+conn(c_xy, "", add1, "a")
+conn(c_xz, "", add1, "b")
+add2 = expr(unreal.MaterialExpressionAdd, 200, -200)
+conn(add1, "", add2, "a")
+conn(c_yz, "", add2, "b")
+
+tinted = expr(unreal.MaterialExpressionMultiply, 400, 0)
+conn(add2, "", tinted, "a")
+conn(tint, "", tinted, "b")
+
+# --- outputs --------------------------------------------------------------------
+if not mel.connect_material_property(tinted, "", unreal.MaterialProperty.MP_BASE_COLOR):
+    fail("BaseColor connection rejected")
+if not mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS):
+    fail("Roughness connection rejected")
+note("graph: 4 parameters, triplanar world-scale UVs, BaseColor+Roughness connected")
+
+saved = eal.save_loaded_asset(mat)
+note("saved=%s" % saved)
+if not saved:
+    fail("save_loaded_asset returned false")
+
+# sanity: parameter names registered on the asset
+vparams = mel.get_vector_parameter_names(mat)
+sparams = mel.get_scalar_parameter_names(mat)
+tparams = mel.get_texture_parameter_names(mat)
+note("vector params: %s" % vparams)
+note("scalar params: %s" % sparams)
+note("texture params: %s" % tparams)
+for want, got in (("Tint", vparams), ("TileSize", sparams), ("Roughness", sparams), ("BaseTexture", tparams)):
+    if want not in [str(g) for g in got]:
+        fail("parameter %s missing (got %s)" % (want, got))
+
+with open(_OUT, "w") as f:
+    f.write("\n".join(LINES))
+unreal.log("[make_textured_material] OK " + MAT_PATH)
