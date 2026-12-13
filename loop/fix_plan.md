@@ -1,4 +1,45 @@
 # Fix plan
+## Top-10 worst problems (round 5 review, 2026-12-12; most important first, each with a test idea)
+1. Player placement is non-deterministic between runs, so shots and scores are noise. Three identical
+   full-suite runs (loop/runs/20261212-193648 / -194104 / -194512) render the player at two different spots in
+   refcam (one near the intended front-gate player_start, one at the stake row beside the deck); smoke's
+   player.loc varies wildly between runs; meanwhile every screen.* measurement is identical and the Dummy_Ring
+   Manny never moves. Consequence: VISUAL SCORE wobbles 59.36..59.47 on the same build and refcam diffs between
+   runs can't drive layout work. Test: add `measure player.loc.x/y` at shot time in area_refcam, run it twice in
+   fresh processes and diff the shots + logs; then bisect the spawn path (FSAreaBuilder placement, FSCharacter
+   capsule initial overlap / root motion, controller possession timing).
+2. Garden rows too big / too close: they dominate the centre-right band (worst cell bottom-centre-right 0.45,
+   upper-right 0.40) while the reference's sit further back and smaller. Test: add screen.Garden_Bed_1/2 u/v
+   checks against the reference garden band, then move/shrink them in training_yard.py (S1 remainder).
+3. Background crowns are round blobs and the hills grey spheres; the reference has a soft hazy tree line and
+   layered hills (worst cells upper-left 0.40, upper-centre-left 0.36). Test: critic on the top strip + a check
+   that crown tops stay below the reference horizon band; flatten crowns and strengthen the haze fade with
+   distance (S5).
+4. Lighting is flatter and shadows darker than the reference's bright warm morning; grass olive vs the reference's
+   fresher warm green (S3/S4 remainder). Test: compare.png cell means for lit lawn vs reference lawn; adjust sun
+   colour temperature / sky fill, keeping the lessons.md lux-vs-shadow trade-off in mind.
+5. Cabin porch reads as a dark recess: Porch posts/rail/steps are invisible in the render although the Porch_*
+   objects exist (16x16 posts too thin / too dark against the shaded wall). Test: crop-compare the porch region
+   plus screen.Porch_Post_1.onscreen; brighten / thicken the porch wood and re-shoot.
+6. Deck reads as a grey slab: no plank lines, steps barely visible; the reference deck is warm wood with visible
+   boards and steps. Test: crop-compare the deck region; add plank striping and a warmer wood_deck albedo, and a
+   screen.Deck_Steps.onscreen check if steps are added.
+7. Fences read as thin lines: 14 cm posts and 8x10 cm rails vs the reference's chunkier split-rail. Test:
+   crop-compare the front fence band; thicken posts/rails in the generator while keeping the proportions
+   fence-height check (110-120) green.
+8. The sand ring contains a standing Manny mannequin (Dummy_Ring) that reads as an intruder in the reference
+   composition, and the WingChunDummy prop is a bare cylinder with no arms/leg. Test: object.WingChunDummy
+   dimension check vs real-dummy proportions; owner decision on Dummy_Ring in the refcam shot (needs-owner).
+9. Gravel drive lower-left is a flat pale plane: stepping stones stop after the first few and the flower-bed
+   edge of the reference is missing. Test: screen checks that the PathStone chain spreads v across the lower
+   band; add stones / edging in the generator.
+10. Pergola reads as a dark box: Pergola_Wall is a solid dark panel under sparse slats and the bench/table are
+    unreadable; the reference pergola is an open posts-and-rafters structure. Test: crop-compare the pergola
+    region; open/remove the wall, widen rafter spacing, lighten the wood.
+
+Harness note (not top-10): the proportions scenario is measure-only and emits no screenshot, so the measured
+props never get a visual review; add a shot step to it in a future round.
+
 ## SPRINT (take the first line that is not DONE; one per round; rewrite a line when you split it)
 - [ ] S1 Training Yard blockout matches the refcam composition: `area_refcam` scenario + `refcam` camera (elevated
       three-quarter, ~10 m up, ~27 deg down) and every big mass of docs/DESIGN.md in the right part of the frame (cabin
@@ -34,4 +75,4 @@
       infinite GEs / attribute mods, respec) + `FS.Talents.*` automation tests.
 
 ## Backlog / found problems
-(review rounds rewrite this as the 10 worst problems, most important first, each with a concrete test idea)
+(round 5 review rewrote them as the Top-10 above; future review rounds replace that section)

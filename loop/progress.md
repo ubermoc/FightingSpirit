@@ -81,3 +81,24 @@ score before/after if any, what is next.
   left foreground, agility-rack uprights bottom-right, the back fence crossing mid-frame, and beyond it the
   garden crop rows, orchard tree line and hazy hills - props fill the frame instead of an empty plane.
 - Next: S1 layout remains (garden band screen check + move/shrink, soften background crowns, warm the deck).
+
+## Round 5 (review)
+- Review round: no game code or data touched. BUILD OK (2 s), UNIT 8/8, tools\test.ps1 -All 5/5 PASS (run
+  loop/runs/20261212-194104; known_red empty; no LowLevelFatalError/Assertion/Unhandled lines in consoles).
+- Ran the full suite three times total (193648, 194104, 194512): VISUAL SCORE 59.36 / 59.47 / 59.47 (best 59.47;
+  the wobble is new problem #1). Worst cells unchanged: bottom-centre-right 0.45, upper-right 0.40, upper-left
+  0.40, upper-centre-left 0.36 - all "colour close; shapes/layout differ".
+- Screenshots opened and described: compare.png + refcam.png (three runs), smoke.png (three runs), walk_chase.png,
+  gas_basics.png, and loop/reference/training_yard.jpg. Layout problems as written into fix_plan top-10: garden
+  band too big/close, blobby crowns + grey sphere hills, dark porch recess, slab deck, thin fences, flat gravel
+  drive, boxy pergola, Manny intruder in the sand ring.
+- NEW FINDING (top-10 #1): player placement is non-deterministic between runs. Pixel diffs of refcam show the
+  player at two different spots (front-gate player_start vs the stake row by the deck) while all screen.*
+  measurements are identical and the Dummy_Ring Manny never moves; smoke player.loc swings wildly between runs.
+  Not fixed this round (review = no code changes); the test plan (measure player.loc at shot time + spawn-path
+  bisect) is in fix_plan #1 and lessons.md got a noise line.
+- Deliverables: fix_plan top-10 rewritten; lessons.md 41 lines (<=150, determinism lesson added); three dated
+  owner-judgement lines in needs-owner.md (refcam pitch vs DESIGN.md, Dummy_Ring in the composition, score-noise
+  policy).
+- Next: a bugs round should take top-10 #1 (determinism) - every visual measurement is noise until then - then
+  S1 layout (garden band, crowns, deck).

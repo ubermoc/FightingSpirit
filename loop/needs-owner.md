@@ -1,3 +1,6 @@
 # Needs owner (judgement calls only the owner can make)
 Agents append one dated line per question: what you need decided, the options, and what you did meanwhile.
 The runner also appends flaky-scenario quarantine notes and convergence sign-off requests here.
+- 2026-12-12 (round 5 review): refcam pitch. docs/DESIGN.md asks for a 25-30 deg down view; the generator's refcam uses -13 deg because the training-yard photo's geometry wins for the score. Decide which contract the refcam follows. Meanwhile: keep -13 deg (photo geometry).
+- 2026-12-12 (round 5 review): Dummy_Ring - a standing Manny mannequin in the sand ring - is a gameplay target but absent from the reference composition, so it reads as an intruder in refcam shots. Decide: keep, hide from the refcam shot, or restyle as a wing-chun dummy. Meanwhile: keep it and list it as top-10 #8.
+- 2026-12-12 (round 5 review): player placement is non-deterministic between runs (fix_plan top-10 #1), so VISUAL SCORE wobbles ~0.1-0.5 on identical builds (59.36 vs 59.47). Decide the policy: treat deltas <0.3 as noise for now, or block visual scoring until determinism is fixed. Meanwhile: treat small deltas as noise and put the determinism bug first.
