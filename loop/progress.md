@@ -122,3 +122,37 @@ score before/after if any, what is next.
 - Note: AGENTS.md does not exist in this worktree (not in git history either); PROMPT.md + loop docs followed.
 - Next: S1 remainder (crowns/hills blobby, upper-left 0.40) in an area round, or top-10 #1 determinism in a
   bugs round (the player-spawn swing makes refcam diffs noisy until fixed).
+
+## Round 7 (area)
+- S1/S3 area round, no C++. Before: VISUAL SCORE 59.97; worst cells bottom-centre-right 0.45 (ring/fence band),
+  upper-left 0.40 (grey-blue hills, dark canopies), upper-centre-right 0.38 (giant smooth willow eggs, dark crops),
+  bottom-left 0.35 (gravel drive rendered ~25% too bright vs the reference).
+- Method: sampled matching patches in reference vs latest render (refcam.png resized to ref size) and calibrated
+  albedo per channel from the sRGB ratio - not from the critic's guesses. Measurements overturned several critic
+  ideas: roof and mid-lawn already matched (left alone); gravel was too bright AND too warm; porch/deck rendered
+  ~2x darker than the reference because they sit in shadow (dedicated lighter materials, not global wood lifts);
+  ref far hills are pale haze (152-165 sRGB) so hills/foliage_far were lifted toward grey; ref canopy is lit
+  (86,96,47) so foliage/willow/crop were lifted.
+- training_yard.py changes: gravel 0.337,0.303,0.237 -> 0.216,0.2,0.194; wood/wood_sun lifted, new wood_porch
+  (0.52,0.4,0.28) on porch posts/beam/rails, wood_deck lifted; hills/foliage_far lifted toward haze;
+  foliage/willow/crop/crop_blue lifted; stone_light lifted; Porch_Post_* 16x16 -> 24x24; willows 900 -> 720 cm;
+  ring stones 30x(42,36,18) -> 40x(30,26,13) close-set. All EXPECT anchors and proportion dims untouched
+  (reprojection mean 4.3 px unchanged; door 203, rail 95, fence post 115, ring 650, bag 110/90 all re-measured).
+- A/B discipline (two iterations reverted by score, kept as comments in the .py): shrinking+darkening the three
+  foreground bushes to match the ref's shaded shrubs cost hist/edges (61.56 -> 61.06) - reverted; larger warmer
+  (46,40,20) ring stones looked closer to the ref pebbles in crops but scored 61.37 vs 61.56 - reverted.
+  Same-config reruns differ (engine non-determinism, top-10 #1): pixel diffs up to 198/255 across the frame,
+  so deltas <= 0.1 are noise; 0.3+ was treated as real.
+- Scenario extended (contract 3b): area_refcam gained 8 checks - screen.Porch_Post_1.u/v in [0.07,0.14]x[0.53,0.61]
+  and screen.Willow_1.u/v in [0.54,0.64]x[0.2,0.3] - pinning the new porch posts and shrunk willow crowns.
+- VISUAL SCORE 59.97 -> 61.47 (full-suite run loop/runs/20261212-200958; best intermediate 61.56). color 0.87,
+  hist 0.55, ssim 0.52. Worst cells all "colour close; shapes/layout differ" with deltaE <= 7.7: the remainder is
+  primitive-vs-photo texture (smooth sphere canopies, no shingle/plank lines), not palette.
+- Screenshots: refcam.png - porch posts now read as vertical rhythm on the cabin, deck is light warm planks,
+  hills fade into pale haze, canopies are lit olive-green, gravel drive is a muted grey-brown, ring border is a
+  close-set band of pale stones. smoke.png/walk_chase.png unchanged framing; gas_basics.png still shows the
+  Dummy_Ring sparring on the sand ring (kept: gas_basics checks its Health attr).
+- tools\test.ps1 -All 5/5 PASS; proportions PASS (player 175.9, door 203, rail 95, fence 115, bag min_z 90 /
+  h 110, ring 650). No commit (loop policy).
+- Next: top-10 #1 determinism in a bugs round (refcam diffs still carry engine noise), then S1 remainder:
+  crown/hill silhouette texture and deck plank lines need texture/material work (S3/S5), pergola still a dark box.

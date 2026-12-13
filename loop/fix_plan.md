@@ -14,15 +14,19 @@
    list. REMAINDER: rows read as clean stripes vs the reference's dense crop texture (palette/texture, S3).
    Test: crop-compare the garden band, upper-centre-right cell 0.38.
 3. Background crowns are round blobs and the hills grey spheres; the reference has a soft hazy tree line and
-   layered hills (worst cells upper-left 0.40, upper-centre-left 0.36). Test: critic on the top strip + a check
-   that crown tops stay below the reference horizon band; flatten crowns and strengthen the haze fade with
-   distance (S5).
+   layered hills (worst cells upper-left 0.40, upper-centre-left 0.36). PARTIALLY ADDRESSED in R7 (area): hills/
+   foliage_far lifted to the reference's pale-haze tone and canopies lifted to lit olive, so colour now matches
+   (deltaE 3.7-5.4, "colour close"); the smooth-sphere SILHOUETTE remains - flattening crowns did not help the
+   scorer in R7 trials. Test: crop-compare the top strip; a texture/normal-map pass (S5) is the real fix.
 4. Lighting is flatter and shadows darker than the reference's bright warm morning; grass olive vs the reference's
-   fresher warm green (S3/S4 remainder). Test: compare.png cell means for lit lawn vs reference lawn; adjust sun
-   colour temperature / sky fill, keeping the lessons.md lux-vs-shadow trade-off in mind.
+   fresher warm green (S3/S4 remainder). ADDRESSED in R7 (albedo half): patch-sampled render-vs-ref calibration
+   fixed gravel (+25% too bright), lifted porch/deck/canopy/foliage, left the already-matching roof and mid-lawn
+   alone; score 59.97 -> 61.47, all worst cells "colour close". Sun/fog untouched (tuned trade-off). REMAINDER:
+   shadow softness is engine-side; texture detail (S3) still missing.
 5. Cabin porch reads as a dark recess: Porch posts/rail/steps are invisible in the render although the Porch_*
-   objects exist (16x16 posts too thin / too dark against the shaded wall). Test: crop-compare the porch region
-   plus screen.Porch_Post_1.onscreen; brighten / thicken the porch wood and re-shoot.
+   objects exist (16x16 posts too thin / too dark against the shaded wall). ADDRESSED in R7 (area): posts 24x24,
+   new lighter wood_porch material; screen.Porch_Post_1 u/v checks added to area_refcam and green. Verify with a
+   porch-region crop in the next review round.
 6. Deck reads as a grey slab: no plank lines, steps barely visible; the reference deck is warm wood with visible
    boards and steps. Test: crop-compare the deck region; add plank striping and a warmer wood_deck albedo, and a
    screen.Deck_Steps.onscreen check if steps are added.
@@ -32,9 +36,11 @@
 8. The sand ring contains a standing Manny mannequin (Dummy_Ring) that reads as an intruder in the reference
    composition, and the WingChunDummy prop is a bare cylinder with no arms/leg. Test: object.WingChunDummy
    dimension check vs real-dummy proportions; owner decision on Dummy_Ring in the refcam shot (needs-owner).
-9. Gravel drive lower-left is a flat pale plane: stepping stones stop after the first few and the flower-bed
-   edge of the reference is missing. Test: screen checks that the PathStone chain spreads v across the lower
-   band; add stones / edging in the generator.
+9. Gravel drive lower-left is a flat pale plane: the drive rendered ~25% too bright (ref 134,125,116 vs render
+   170,155,128) - albedo FIXED in R7 (0.216,0.2,0.194, bottom-left deltaE 12.7 -> within the <=7.7 worst band).
+   REMAINING: stepping stones stop after the first few and the flower-bed edge of the reference is missing.
+   Test: screen checks that the PathStone chain spreads v across the lower band; add stones / edging in the
+   generator.
 10. Pergola reads as a dark box: Pergola_Wall is a solid dark panel under sparse slats and the bench/table are
     unreadable; the reference pergola is an open posts-and-rafters structure. Test: crop-compare the pergola
     region; open/remove the wall, widen rafter spacing, lighten the wood.
@@ -66,6 +72,12 @@ props never get a visual review; add a shot step to it in a future round.
       in area_refcam; score 59.47 -> 59.96, upper-right off the worst list. REMAINING: background tree crowns
       are round blobs and the hills grey spheres vs the reference's soft hazy tree line and layered hills
       (worst upper-left 0.40, upper-centre-left 0.36) -> flatten crowns, strengthen the distance haze (S5).)
+      (R7 DONE part: palette-from-measurement pass - gravel darkened, porch/deck/canopy/hills lifted per
+      patch-sampled render-vs-ref RGB, porch posts 24 cm in new wood_porch, willows 720 cm, ring stones
+      close-set; +8 porch/willow screen checks in area_refcam; score 59.97 -> 61.47 (best run 61.56), every
+      worst cell now "colour close; shapes/layout differ" with deltaE <= 7.7. REMAINING: primitive silhouettes -
+      smooth sphere canopies/hills and slab-like deck/pergola need texture or shape work (S3/S5), and the
+      engine's per-run non-determinism (top-10 #1) still adds score noise.)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.
