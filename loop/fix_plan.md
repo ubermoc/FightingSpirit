@@ -1,8 +1,8 @@
 # Fix plan
 ## S8 TEXTURES (owner asked 2026-12-12; do this BEFORE more colour tweaks, plateau at ~62 shows flat colour is spent)
-Allowed without owner consent because nothing is downloaded: generate textures PROCEDURALLY with Python/PIL (tools/gen_textures.py -> Content/Data/Textures/*.png): wood grain + plank lines, brown shingle rows, fieldstone, grass blades/noise, gravel, sand, foliage speckle.
+OWNER CONSENT GIVEN 2026-12-12 FOR ANY FREE DOWNLOAD (see PROMPT.md rules + docs/ASSETS.md). Preferred order: (a) download free CC0 PBR textures (Poly Haven / ambientCG: wood planks, roof shingles, fieldstone, grass, gravel, sand, bark/foliage) and free tree/prop meshes; (b) fall back to PROCEDURAL textures with Python/PIL (scripts/gen_textures.py -> Content/Textures/*.png) where nothing suitable exists: wood grain + plank lines, brown shingle rows, fieldstone, grass blades/noise, gravel, sand, foliage speckle.
 Steps, one per round: (1) tools/gen_textures.py writes 4 tiling PNGs (wood, shingle, grass, stone) with a unit test on size/tiling; (2) one editor-Python or commandlet run creates /Game/Materials/M_FS_Textured (texture param + tint, tiling by world scale) following skill unreal-python-assets; (3) FSAreaBuilder loads the PNGs and applies them via a material->texture field in the area JSON (data, not hard-coded); (4) apply to Cabin walls/roof first, then deck, grass; A/B on visual score and critic palette each time.
-Needs owner OK (not allowed yet): downloading CC0 packs (Poly Haven / ambientCG). Ask via loop/needs-owner.md only after procedural textures plateau.
+Also free: tree / bush / rock meshes (replace the sphere trees) and a skybox or HDRI for the hazy morning sky.
 ## Top-10 worst problems (round 11 review, 2026-12-12; most important first, each with a test idea)
 1. (R12 CORRECTION + FIX) The hard shadow bands on the sand ring (worst scorer cell bottom-centre-right
    0.48, ssim 0.21) are cast by the three striking posts (StrikePost_1/2/3), NOT the pergola slats as

@@ -50,4 +50,4 @@ This round:
 - Never edit `tools/`, `AGENTS.md`, `loop/state.json`, `docs/DESIGN.md`, `loop/reference/`. No Blueprints, no `.umap`.
 - Never `git push`, `git reset`, `git clean`, never rewrite history, never commit.
 - Never mark anything owner-approved. Unanswerable questions go to `loop/needs-owner.md`; keep working.
-- No new asset downloads, no new dependencies, no Dragon Ball names or art.
+- Free assets are ALLOWED (owner consent 2026-12-12): download any FREE texture / mesh / material / asset pack the work needs (Poly Haven, ambientCG, Quixel/Fab free, Kenney, Epic free content...). Rules: licence must be free for commercial use (CC0/CC-BY/Epic free; never paid, never 'no AI' / 'editorial only'); record every asset in docs/ASSETS.md (name, URL, licence, author, files used); keep a pack under ~500 MB and the repo under ~5 GB; prefer 1K-2K textures; download only inside Content/ThirdParty/<pack>/ or Content/Textures/; never run installers or unsigned executables; no Dragon Ball names or art. Other new dependencies (plugins, pip/npm packages) still need owner OK.
