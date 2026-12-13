@@ -488,6 +488,58 @@
       "label": "Deck_Plank_3 u <= 0.50"
     },
     {
+      "measure": [
+        "screen.Roof_Course_F6.u",
+        "screen.Roof_Course_F6.v",
+        "screen.Roof_Course_F12.u",
+        "screen.Roof_Course_F12.v",
+        "screen.Roof_Course_B6.u",
+        "screen.Roof_Course_F1.onscreen"
+      ]
+    },
+    {
+      "check": "screen.Roof_Course_F6.u",
+      "op": ">=",
+      "value": 0.191,
+      "label": "R15: a shingle course crosses the front slope (gen project u 0.211)"
+    },
+    {
+      "check": "screen.Roof_Course_F6.u",
+      "op": "<=",
+      "value": 0.231,
+      "label": "Roof_Course_F6 u <= 0.231"
+    },
+    {
+      "check": "screen.Roof_Course_F6.v",
+      "op": ">=",
+      "value": 0.412,
+      "label": "R15: course 6 mid-slope (gen v 0.432)"
+    },
+    {
+      "check": "screen.Roof_Course_F6.v",
+      "op": "<=",
+      "value": 0.452,
+      "label": "Roof_Course_F6 v <= 0.452"
+    },
+    {
+      "check": "screen.Roof_Course_F12.u",
+      "op": ">=",
+      "value": 0.239,
+      "label": "R15: top course near the ridge (gen project u 0.259)"
+    },
+    {
+      "check": "screen.Roof_Course_F12.v",
+      "op": ">=",
+      "value": 0.316,
+      "label": "R15: top course v below the ridge line (gen v 0.336)"
+    },
+    {
+      "check": "screen.Roof_Course_F1.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R15: eave course on screen (the slope is coursed, not a bare slab)"
+    },
+    {
       "check": "player.loc.x",
       "op": ">",
       "value": -398.2,

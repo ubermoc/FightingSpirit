@@ -375,3 +375,28 @@ score before/after if any, what is next.
   bag min_z 90 / h 110, ring 650). FSTuning.h untouched, so no build-log entry. No commit (loop policy).
 - Next: S1 remainder - porch read (top-10 #5), pergola open structure (#8); shaded deck faces/steps
   still render cool (sky-fill cast, a lighting call per R12); S3/S5 crown/hill/orchard texture work.
+
+## Round 15 (area)
+- Area round on the R14 base (best 62.12). Job = critic fix #1 restricted to a proven lever: the cabin
+  roof reads as a flat tan slab while the reference front/back slopes are weathered brown shingle with
+  horizontal course lines. Targeted worst cell #2 upper-left (delta 0.40). The critic's ~45 deg gable
+  pitch was NOT taken: the eave (z=230) / apex (z=540) reprojection picks pin the 35 deg slope, and a
+  steeper gable would move both off the reference pixels (fix_plan S1 note).
+- Change (Content/Data/Areas/training_yard.py only): new shingle_seam material
+  (0.28,0.19,0.12, roughness 0.9) and 24 thin course strips - 12 per slope, 9 cm wide x 4 cm proud,
+  pitched with the slab, standing +18 cm above the eave-ridge line so they clear the visible top face
+  of the 14 cm slab (centreline is already +8; the tilted 7 cm half-thickness adds ~5.8), collide=False
+  per the R10 lesson. No geometry/pick/material-shingle changes; reprojection mean 4.3 px unchanged.
+- A/B trail (pixel-deterministic): +3 cm strips buried (62.09, invisible); +10 buried (62.09); +18
+  visible with 0.24 dark seams -> 62.15; seams lightened to 0.28 -> 62.17 = NEW BEST; 0.31 -> 62.16
+  (reverted to 0.28). Upper-left worst cell 0.40 -> 0.39; other cells unchanged.
+- Proof: extended Content/Data/Scenarios/area_refcam.json with 7 R15 checks - Roof_Course_F6 u in
+  [0.191,0.231] / v in [0.412,0.452], Roof_Course_F12 u >= 0.239 / v >= 0.316, Roof_Course_F1.onscreen
+  == 1 - bounds set from the generator's own projection (+-0.02). Opened compare.png and a 2x roof crop
+  of the final render: both slopes now read coursed like the reference; nothing else changed.
+- tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-220856); area_refcam+proportions rerun
+  (loop/runs/20261212-220834, score 62.17, proportions PASS: door 203, rail 95, fence 115, bag min_z
+  90 / h 110, ring 650); tools\build.ps1 BUILD OK + UNIT 9/9 (loop/runs/build-20261212-220922).
+  FSTuning.h untouched, so no build-log entry. No commit (loop policy).
+- Next: S1 remainder - porch read (top-10 #5), pergola open structure (#8); orchard crowns (top-10 #3);
+  ring-stone warmth in bottom-centre-right must be re-tried cautiously (R9 rolled back warmer stones).

@@ -158,6 +158,10 @@ MATERIALS = {
     "wood_porch":   {"color": [0.52, 0.4, 0.28], "roughness": 0.85},
     "wood_dark":    {"color": [0.057, 0.057, 0.013], "roughness": 0.9},
     "shingle":      {"color": [0.34, 0.24, 0.17], "roughness": 0.9},
+    # R15 (critic: roof reads flat tan vs the ref's weathered brown shingle): the ref slopes carry
+    # horizontal shingle courses; a darker warm strip per course reads as the course lines at refcam
+    # distance. Same recipe as the R14 deck seams (soft+warm trim gains, hard near-black costs).
+    "shingle_seam": {"color": [0.28, 0.19, 0.12], "roughness": 0.9},
     # R9: chimney rendered (56,67,70) cool vs ref (73,68,59) warm stone -> lift + warm the fieldstone
     "fieldstone":   {"color": [0.42, 0.39, 0.34], "roughness": 0.95},
     # R9 tried a warmer stone (0.58,0.5,0.4): ring stones matched (191,169,135 vs 195,157,117) but the
@@ -332,6 +336,19 @@ def build_cabin():
     cab.box("Cabin_Roof_L", D / 2 - run / 2, -CW / 2, zc, slope_len, CW + 70, 14, "shingle", pitch=slope)
     cab.box("Cabin_Roof_R", D / 2 + run / 2, -CW / 2, zc, slope_len, CW + 70, 14, "shingle", pitch=-slope)
     cab.box("Cabin_Ridge", D / 2, -CW / 2, RIDGE + 14, 24, CW + 70, 10, "wood_dark")
+    # R15 (critic: steep weathered brown shingle gable): the ref front/back slopes show horizontal
+    # shingle courses; thin darker-warm strips standing ~4 cm proud of each slope read as the course
+    # lines at refcam distance (~3 px) and break the flat-tan slab read. Decorative trim: collide=False.
+    # The gable pitch itself (35 deg) stays: the eave (z=230) and apex (z=540) picks pin it, a 45 deg
+    # gable would move both off the reference pixels (see fix_plan S1 remaining note).
+    NROW = 12
+    for i in range(NROW):
+        t = (i + 1) / (NROW + 1)
+        # The roof slab centreline sits +8 above the eave-ridge line and the pitched 14 cm slab adds
+        # ~8.5 cm more to its top face, so +18 puts the strip ~4 cm proud of the visible top.
+        zc_i = EAVE + t * (RIDGE - EAVE) + 18
+        cab.box(f"Roof_Course_F{i + 1}", D / 2 - run + t * run, -CW / 2, zc_i, 9, CW + 60, 4, "shingle_seam", pitch=slope, collide=False)
+        cab.box(f"Roof_Course_B{i + 1}", D / 2 + run - t * run, -CW / 2, zc_i, 9, CW + 60, 4, "shingle_seam", pitch=-slope, collide=False)
     # door + windows on the front wall (under the porch) and gable wall
     cab.box("Cabin_Door", PD - 4, -CW * 0.45, 30 + 203 / 2, 8, 100, 203, "wood_dark")
     cab.box("Cabin_Window_1", PD - 4, -CW * 0.18, 150, 6, 90, 110, "glass_dark")

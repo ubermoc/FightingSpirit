@@ -29,6 +29,11 @@
    exist but disappear against the shaded wall; the reference cabin is warm weathered wood with a readable
    porch (posts, rail, overhang). Test: crop-compare the porch region; lighten/thicken porch rail + posts
    or lift the wall albedo; verify with a porch crop in the next review.
+   (R15 PARTIAL: the roof half of the cabin read is fixed - 24 shingle_seam strips (0.28,0.19,0.12,
+   9 cm wide, +18 cm above the eave-ridge line so they clear the tilted slab's top face, collide=False)
+   course both slopes like the ref; upper-left cell 0.40 -> 0.39, score 62.12 -> 62.17. The critic's
+   45 deg gable was rejected: the eave/apex picks pin the 35 deg slope. REMAINING: the porch still does
+   not read and the walls are still cool grey (this item stays open).)
 6. Garden rows are high-contrast bright-green bars on bare tan soil; the reference garden is dense,
    multi-tone crop rows where soil is a thin line. Test: crop the garden band; narrow the soil bed further
    and vary row tones (crop/crop_blue cycle already exists - add a third tone or shrink the bed); A/B.
