@@ -4,3 +4,8 @@ Every downloaded free asset is logged here: name | URL | licence | author | file
 
 | Name | URL | Licence | Author | Used for |
 |---|---|---|---|---|
+
+## Tools, plugins, MCP servers, apps
+
+| Name | Source | Licence/cost | What it does |
+|---|---|---|---|
