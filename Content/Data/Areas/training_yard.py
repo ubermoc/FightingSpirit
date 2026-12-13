@@ -133,9 +133,12 @@ MATERIALS = {
     # vs ref (134,125,116) -> scale albedo by the sRGB ratio per channel; sand was a touch dark;
     # fence wood and posts rendered dark/cool vs the reference's warm weathered grey-brown;
     # foliage rendered darker than the ref's lit canopy; far hills read pale haze in the ref.
-    "grass":        {"color": [0.21, 0.21, 0.055], "roughness": 0.95},
+    # R25 (owner step 2, worst cell bottom-centre-right = flat foreground lawn): real CC0 Poly Haven
+    # "sparse_grass" (Amal Kumar, 2 m x 2 m scan) as T_GrassLawn; tint keeps this calibrated mean, the scan
+    # only adds the reference lawn's patchy straw/green variation. tiling_cm = its real 200 cm size.
+    "grass":        {"color": [0.21, 0.21, 0.055], "roughness": 0.95, "texture": "T_GrassLawn", "tiling_cm": 200},
     "grass_shade":  {"color": [0.08, 0.09, 0.02], "roughness": 0.95},
-    "pasture":      {"color": [0.22, 0.22, 0.055], "roughness": 0.95},
+    "pasture":      {"color": [0.22, 0.22, 0.055], "roughness": 0.95, "texture": "T_GrassLawn", "tiling_cm": 200},
     "field_far":    {"color": [0.25, 0.3, 0.1], "roughness": 0.95},
     # R9 (critic: weathered grey-brown, not neutral grey): the R8 render showed cabin walls, fence and
     # pergola cool grey (porch patch (53,57,55) vs ref (63,45,29)) -> lift R, drop B on the main wood.
@@ -184,7 +187,8 @@ MATERIALS = {
     # R21: the band still read cool-blue in render (stones ~ (150,155,160) vs ref warm pebbles);
     # the R19 warming lever (+0.05) gained 62.67 -> 62.70, so lift again along the same direction.
     "stone_ring":   {"color": [0.6, 0.545, 0.42], "roughness": 0.95},
-    "sand":         {"color": [0.72, 0.47, 0.27], "roughness": 1.0},
+    # R25: CC0 Poly Haven "sand_01" (Rob Tuytel, 1.5 m scan) as T_SandRing - trampled patchy sand like the ref ring.
+    "sand":         {"color": [0.72, 0.47, 0.27], "roughness": 1.0, "texture": "T_SandRing", "tiling_cm": 150},
     "gravel":       {"color": [0.216, 0.2, 0.194], "roughness": 1.0},
     "path_stone":   {"color": [0.4, 0.34, 0.22], "roughness": 0.95},
     "soil":         {"color": [0.32, 0.21, 0.09], "roughness": 1.0},

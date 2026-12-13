@@ -665,6 +665,38 @@
       "op": "==",
       "value": 1,
       "label": "R24 S8: back roof slope renders the shingle texture"
+    },
+    {
+      "measure": [
+        "object.Yard_Lawn.textured",
+        "object.Front_Lawn.textured",
+        "object.Ground.textured",
+        "object.SandRing.textured"
+      ]
+    },
+    {
+      "check": "object.Yard_Lawn.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R25 S8: the mown yard lawn renders the CC0 sparse_grass scan (T_GrassLawn)"
+    },
+    {
+      "check": "object.Front_Lawn.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R25 S8: the front lawn renders T_GrassLawn"
+    },
+    {
+      "check": "object.Ground.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R25 S8: the pasture ground plane renders T_GrassLawn"
+    },
+    {
+      "check": "object.SandRing.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R25 S8: the sand ring renders the CC0 sand_01 scan (T_SandRing)"
     }
   ]
 }

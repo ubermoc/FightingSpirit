@@ -15,7 +15,11 @@ material is missing; new measure key object.<Name>.textured; unit test FS.Area.T
 triplanar weights fixed to sharpened L1 (|N|^4 / sum) - L2 brightened non-axis faces up to 1.41x. Applied:
 wood_cabin (T_Wood, 200 cm) on Cabin_Body/Gables/Gable_Wall_R, shingle (T_Shingle, 300 cm) on both roof
 slopes + side-porch roof; area_refcam pins 4 x textured==1. Score 62.93 -> 62.87 (shingle 200 cm 62.83).
-(4) NEXT (owner order): DOWNLOAD real CC0 textures (Poly Haven api.polyhaven.com/files/<id> 1k png diffuse;
+(4) STARTED R25 - downloaded CC0 Poly Haven sparse_grass -> T_GrassLawn (grass + pasture, 200 cm) and sand_01 ->
+T_SandRing (sand ring, 150 cm), logged in docs/ASSETS.md; A/B 62.87 -> 62.95 (lawn) -> 62.99 (+ring) -> 63.00
+(+pasture); area_refcam pins Yard_Lawn/Front_Lawn/Ground/SandRing textured==1. REMAINING (4): real CC0 wood for
+the cabin (weathered_plank_siding / wood_plank_wall, vertical boards) and roof (roof_planks / roof_3) to replace
+the procedural T_Wood/T_Shingle, A/B each. Original text: DOWNLOAD real CC0 textures (Poly Haven api.polyhaven.com/files/<id> 1k png diffuse;
 ambientCG 1K-JPG) -> Content/Textures/T_<Name>.png 1024 8-bit RGB (the loader rejects 16-bit), log in
 docs/ASSETS.md; A/B each vs the procedural one. Then (5) apply to deck, fence/porch wood, grass ground, stone
 ring edge, gravel drive, chimney (T_Stone - ref chimney is fieldstone, ours flat grey). Seen in R24: ref cabin

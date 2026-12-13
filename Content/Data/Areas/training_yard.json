@@ -12,9 +12,9 @@
     "exposure_ev": 0.6
   },
   "materials": {
-    "grass": {"color": [0.21, 0.21, 0.055], "roughness": 0.95},
+    "grass": {"color": [0.21, 0.21, 0.055], "roughness": 0.95, "texture": "T_GrassLawn", "tiling_cm": 200},
     "grass_shade": {"color": [0.08, 0.09, 0.02], "roughness": 0.95},
-    "pasture": {"color": [0.22, 0.22, 0.055], "roughness": 0.95},
+    "pasture": {"color": [0.22, 0.22, 0.055], "roughness": 0.95, "texture": "T_GrassLawn", "tiling_cm": 200},
     "field_far": {"color": [0.25, 0.3, 0.1], "roughness": 0.95},
     "wood": {"color": [0.46, 0.38, 0.29], "roughness": 0.85},
     "wood_sun": {"color": [0.42, 0.3, 0.2], "roughness": 0.85},
@@ -30,7 +30,7 @@
     "fieldstone": {"color": [0.42, 0.39, 0.34], "roughness": 0.95},
     "stone_light": {"color": [0.55, 0.52, 0.46], "roughness": 0.9},
     "stone_ring": {"color": [0.6, 0.545, 0.42], "roughness": 0.95},
-    "sand": {"color": [0.72, 0.47, 0.27], "roughness": 1},
+    "sand": {"color": [0.72, 0.47, 0.27], "roughness": 1, "texture": "T_SandRing", "tiling_cm": 150},
     "gravel": {"color": [0.216, 0.2, 0.194], "roughness": 1},
     "path_stone": {"color": [0.4, 0.34, 0.22], "roughness": 0.95},
     "soil": {"color": [0.32, 0.21, 0.09], "roughness": 1},

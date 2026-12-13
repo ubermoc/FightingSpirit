@@ -87,3 +87,8 @@
   ToFColor(true)) + SRGB/TA_Wrap + UpdateResource works in -game and -nullrhi tests; CreateTexture2DFromImage makes ONE
   mip only (shimmer at distance). Keep "color" as the target mean: Tint = color / mean_linear(texture) (R24).
 - UTexture has no GetSizeX (that is UTexture2D); compare a bound texture parameter against the builder's cache instead (R24).
+- Poly Haven downloads need no login: `api.polyhaven.com/assets?t=textures` lists ids, `api.polyhaven.com/files/<id>` gives
+  `Diffuse.1k.jpg.url`, `api.polyhaven.com/info/<id>` gives authors + real-world `dimensions` (mm) -> use as tiling_cm (R25).
+- Real scan textures on big ground planes are a safe win: lawn+sand+pasture scans gave +0.13 (62.87 -> 63.00) with the
+  mean-preserving tint, no recolour needed; crop the mid-field to check for tile repeat before keeping a ground texture (R25).
+- Re-serialising a scenario JSON with json.dumps turns `0.40` into `0.4`; restore literals so the diff stays additions-only (R25).
