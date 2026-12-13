@@ -1,0 +1,92 @@
+{
+  "name": "proportions",
+  "area": "training_yard",
+  "timeout": 30,
+  "steps": [
+    {
+      "wait": 2.0
+    },
+    {
+      "measure": [
+        "player.height",
+        "object.Cabin_Door.height",
+        "object.Porch_Rail.height",
+        "object.Fence_Front_Post_1.height",
+        "object.HeavyBag.min_z",
+        "object.SandRing.width"
+      ]
+    },
+    {
+      "check": "player.height",
+      "op": ">=",
+      "value": 170,
+      "label": "player >= 170"
+    },
+    {
+      "check": "player.height",
+      "op": "<=",
+      "value": 190,
+      "label": "player <= 190"
+    },
+    {
+      "check": "object.Cabin_Door.height",
+      "op": ">=",
+      "value": 190,
+      "label": "door >= 190"
+    },
+    {
+      "check": "object.Cabin_Door.height",
+      "op": "<=",
+      "value": 215,
+      "label": "door <= 215"
+    },
+    {
+      "check": "object.Porch_Rail.height",
+      "op": ">=",
+      "value": 85,
+      "label": "rail >= 85"
+    },
+    {
+      "check": "object.Porch_Rail.height",
+      "op": "<=",
+      "value": 105,
+      "label": "rail <= 105"
+    },
+    {
+      "check": "object.Fence_Front_Post_1.height",
+      "op": ">=",
+      "value": 105,
+      "label": "fence >= 105"
+    },
+    {
+      "check": "object.Fence_Front_Post_1.height",
+      "op": "<=",
+      "value": 125,
+      "label": "fence <= 125"
+    },
+    {
+      "check": "object.HeavyBag.min_z",
+      "op": ">=",
+      "value": 75,
+      "label": "bag bottom >= 75"
+    },
+    {
+      "check": "object.HeavyBag.min_z",
+      "op": "<=",
+      "value": 105,
+      "label": "bag bottom <= 105"
+    },
+    {
+      "check": "object.SandRing.width",
+      "op": ">=",
+      "value": 550,
+      "label": "ring >= 550"
+    },
+    {
+      "check": "object.SandRing.width",
+      "op": "<=",
+      "value": 750,
+      "label": "ring <= 750"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "milestone": "Training Yard first playable",
+  "areas": {
+    "training_yard": {
+      "status": "in-progress",
+      "reference": "loop/reference/training_yard.jpg",
+      "spec": "loop/reference/training_yard.spec.json",
+      "scenario": "area_refcam",
+      "score_target": 60,
+      "critic_target": 8,
+      "note": "agent-verified = visual score >= score_target and critic overall >= critic_target on 3 kept area rounds (set by the runner); owner-approved is set by the owner only"
+    }
+  },
+  "goals": [
+    {
+      "id": "S1",
+      "title": "Blockout matches refcam composition",
+      "status": "open"
+    },
+    {
+      "id": "S2",
+      "title": "Proportions pass vs 180 cm Manny",
+      "status": "open"
+    },
+    {
+      "id": "S3",
+      "title": "Materials / palette",
+      "status": "open"
+    },
+    {
+      "id": "S4",
+      "title": "Lighting / fog mood",
+      "status": "open"
+    },
+    {
+      "id": "S5",
+      "title": "Background hills / orchard / garden",
+      "status": "open"
+    },
+    {
+      "id": "S6",
+      "title": "Functional training props as hit targets",
+      "status": "open"
+    },
+    {
+      "id": "S7",
+      "title": "Talent trees (WS-D)",
+      "status": "open"
+    }
+  ]
+}

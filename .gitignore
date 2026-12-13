@@ -9,3 +9,12 @@ loop/runs/
 loop/RUNNING
 loop/STOP
 __pycache__/
+# loop runner state (lives in the main checkout, never committed)
+loop/state.json
+loop/runner.log
+loop/baseline.txt
+loop/visual_best.txt
+loop/scores.csv
+loop/dashboard.html
+loop/last_score.json
+loop/last_critic.json

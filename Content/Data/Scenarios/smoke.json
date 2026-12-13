@@ -1,0 +1,7 @@
+{ "name": "smoke", "area": "farmstead", "timeout": 30, "steps": [
+  {"wait": 2.0},
+  {"input": "Move", "value": [0, 1], "for": 1.5},
+  {"check": "player.speed", "op": ">", "value": 100, "label": "moves"},
+  {"measure": ["player.loc.x", "player.loc.y", "player.height"]},
+  {"shot": "smoke"}
+]}

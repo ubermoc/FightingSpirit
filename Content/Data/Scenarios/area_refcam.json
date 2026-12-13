@@ -1,0 +1,19 @@
+{
+  "name": "area_refcam",
+  "area": "training_yard",
+  "timeout": 30,
+  "steps": [
+    {
+      "wait": 3.0
+    },
+    {
+      "camera": "refcam"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "refcam"
+    }
+  ]
+}

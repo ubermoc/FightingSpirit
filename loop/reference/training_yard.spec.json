@@ -1,0 +1,33 @@
+{
+  "area": "training_yard",
+  "reference": "loop/reference/training_yard.jpg",
+  "camera": "refcam",
+  "units": "cm",
+  "proportions": {
+    "player.height": [
+      170,
+      190
+    ],
+    "object.Cabin_Door.height": [
+      190,
+      215
+    ],
+    "object.Porch_Rail.height": [
+      85,
+      105
+    ],
+    "object.Fence_Front_Post_1.height": [
+      105,
+      125
+    ],
+    "object.HeavyBag.min_z": [
+      75,
+      105
+    ],
+    "object.SandRing.width": [
+      550,
+      750
+    ]
+  },
+  "notes": "Measured by scenario 'proportions'. Character ~180 cm; door ~200, porch rail ~95, fence 110-120, heavy bag bottom ~90, ring 6-7 m."
+}

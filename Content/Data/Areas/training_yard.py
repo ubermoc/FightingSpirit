@@ -1,0 +1,623 @@
+"""Training Yard (farmstead starting area) - layout generator, contract docs/PLAN.md 3a.
+
+Generate:  python tools/gen_area.py Content/Data/Areas/training_yard.py
+Verify:    python Content/Data/Areas/training_yard.py        (prints reprojection errors)
+Preview:   python tools/preview_area.py Content/Data/Areas/training_yard.json --cam refcam --out preview.png
+
+Units cm, degrees, Z up, ground Z=0. UE rotators [pitch, yaw, roll]; yaw rotates +X toward +Y.
+
+HOW THIS WAS LAID OUT
+  1. refcam was fitted to the reference (loop/reference/training_yard.jpg, 1344x756) by a grid
+     search over (height, pitch, horizontal fov) so that known-size features reproduce their pixel
+     extents: the 650 cm sand ring ellipse (865..1235 x 528..678), the 280 cm A-frame, the 180 cm
+     striking post and the 115 cm gate, with the horizon pinned at the hazy hill foot (y ~ 53).
+     Result: 10 m high, pitch -13 deg, hfov 51 deg.  NOTE: DESIGN.md says "looking down 25-30 deg";
+     the picture's own geometry (horizon visible at y~53, ring aspect 0.40) only allows ~13 deg with a
+     50-60 deg lens, so the picture wins here.
+  2. Every prop is placed by BACK-PROJECTING a picked pixel (its ground contact, or a point at a known
+     height) through refcam onto the plane z = h.  Props are then sized from real-world dimensions
+     (180 cm character), NOT from pixels; verify() forward-projects the modelled points again and
+     prints the pixel error against the picks, which measures how well real sizes fit the picture.
+"""
+import math
+
+W_IMG, H_IMG = 1344, 756
+
+# ----------------------------------------------------------------------------------------------
+# Camera + projection helpers (pinhole, horizontal fov, UE axes: X fwd, Y right, Z up)
+# ----------------------------------------------------------------------------------------------
+CAM_ORIGIN = [-2800.0, -150.0, 1000.0]
+REFCAM = {"pos": CAM_ORIGIN, "rot": [-13.0, 0.0, 0.0], "fov": 51.0}
+
+
+def _basis(cam):
+    p, y = math.radians(cam["rot"][0]), math.radians(cam["rot"][1])
+    F = (math.cos(p) * math.cos(y), math.cos(p) * math.sin(y), math.sin(p))
+    R = (-math.sin(y), math.cos(y), 0.0)
+    U = (-math.sin(p) * math.cos(y), -math.sin(p) * math.sin(y), math.cos(p))
+    f = (W_IMG / 2) / math.tan(math.radians(cam["fov"]) / 2)
+    return F, R, U, f
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def project(P, cam=REFCAM):
+    """World point -> (u, v, depth) in reference pixels."""
+    F, R, U, f = _basis(cam)
+    d = [P[i] - cam["pos"][i] for i in range(3)]
+    z = _dot(d, F)
+    return (W_IMG / 2 + f * _dot(d, R) / z, H_IMG / 2 - f * _dot(d, U) / z, z)
+
+
+def ray(px, cam=REFCAM):
+    F, R, U, f = _basis(cam)
+    a, b = (px[0] - W_IMG / 2) / f, -(px[1] - H_IMG / 2) / f
+    return [F[i] + R[i] * a + U[i] * b for i in range(3)]
+
+
+def backproject(px, z=0.0, cam=REFCAM):
+    """Pixel -> world point where the refcam ray through it meets the plane Z=z."""
+    d = ray(px, cam)
+    t = (z - cam["pos"][2]) / d[2]
+    if t <= 0:
+        raise ValueError(f"pixel {px} does not hit plane z={z} in front of the camera")
+    return [cam["pos"][i] + t * d[i] for i in range(3)]
+
+
+def height_for_top(base, top_v, cam=REFCAM):
+    """Height above `base` (world) whose projection lands on image row top_v."""
+    lo, hi = base[2], base[2] + 1e6
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        if project([base[0], base[1], mid], cam)[1] > top_v:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2 - base[2]
+
+
+def width_for_pixels(base, px_w, cam=REFCAM):
+    F, R, U, f = _basis(cam)
+    return px_w * project(base, cam)[2] / f
+
+
+# ----------------------------------------------------------------------------------------------
+# Picked reference pixels (ground contact unless a z is given). Read off a 25 px grid overlay.
+# ----------------------------------------------------------------------------------------------
+PICKS = {
+    # cabin (porch front posts at ground, gable back corner, eave / apex at known heights)
+    "Porch_Post_FL": (140, 482), "Porch_Post_FR": (350, 540), "Cabin_Gable_BackCorner": (585, 450),
+    "Cabin_Eave_FL": (102, 382, 230), "Cabin_Eave_FR": (345, 437, 230), "Cabin_Apex_R": (498, 266, 560),
+    "Chimney_Base": (515, 495), "Chimney_Top": (507, 232, 680),
+    # deck corners at 40 cm
+    "Deck_L": (540, 492, 40), "Deck_Front": (690, 545, 40), "Deck_R": (805, 483, 40), "Deck_Back": (650, 435, 40),
+    "Deck_Steps_1": (600, 528), "Deck_Steps_2": (762, 515),
+    "WingChunDummy": (527, 575),
+    "BagFrame_A_L": (749, 437), "BagFrame_A_R": (838, 450), "HeavyBag_Bottom": (790, 425, 90),
+    "StrikePost_1": (821, 580), "StrikePost_2": (860, 549), "StrikePost_3": (899, 523),
+    "PlumPost_Front0": (688, 625), "PlumPost_Front3": (818, 670),
+    "SandRing_L": (865, 604), "SandRing_R": (1235, 604), "SandRing_T": (1050, 528), "SandRing_B": (1050, 678),
+    "Pergola_Post_FL": (1052, 495), "Pergola_Post_FR": (1218, 525), "Pergola_Post_BL": (1090, 460), "Pergola_Post_BR": (1248, 490),
+    "Agility_Rack_1": (912, 468), "Agility_Rack_2": (988, 487),
+    "Gate_L": (472, 625), "Gate_R": (548, 650),
+    "PathStone_Start": (440, 676),
+    "Willow_1": (790, 242), "Willow_2": (922, 198),
+}
+TOPS = {"StrikePost_1": 490, "StrikePost_2": 467, "StrikePost_3": 447, "BagFrame_Beam": 337,
+        "Willow_1": 138, "Willow_2": 132, "Gate": 572}
+
+
+def P(name):
+    p = PICKS[name]
+    return backproject((p[0], p[1]), p[2] if len(p) > 2 else 0.0)
+
+
+# ----------------------------------------------------------------------------------------------
+# Materials: medians sampled from the reference in LINEAR RGB (loop/runs/wsC/sample_colors.py),
+# a few hand-balanced where the sample window caught shadow.
+# ----------------------------------------------------------------------------------------------
+MATERIALS = {
+    "grass":        {"color": [0.20, 0.30, 0.05], "roughness": 0.95},
+    "grass_shade":  {"color": [0.07, 0.10, 0.025], "roughness": 0.95},
+    "pasture":      {"color": [0.36, 0.40, 0.11], "roughness": 0.95},
+    "field_far":    {"color": [0.39, 0.37, 0.12], "roughness": 0.95},
+    "wood":         {"color": [0.16, 0.12, 0.085], "roughness": 0.85},
+    "wood_sun":     {"color": [0.32, 0.20, 0.13], "roughness": 0.85},
+    "wood_deck":    {"color": [0.24, 0.22, 0.20], "roughness": 0.8},
+    "wood_dark":    {"color": [0.06, 0.05, 0.04], "roughness": 0.9},
+    "shingle":      {"color": [0.43, 0.29, 0.20], "roughness": 0.9},
+    "fieldstone":   {"color": [0.17, 0.155, 0.13], "roughness": 0.95},
+    "stone_light":  {"color": [0.45, 0.42, 0.37], "roughness": 0.9},
+    "sand":         {"color": [0.62, 0.44, 0.27], "roughness": 1.0},
+    "gravel":       {"color": [0.27, 0.26, 0.24], "roughness": 1.0},
+    "path_stone":   {"color": [0.40, 0.34, 0.22], "roughness": 0.95},
+    "soil":         {"color": [0.30, 0.20, 0.085], "roughness": 1.0},
+    "crop":         {"color": [0.16, 0.21, 0.035], "roughness": 0.9},
+    "crop_blue":    {"color": [0.20, 0.30, 0.22], "roughness": 0.9},
+    "foliage_dark": {"color": [0.045, 0.065, 0.026], "roughness": 0.9},
+    "foliage":      {"color": [0.13, 0.17, 0.04], "roughness": 0.9},
+    "willow":       {"color": [0.16, 0.22, 0.05], "roughness": 0.9},
+    "foliage_far":  {"color": [0.20, 0.26, 0.22], "roughness": 1.0},
+    "hills":        {"color": [0.37, 0.44, 0.46], "roughness": 1.0},
+    "canvas":       {"color": [0.55, 0.47, 0.36], "roughness": 0.8},
+    "rope":         {"color": [0.34, 0.21, 0.10], "roughness": 0.9},
+    "glass_dark":   {"color": [0.03, 0.03, 0.035], "roughness": 0.3},
+    "flowers":      {"color": [0.75, 0.42, 0.50], "roughness": 0.8},
+    "flowers_y":    {"color": [0.80, 0.60, 0.10], "roughness": 0.8},
+    "metal":        {"color": [0.20, 0.20, 0.21], "roughness": 0.5},
+    "bucket_blue":  {"color": [0.05, 0.15, 0.40], "roughness": 0.6},
+}
+
+ENV = {
+    # warm low sun from back-left: light travels toward camera-right (yaw 135), 14 deg above horizon
+    "sun_pitch": -14.0, "sun_yaw": 135.0, "sun_intensity": 6.0, "sun_color": [1.0, 0.90, 0.76],
+    "sky_intensity": 1.0, "fog_density": 0.015, "fog_height_falloff": 0.2, "fog_color": [0.78, 0.82, 0.86],
+    "exposure_ev": 12.0,
+}
+
+# ----------------------------------------------------------------------------------------------
+# Builder helpers
+# ----------------------------------------------------------------------------------------------
+OBJ = []
+EXPECT = []      # (label, modelled world point, picked pixel)
+_counts = {}
+
+
+def r1(v):
+    return [round(float(x), 1) for x in v]
+
+
+def add(shape, pos, size, mat, rot=(0, 0, 0), name=None, collide=True):
+    o = {}
+    if name:
+        o["name"] = name
+    o.update({"shape": shape, "pos": r1(pos), "rot": r1(rot), "size": r1(size), "mat": mat, "collide": bool(collide)})
+    OBJ.append(o)
+    return o
+
+
+def expect(label, world, pick_name=None, px=None):
+    if px is None:
+        p = PICKS[pick_name or label]
+        px = (p[0], p[1])
+    EXPECT.append((label, list(world), px))
+
+
+class Frame:
+    """Local frame on the ground: x = forward(yaw), y = right, z = up."""
+    def __init__(self, origin, yaw):
+        self.o, self.yaw = origin, yaw
+        self.c, self.s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+
+    def w(self, x, y, z=0.0):
+        return [self.o[0] + x * self.c - y * self.s, self.o[1] + x * self.s + y * self.c, self.o[2] + z]
+
+    def box(self, name, x, y, z, sx, sy, sz, mat, shape="cube", pitch=0.0, roll=0.0, yaw=0.0, collide=True):
+        """(x,y,z) = local centre."""
+        return add(shape, self.w(x, y, z), (sx, sy, sz), mat, (pitch, self.yaw + yaw, roll), name, collide)
+
+
+def seg_box(name, a, b, z, thick, height, mat, collide=True):
+    """Horizontal beam from ground points a->b at centre height z."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    L = math.hypot(dx, dy)
+    yaw = math.degrees(math.atan2(dy, dx))
+    return add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, thick, height), mat, (0, yaw, 0), name, collide)
+
+
+def nxt(prefix):
+    _counts[prefix] = _counts.get(prefix, 0) + 1
+    return f"{prefix}_{_counts[prefix]}"
+
+
+YARD_YAW = 34.0   # cabin, deck, pergola and A-frame all share this axis (measured from the picks)
+
+
+# ----------------------------------------------------------------------------------------------
+# Layout
+# ----------------------------------------------------------------------------------------------
+def build_ground():
+    g = P("SandRing_T")
+    add("plane", (g[0] + 20000, g[1], 0), (600000, 600000, 1), "pasture", name="Ground")
+    # mown yard lawn around the training area (slightly greener than the pasture)
+    yard = Frame(backproject((800, 560)), YARD_YAW)
+    yard.box("Yard_Lawn", 300, 0, 0.5, 4400, 3800, 1, "grass", shape="plane", collide=False)
+    front = Frame(backproject((300, 700)), YARD_YAW)
+    front.box("Front_Lawn", -400, 0, 0.4, 2200, 3600, 1, "grass", shape="plane", collide=False)
+    # far crop strips (left background) and bright meadows
+    for i, (px, sx, sy, m) in enumerate([((330, 186), 6000, 2600, "field_far"), ((330, 165), 7000, 1500, "soil"),
+                                          ((760, 150), 9000, 6000, "field_far"), ((990, 130), 9000, 5000, "pasture")]):
+        add("plane", backproject(px), (sx, sy, 1), m, (0, -8, 0), name=f"Field_{i + 1}", collide=False)
+    # gravel drive: lower-left, enters toward the porch steps
+    a, b = backproject((205, 560)), backproject((250, 756))
+    dx, dy = a[0] - b[0], a[1] - b[1]
+    L = math.hypot(dx, dy)
+    ux, uy = dx / L, dy / L
+    far_end, near_end = [a[0] + ux * 150, a[1] + uy * 150], [b[0] - ux * 1200, b[1] - uy * 1200]
+    seg_box("GravelDrive", near_end, far_end, 1.0, 520, 2, "gravel", collide=False)
+    # stepping-stone path: porch steps -> drive, and gate -> foreground
+    for px in [(150, 556), (180, 551), (212, 560)]:
+        add("cylinder", backproject(px, 1.5), (60, 50, 3), "path_stone", name=nxt("PathStone"), collide=False)
+    for px in [(500, 648), (470, 660), (440, 676), (410, 690), (430, 708)]:
+        if px == PICKS["PathStone_Start"]:
+            add("cylinder", backproject(px, 1.5), (70, 60, 3), "path_stone", name="PathStone_Start", collide=False)
+            expect("PathStone_Start", [*backproject(px)[:2], 0])
+        else:
+            add("cylinder", backproject(px, 1.5), (60, 50, 3), "path_stone", name=nxt("PathStone"), collide=False)
+
+
+def build_cabin():
+    FR = P("Porch_Post_FR")
+    cab = Frame(FR, YARD_YAW)          # x: front->back (depth), y: +right; cabin spans y in [-CW, 0]
+    CW, PD, BD = 760.0, 220.0, 600.0   # width along front, porch depth, body depth
+    D = PD + BD
+    EAVE, RIDGE, OVH = 230.0, 560.0, 35.0
+    run = D / 2 + OVH
+    slope = math.degrees(math.atan2(RIDGE - EAVE, run))
+    slope_len = math.hypot(run, RIDGE - EAVE) + 15
+    # body
+    cab.box("Cabin_Body", PD + BD / 2, -CW / 2, 150, BD, CW, 300, "wood")
+    cab.box("Cabin_Gable_R", D / 2, -6, EAVE + (RIDGE - EAVE) / 2 - 10, D, 12, RIDGE - EAVE - 20, "wood", shape="prism")
+    cab.box("Cabin_Gable_L", D / 2, -CW + 6, EAVE + (RIDGE - EAVE) / 2 - 10, D, 12, RIDGE - EAVE - 20, "wood", shape="prism")
+    cab.box("Cabin_Gable_Wall_R", D / 2 + PD / 2, -6, (EAVE) / 2, BD, 12, EAVE, "wood")
+    # roof slopes (front slope L covers the porch; back slope R)
+    zc = (EAVE + RIDGE) / 2 + 8
+    cab.box("Cabin_Roof_L", D / 2 - run / 2, -CW / 2, zc, slope_len, CW + 70, 14, "shingle", pitch=slope)
+    cab.box("Cabin_Roof_R", D / 2 + run / 2, -CW / 2, zc, slope_len, CW + 70, 14, "shingle", pitch=-slope)
+    cab.box("Cabin_Ridge", D / 2, -CW / 2, RIDGE + 14, 24, CW + 70, 10, "wood_dark")
+    # door + windows on the front wall (under the porch) and gable wall
+    cab.box("Cabin_Door", PD - 4, -CW * 0.45, 30 + 203 / 2, 8, 100, 203, "wood_dark")
+    cab.box("Cabin_Window_1", PD - 4, -CW * 0.18, 150, 6, 90, 110, "glass_dark")
+    cab.box("Cabin_Window_2", PD - 4, -CW * 0.78, 150, 6, 90, 110, "glass_dark")
+    cab.box("Cabin_Window_3", PD + 120, 4, 150, 90, 6, 120, "glass_dark")
+    cab.box("Cabin_Window_4", PD + 470, 4, 160, 90, 6, 110, "glass_dark")
+    # porch: floor 30 cm, posts, rail (95 cm above the floor), steps at the left end
+    cab.box("Porch_Floor", PD / 2, -CW / 2, 15, PD, CW, 30, "wood_deck")
+    for i, yy in enumerate([-CW + 15, -CW * 0.66, -CW * 0.33, -15]):
+        cab.box(f"Porch_Post_{i + 1}", 15, yy, 30 + (EAVE - 30) / 2, 16, 16, EAVE - 30, "wood_sun")
+    cab.box("Porch_Beam", 15, -CW / 2, EAVE - 8, 18, CW, 16, "wood")
+    cab.box("Porch_Rail", 12, -CW * 0.40, 30 + 95 / 2, 6, CW * 0.80 - 20, 95, "wood_sun")
+    cab.box("Porch_Rail_Side", PD / 2, -6, 30 + 95 / 2, PD - 30, 6, 95, "wood_sun")
+    cab.box("Porch_Steps_1", -25, -CW * 0.90, 10, 50, 140, 20, "wood_deck")
+    cab.box("Porch_Steps_2", -5, -CW * 0.90, 20, 30, 140, 20, "wood_deck")
+    # small covered side porch on the back-right corner (behind the chimney)
+    cab.box("Cabin_SidePorch_Roof", D - 110, 90, 255, 200, 180, 10, "shingle", roll=-15)
+    cab.box("Cabin_SidePorch_Post", D - 30, 165, 125, 14, 14, 250, "wood_sun")
+    # chimney on the right gable, centred on the roof span
+    cab.box("Chimney", D / 2, 45, 340, 130, 90, 680, "fieldstone")
+    cab.box("Chimney_Cap", D / 2, 45, 690, 150, 105, 20, "stone_light")
+    # flower pots on the porch / deck edge
+    for i, (x, y) in enumerate([(40, -CW * 0.95), (PD + BD - 60, 120)]):
+        cab.box(f"Porch_Pot_{i + 1}", x, y, 50 if i == 0 else 60, 40, 40, 40, "flowers", shape="cylinder", collide=False)
+    # expectations: modelled points vs picks
+    expect("Porch_Post_FR", cab.w(0, 0, 0))
+    expect("Porch_Post_FL", cab.w(0, -CW, 0))
+    expect("Cabin_Gable_BackCorner", cab.w(D, 0, 0))
+    expect("Cabin_Eave_FL", cab.w(-OVH, -CW - 35, EAVE))
+    expect("Cabin_Eave_FR", cab.w(-OVH, 35, EAVE))
+    expect("Cabin_Apex_R", cab.w(D / 2, 35, RIDGE))
+    expect("Chimney_Base", cab.w(D / 2, 45, 0))
+    expect("Chimney_Top", cab.w(D / 2, 45, 680))
+    return cab
+
+
+def build_deck(cab):
+    corners = [P(n) for n in ("Deck_L", "Deck_Front", "Deck_R", "Deck_Back")]
+    c = [sum(p[i] for p in corners) / 4 for i in range(2)]
+    deck = Frame([c[0], c[1], 0], YARD_YAW)
+    DX, DY = 500.0, 420.0   # ~5 x 4 m, 40 cm high
+    deck.box("Deck", 0, 0, 20, DX, DY, 40, "wood_deck")
+    deck.box("Deck_Skirt", -DX / 2 + 3, 0, 15, 6, DY, 30, "wood_dark")
+    s1, s2 = P("Deck_Steps_1"), P("Deck_Steps_2")
+    add("cube", (s1[0], s1[1], 10), (60, 110, 20), "wood_deck", (0, YARD_YAW, 0), "Deck_Steps_1")
+    add("cube", (s2[0], s2[1], 10), (110, 60, 20), "wood_deck", (0, YARD_YAW, 0), "Deck_Steps_2")
+    expect("Deck_L", deck.w(-DX / 2, -DY / 2, 40))
+    expect("Deck_Front", deck.w(-DX / 2, DY / 2, 40))
+    expect("Deck_R", deck.w(DX / 2, DY / 2, 40))
+    expect("Deck_Back", deck.w(DX / 2, -DY / 2, 40))
+    expect("Deck_Steps_1", s1)
+    expect("Deck_Steps_2", s2)
+
+
+def build_training():
+    # wing-chun dummy: ~160 cm wooden body on a short post, three arms and a bent leg
+    d = P("WingChunDummy")
+    wc = Frame(d, YARD_YAW + 180)
+    wc.box("WingChunDummy", 0, 0, 80, 30, 30, 160, "wood_sun", shape="cylinder")
+    wc.box("WingChunDummy_Arm_1", 25, -10, 120, 6, 6, 50, "wood", shape="cylinder", pitch=80, yaw=-15)
+    wc.box("WingChunDummy_Arm_2", 25, 10, 120, 6, 6, 50, "wood", shape="cylinder", pitch=80, yaw=15)
+    wc.box("WingChunDummy_Arm_3", 25, 0, 95, 6, 6, 45, "wood", shape="cylinder", pitch=95)
+    wc.box("WingChunDummy_Leg", 30, 0, 40, 8, 8, 60, "wood", shape="cylinder", pitch=40)
+    wc.box("WingChunDummy_Foot", 0, 0, 3, 70, 70, 6, "wood_dark")
+    expect("WingChunDummy", d)
+
+    # A-frame with the heavy bag: 280 cm tall, beam 300 cm, bag 100 cm tall with its bottom at 90 cm
+    a, b = P("BagFrame_A_L"), P("BagFrame_A_R")
+    mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0]
+    beam_yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+    af = Frame(mid, beam_yaw)        # x along beam, y across (leg spread)
+    HALF, SPREAD, HGT = 140.0, 85.0, 280.0
+    leg_len = math.hypot(SPREAD, HGT)
+    tilt = math.degrees(math.atan2(SPREAD, HGT))
+    for i, (x, s) in enumerate([(-HALF, -1), (-HALF, 1), (HALF, -1), (HALF, 1)]):
+        af.box(f"BagFrame_Leg_{i + 1}", x, s * SPREAD / 2, HGT / 2, 14, 14, leg_len, "wood_sun", roll=s * tilt)
+    af.box("BagFrame_Beam", 0, 0, HGT - 8, 2 * HALF + 40, 16, 16, "wood_sun")
+    af.box("BagFrame_Brace", 0, 0, 40, 2 * HALF, 10, 10, "wood", collide=False)
+    af.box("HeavyBag", 0, 0, 90 + 50, 38, 38, 100, "canvas", shape="cylinder")
+    af.box("HeavyBag_Chain", 0, 0, 230, 3, 3, 80, "metal", shape="cylinder", collide=False)
+    expect("BagFrame_A_L", af.w(-HALF, 0, 0))
+    expect("BagFrame_A_R", af.w(HALF, 0, 0))
+    expect("HeavyBag_Bottom", af.w(0, 0, 90))
+    expect("BagFrame_Beam", af.w(0, 0, HGT), px=(795, TOPS["BagFrame_Beam"]))
+
+    # striking posts: 180 / 165 / 150 cm, rope-wrapped middle
+    for i, hgt in enumerate([180, 165, 150]):
+        n = f"StrikePost_{i + 1}"
+        p = P(n)
+        add("cylinder", (p[0], p[1], hgt / 2), (24, 24, hgt), "wood_sun", name=n)
+        add("cylinder", (p[0], p[1], hgt * 0.55), (28, 28, hgt * 0.5), "rope", collide=False)
+        expect(n, p)
+        expect(n + "_Top", (p[0], p[1], hgt), px=(PICKS[n][0], TOPS[n]))
+
+    # plum-blossom posts: 3 rows x 4 stumps, 50..100 cm
+    a, b = P("PlumPost_Front0"), P("PlumPost_Front3")
+    ux, uy = (b[0] - a[0]) / 3, (b[1] - a[1]) / 3            # along a row
+    L = math.hypot(ux, uy)
+    vx, vy = uy / L * 95, -ux / L * 95                        # perpendicular, away from the camera
+    if vx < 0:
+        vx, vy = -vx, -vy
+    heights = [100, 85, 70, 90, 60, 95, 75, 55, 80, 65, 90, 50]
+    k = 0
+    for r in range(3):
+        for c in range(4):
+            x, y = a[0] + ux * c + vx * r, a[1] + uy * c + vy * r
+            h = heights[k]
+            k += 1
+            add("cylinder", (x, y, h / 2), (22, 22, h), "wood_sun", name=f"PlumPost_{k}")
+    expect("PlumPost_Front0", a)
+    expect("PlumPost_Front3", b)
+
+    # sand sparring ring: 650 cm sand disc, 30 rounded stones on a 335 cm radius
+    cx, cy = _fit_ring_centre()
+    add("cylinder", (cx, cy, 2), (650, 650, 4), "sand", name="SandRing", collide=False)
+    for i in range(30):
+        t = 2 * math.pi * i / 30
+        add("sphere", (cx + 340 * math.cos(t), cy + 340 * math.sin(t), 8), (42, 36, 18), "stone_light",
+            (0, math.degrees(t), 0), name=f"RingStone_{i + 1}")
+    for n, ang in (("SandRing_L", None), ("SandRing_R", None), ("SandRing_T", None), ("SandRing_B", None)):
+        pts = [project((cx + 345 * math.cos(2 * math.pi * j / 180), cy + 345 * math.sin(2 * math.pi * j / 180), 0)) for j in range(180)]
+        key = {"SandRing_L": min(pts, key=lambda q: q[0]), "SandRing_R": max(pts, key=lambda q: q[0]),
+               "SandRing_T": min(pts, key=lambda q: q[1]), "SandRing_B": max(pts, key=lambda q: q[1])}[n]
+        pk = PICKS[n]
+        # compare only the relevant coordinate (extent of the ellipse)
+        px = (pk[0], key[1]) if n in ("SandRing_L", "SandRing_R") else (key[0], pk[1])
+        EXPECT.append((n, backproject((key[0], key[1])), px))
+    return cx, cy
+
+
+def _fit_ring_centre():
+    """Back-project the ellipse centre, then refine so the projected 690 cm stone ring matches the extents."""
+    c = backproject((1050, 604))
+    best = None
+    for dx in range(-200, 201, 10):
+        for dy in range(-200, 201, 10):
+            x, y = c[0] + dx, c[1] + dy
+            pts = [project((x + 345 * math.cos(2 * math.pi * j / 90), y + 345 * math.sin(2 * math.pi * j / 90), 0)) for j in range(90)]
+            us, vs = [p[0] for p in pts], [p[1] for p in pts]
+            e = (min(us) - 865) ** 2 + (max(us) - 1235) ** 2 + (min(vs) - 528) ** 2 + (max(vs) - 678) ** 2
+            if best is None or e < best[0]:
+                best = (e, x, y)
+    return best[1], best[2]
+
+
+def build_pergola():
+    pts = [P(n) for n in ("Pergola_Post_FL", "Pergola_Post_FR", "Pergola_Post_BL", "Pergola_Post_BR")]
+    c = [sum(p[i] for p in pts) / 4 for i in range(2)]
+    pg = Frame([c[0], c[1], 0], YARD_YAW)
+    DX, DY, HT = 320.0, 400.0, 270.0
+    corners = {"FL": (-DX / 2, -DY / 2), "FR": (-DX / 2, DY / 2), "BL": (DX / 2, -DY / 2), "BR": (DX / 2, DY / 2)}
+    for i, (k, (x, y)) in enumerate(corners.items()):
+        pg.box(f"Pergola_Post_{i + 1}", x, y, (HT - 20) / 2, 16, 16, HT - 20, "wood_sun")
+        expect(f"Pergola_Post_{k}", pg.w(x, y, 0))
+    pg.box("Pergola_Beam_1", -DX / 2, 0, HT - 25, 16, DY + 60, 14, "wood")
+    pg.box("Pergola_Beam_2", DX / 2, 0, HT - 25, 16, DY + 60, 14, "wood")
+    for i in range(9):
+        y = -DY / 2 - 20 + i * (DY + 40) / 8
+        pg.box(f"Pergola_Slat_{i + 1}", 0, y, HT - 10, DX + 80, 14, 6, "wood", collide=False)
+    pg.box("Pergola_Wall", DX / 2 - 10, 0, 70, 8, DY - 20, 140, "wood")
+    pg.box("Pergola_Bench", -40, -DY / 2 + 60, 22, 45, 120, 45, "wood_sun")
+    pg.box("Pergola_Table", 40, 50, 37, 80, 160, 74, "wood_sun")
+    for i, (x, y) in enumerate([(-10, DY / 2 - 20), (40, DY / 2 + 10), (110, 60)]):
+        pg.box(f"Bucket_{i + 1}", x, y, 17, 32, 32, 34, "bucket_blue" if i == 1 else "wood_sun", shape="cylinder", collide=False)
+    # agility / climbing racks beside it
+    for n in ("Agility_Rack_1", "Agility_Rack_2"):
+        p = P(n)
+        fr = Frame(p, YARD_YAW + 90)    # ladder width along the yard's cross axis
+        fr.box(n + "_Upright_L", -55, 0, 100, 10, 10, 200, "wood_sun")
+        fr.box(n + "_Upright_R", 55, 0, 100, 10, 10, 200, "wood_sun")
+        for j in range(5):
+            fr.box(f"{n}_Rung_{j + 1}", 0, 0, 30 + j * 38, 110, 5, 5, "wood", collide=False)
+        fr.box(n, 0, 0, 2, 150, 50, 4, "wood", collide=False)   # base sill = the named rack
+        expect(n, p)
+
+
+def build_fence_line(prefix, pixels, spacing=250.0, post_h=115.0, rails=(55.0, 100.0), gaps=()):
+    pts = [backproject(px) for px in pixels]
+    k = 0
+    for si in range(len(pts) - 1):
+        a, b = pts[si], pts[si + 1]
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        n = max(1, round(L / spacing))
+        for j in range(n + (1 if si == len(pts) - 2 else 0)):
+            t = j / n
+            p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+            k += 1
+            add("cube", (p[0], p[1], post_h / 2), (14, 14, post_h), "wood", name=f"{prefix}_Post_{k}")
+        if si in gaps:
+            continue
+        for ri, z in enumerate(rails):
+            add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, 8, 10), "wood",
+                (0, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0), name=f"{prefix}_Rail_{si + 1}_{ri + 1}")
+
+
+def build_fences():
+    # front fence with the plank gate (segment 1 = gate gap)
+    build_fence_line("Fence_Front", [(362, 565), (472, 625), (548, 650), (692, 690), (865, 752), (1000, 800)], gaps=(1,))
+    gl, gr = P("Gate_L"), P("Gate_R")
+    seg_box("Gate", gl, gr, 60, 6, 110, "wood_sun")
+    expect("Gate_L", gl)
+    expect("Gate_R", gr)
+    expect("Gate_Top", ((gl[0] + gr[0]) / 2, (gl[1] + gr[1]) / 2, 115), px=(510, TOPS["Gate"]))
+    # yard back fence (behind the bag frame, in front of the garden)
+    build_fence_line("Fence_Back", [(565, 362), (700, 378), (900, 405), (1060, 424), (1290, 452)], spacing=300)
+    # left fences near the cabin
+    build_fence_line("Fence_Left", [(0, 447), (128, 413)], spacing=300)
+    build_fence_line("Fence_LeftBack", [(128, 345), (255, 325)], spacing=300)
+    # pasture fence lines in the background
+    build_fence_line("Fence_FarA", [(265, 222), (560, 200), (700, 190)], spacing=500)
+    build_fence_line("Fence_FarB", [(600, 272), (840, 233)], spacing=450)
+    build_fence_line("Fence_FarC", [(705, 257), (1000, 268), (1344, 300)], spacing=450)
+
+
+def build_garden():
+    # vegetable garden behind the yard fence: two plots of rows on the yard axis
+    for plot, (px, nrows, length, mat_cycle) in enumerate([((730, 300), 6, 1600, ("crop", "crop_blue")),
+                                                          ((1060, 338), 9, 1500, ("crop", "crop_blue", "soil"))]):
+        c = backproject(px)
+        f = Frame(c, YARD_YAW)
+        spacing = 170
+        f.box(f"Garden_Bed_{plot + 1}", 0, 0, 1.0, length + 200, nrows * spacing + 100, 2, "soil", shape="plane", collide=False)
+        for r in range(nrows):
+            y = (r - (nrows - 1) / 2) * spacing
+            m = mat_cycle[r % len(mat_cycle)]
+            if m == "soil":
+                continue
+            f.box(nxt("Garden_Row"), 0, y, 25, length, 70, 50, m, collide=False)
+
+
+def tree(name, base, height, crown, mat="foliage", trunk_ratio=0.35, crown_h=None):
+    th = height * trunk_ratio
+    if crown_h is None:
+        crown_h = min(crown, height - th * 0.6)
+    add("cylinder", (base[0], base[1], th / 2 + 20), (max(20, crown * 0.08), max(20, crown * 0.08), th + 40), "wood_dark", name=name + "_Trunk")
+    add("sphere", (base[0], base[1], height - crown_h / 2), (crown, crown, crown_h), mat, name=name, collide=False)
+
+
+def build_vegetation():
+    # orchard rows (right background): 3 rows x 9 trees on a 6 x 7 m grid
+    a, b = backproject((875, 262)), backproject((1330, 272))
+    ux, uy = b[0] - a[0], b[1] - a[1]
+    L = math.hypot(ux, uy)
+    ux, uy = ux / L, uy / L
+    vx, vy = -uy, ux
+    if vx < 0:
+        vx, vy = -vx, -vy
+    n = 9
+    for r in range(3):
+        for c in range(n):
+            t = c * L / (n - 1)
+            base = (a[0] + ux * t + vx * r * 900, a[1] + uy * t + vy * r * 900)
+            tree(f"Orchard_Tree_{r * n + c + 1}", base, 520, 520, "foliage", 0.3, 380)
+    # weeping willows (height from the picture)
+    for n, w in (("Willow_1", 900), ("Willow_2", 900)):
+        p = P(n)
+        h = height_for_top(p, TOPS[n])
+        add("cylinder", (p[0], p[1], h * 0.25), (60, 60, h * 0.5), "wood_dark", name=n + "_Trunk")
+        add("sphere", (p[0], p[1], h * 0.52), (w, w, h * 0.96), "willow", name=n, collide=False)
+        expect(n, p)
+    # big shade trees and the back tree line: (base px, top row, crown width px, material)
+    trees = [((85, 282), 75, 175, "foliage"), ((222, 268), 185, 100, "foliage"), ((62, 455), 285, 140, "foliage"),
+             ((572, 300), 218, 60, "foliage"), ((365, 150), 85, 60, "foliage_dark"), ((440, 155), 92, 60, "foliage_dark"),
+             ((480, 162), 92, 70, "foliage_dark"), ((540, 168), 106, 70, "foliage_dark"), ((585, 168), 110, 60, "foliage_dark"),
+             ((645, 182), 112, 65, "foliage_dark"), ((215, 140), 78, 60, "foliage_dark"), ((270, 140), 88, 60, "foliage_dark"),
+             ((750, 125), 92, 40, "foliage_dark"), ((848, 132), 92, 50, "foliage_dark"), ((1020, 192), 97, 70, "foliage"),
+             ((1110, 190), 90, 90, "foliage"), ((1200, 186), 85, 80, "foliage"), ((1300, 192), 70, 100, "foliage"),
+             ((1250, 140), 75, 120, "foliage_dark"), ((1140, 130), 70, 120, "foliage_dark"), ((990, 120), 62, 90, "foliage_dark"),
+             ((900, 108), 58, 80, "foliage_dark"), ((130, 120), 60, 150, "foliage_dark"), ((30, 130), 55, 100, "foliage_dark")]
+    for (bx, by), top, wpx, m in trees:
+        base = backproject((bx, by))
+        h = height_for_top(base, top)
+        w = width_for_pixels(base, wpx)
+        tree(nxt("Tree"), base, h, w, m, 0.3, h * 0.75)
+    # bushes / flower beds (no collision)
+    for (bx, by), top, wpx, m in [((1300, 470), 380, 90, "foliage"), ((1300, 640), 520, 120, "foliage"), ((1275, 756), 640, 180, "foliage"),
+                                  ((40, 470), 445, 80, "flowers"), ((110, 515), 485, 90, "foliage"), ((180, 530), 500, 60, "flowers"),
+                                  ((255, 560), 525, 70, "foliage"), ((320, 585), 550, 90, "flowers_y"), ((440, 615), 585, 70, "flowers"),
+                                  ((470, 520), 495, 70, "foliage"), ((580, 690), 655, 90, "foliage"), ((650, 715), 665, 90, "foliage"),
+                                  ((740, 745), 700, 100, "foliage")]:
+        base = backproject((bx, by))
+        h = max(40.0, min(height_for_top(base, top), 160.0))
+        w = width_for_pixels(base, wpx)
+        add("sphere", (base[0], base[1], h / 2), (w, w, h), m, name=nxt("Bush"), collide=False)
+
+
+def hill(name, u, v_top, dist, width, mat, depth=None):
+    d = ray((u, 53))
+    L = math.hypot(d[0], d[1])
+    cx, cy = CAM_ORIGIN[0] + d[0] / L * dist, CAM_ORIGIN[1] + d[1] / L * dist
+    h = height_for_top([cx, cy, 0], v_top)
+    add("sphere", (cx, cy, 0), (depth or width * 0.6, width, 2 * h), mat, (0, math.degrees(math.atan2(d[1], d[0])), 0), name=name, collide=False)
+
+
+def build_hills():
+    hill("Hill_1", 150, 44, 90000, 110000, "foliage_far")
+    hill("Hill_2", 420, 56, 160000, 120000, "foliage_far")
+    hill("Hill_3", 680, 58, 260000, 180000, "hills")
+    hill("Hill_4", 1000, 62, 60000, 70000, "foliage_far")
+    hill("Hill_5", 1270, 47, 140000, 120000, "foliage_far")
+    hill("Hill_6", 900, 66, 30000, 30000, "foliage_dark")
+    hill("Hill_7", 1250, 68, 32000, 40000, "foliage_dark")
+    hill("Hill_8", 300, 80, 25000, 30000, "foliage_dark")
+
+
+def build():
+    OBJ.clear()
+    EXPECT.clear()
+    _counts.clear()
+    build_ground()
+    cab = build_cabin()
+    build_deck(cab)
+    ring_c = build_training()
+    build_pergola()
+    build_fences()
+    build_garden()
+    build_vegetation()
+    build_hills()
+    start = backproject(PICKS["PathStone_Start"])
+    gate_mid = [(a + b) / 2 for a, b in zip(P("Gate_L"), P("Gate_R"))]
+    start_yaw = math.degrees(math.atan2(gate_mid[1] - start[1], gate_mid[0] - start[0]))
+    return {
+        "name": "training_yard",
+        "env": ENV,
+        "materials": MATERIALS,
+        "player_start": {"pos": r1((start[0], start[1], 2)), "yaw": round(start_yaw, 1)},
+        "cameras": {
+            "refcam": {"pos": r1(REFCAM["pos"]), "rot": r1(REFCAM["rot"]), "fov": REFCAM["fov"]},
+            "overview": {"pos": r1((ring_c[0] - 2600, ring_c[1] - 1400, 1800)), "rot": [-30.0, 25.0, 0.0], "fov": 60.0},
+        },
+        "objects": OBJ,
+        "spawns": [{"class": "dummy", "name": "Dummy_Ring", "pos": r1((ring_c[0], ring_c[1], 2)), "yaw": 180.0}],
+    }
+
+
+def verify(area=None):
+    """Forward-project every modelled anchor and print pixel error vs the picked reference pixel."""
+    if area is None:
+        build()
+    errs = []
+    print(f"{'anchor':28s} {'picked':>12s} {'model':>14s} {'err px':>7s}")
+    for label, w, px in EXPECT:
+        u, v, _ = project(w)
+        e = math.hypot(u - px[0], v - px[1])
+        errs.append(e)
+        print(f"{label:28s} ({px[0]:4.0f},{px[1]:4.0f})  ({u:6.1f},{v:6.1f}) {e:7.1f}")
+    errs.sort()
+    n = len(errs)
+    print(f"reprojection: n={n} mean={sum(errs) / n:.1f}px median={errs[n // 2]:.1f}px max={errs[-1]:.1f}px")
+    return errs
+
+
+if __name__ == "__main__":
+    verify()

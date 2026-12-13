@@ -1,0 +1,105 @@
+{
+  "name": "gas_basics",
+  "area": "training_yard",
+  "timeout": 40,
+  "steps": [
+    {
+      "wait": 1.0
+    },
+    {
+      "teleport": [
+        -398.9,
+        553.7,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "look": [
+        0,
+        -10
+      ]
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "press": "Dash"
+    },
+    {
+      "wait": 0.1
+    },
+    {
+      "check": "player.attr.Stamina",
+      "op": "<",
+      "value": 100,
+      "label": "dash costs stamina"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "teleport": [
+        -398.9,
+        553.7,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "hold": "KiCharge",
+      "for": 1.5
+    },
+    {
+      "check": "player.attr.Ki",
+      "op": ">",
+      "value": 60,
+      "label": "ki charged by > 30 (start 30)"
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait": 0.35
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "check": "player.combo",
+      "op": ">=",
+      "value": 2,
+      "label": "combo string advances"
+    },
+    {
+      "wait": 0.15
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "check": "actor.Dummy_Ring.attr.Health",
+      "op": "<",
+      "value": 1000,
+      "label": "dummy damaged"
+    },
+    {
+      "check": "player.hits_dealt",
+      "op": ">=",
+      "value": 2,
+      "label": "hits landed"
+    },
+    {
+      "shot": "gas_basics"
+    }
+  ]
+}

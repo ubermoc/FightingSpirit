@@ -50,14 +50,18 @@ public:
 	void NotifyHitDealt() { ++HitsDealt; }
 	void NotifyHitTaken() { ++HitsTaken; }
 
+	/** Binds the ASC to this actor (owner = avatar = this), grants Dash/KiCharge/LightAttack and starts stamina regen once. */
+	void InitAbilitySystem();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void PossessedBy(AController* NewController) override;
+	virtual void PawnClientRestart() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
 private:
-	void InitAbilitySystem();
 	void BuildInput();
+	void AddMappingContextToController();
 	void OnMove(const FInputActionValue& Value);
 	void OnLook(const FInputActionValue& Value);
 	void OnJumpStarted(const FInputActionValue& Value);

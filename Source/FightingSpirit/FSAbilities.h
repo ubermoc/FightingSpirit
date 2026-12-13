@@ -59,15 +59,22 @@ public:
 	UFSGameplayAbility();
 protected:
 	AFSCharacter* GetFSCharacter(const FGameplayAbilityActorInfo* ActorInfo) const;
+	/** Ends this (instanced) ability after Seconds of world time. */
+	void EndAfter(float Seconds);
+	FTimerHandle EndTimer;
 };
 
-/** Burst dash along the movement input (Sparking "step"). Costs stamina. */
+/** Burst dash along the movement input (Sparking "step"). Costs stamina; fails without it. */
 UCLASS()
 class FIGHTINGSPIRIT_API UFSAbility_Dash : public UFSGameplayAbility
 {
 	GENERATED_BODY()
 public:
 	UFSAbility_Dash();
+	virtual bool CheckCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
+	virtual void ApplyCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayAbilityActivationInfo ActivationInfo) const override;
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
 };
@@ -88,7 +95,7 @@ private:
 	float SavedWalkSpeed = 0.f;
 };
 
-/** One hit of the light melee string: animation + forward sphere sweep + damage + knockback. */
+/** One hit of the light melee string: animation + forward sphere sweep + damage + knockback. Free. */
 UCLASS()
 class FIGHTINGSPIRIT_API UFSAbility_LightAttack : public UFSGameplayAbility
 {

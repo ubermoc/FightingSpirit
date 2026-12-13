@@ -1,0 +1,362 @@
+// Automation tests: Automation RunTests FS
+#include "Misc/AutomationTest.h"
+
+#include "AbilitySystemComponent.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimSequenceBase.h"
+#include "Engine/Engine.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
+#include "FSAbilities.h"
+#include "FSAreaBuilder.h"
+#include "FSAttributeSet.h"
+#include "FSCharacter.h"
+#include "FSScenarioSubsystem.h"
+#include "FSTags.h"
+#include "FSTuning.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace FSTest
+{
+	constexpr EAutomationTestFlags Flags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
+
+	/** Minimal game world for actor-level tests (no game mode, no map). */
+	struct FScopedTestWorld
+	{
+		UWorld* World = nullptr;
+		FScopedTestWorld()
+		{
+			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("FSTestWorld"));
+			FWorldContext& Ctx = GEngine->CreateNewWorldContext(EWorldType::Game);
+			Ctx.SetCurrentWorld(World);
+			World->InitializeActorsForPlay(FURL());
+			World->BeginPlay();
+		}
+		~FScopedTestWorld()
+		{
+			if (World)
+			{
+				GEngine->DestroyWorldContext(World);
+				World->DestroyWorld(false);
+			}
+		}
+	};
+
+	AFSCharacter* SpawnFighter(UWorld* World, const FVector& Loc = FVector(0, 0, 200))
+	{
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AFSCharacter* C = World->SpawnActor<AFSCharacter>(AFSCharacter::StaticClass(), Loc, FRotator::ZeroRotator, P);
+		if (C) { C->InitAbilitySystem(); }   // idempotent; BeginPlay may already have done it
+		return C;
+	}
+}
+
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAttributesClampTest, "FS.Attributes.Clamp", FSTest::Flags)
+bool FFSAttributesClampTest::RunTest(const FString& Parameters)
+{
+	AddErrorIfFalse(FMath::IsNearlyEqual(UFSAttributeSet::ClampToRange(-5.f, 100.f), 0.f), TEXT("negative clamps to 0"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(UFSAttributeSet::ClampToRange(150.f, 100.f), 100.f), TEXT("above max clamps to max"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(UFSAttributeSet::ClampToRange(42.f, 100.f), 42.f), TEXT("in range unchanged"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(UFSAttributeSet::ClampToRange(10.f, -1.f), 0.f), TEXT("negative max treated as 0"));
+
+	const UFSAttributeSet* Set = NewObject<UFSAttributeSet>();
+	AddErrorIfFalse(FMath::IsNearlyEqual(Set->GetHealth(), FSTuning::MaxHealth), TEXT("Health starts at max"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(Set->GetKi(), FSTuning::StartKi), TEXT("Ki starts at StartKi"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(Set->GetStamina(), FSTuning::MaxStamina), TEXT("Stamina starts at max"));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAssetsLoadTest, "FS.Assets.Load", FSTest::Flags)
+bool FFSAssetsLoadTest::RunTest(const FString& Parameters)
+{
+	auto Check = [this](UObject* Obj, const TCHAR* Path)
+	{
+		AddErrorIfFalse(Obj != nullptr, FString::Printf(TEXT("failed to load %s"), Path));
+	};
+	const TCHAR* Mesh = TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple");
+	Check(LoadObject<USkeletalMesh>(nullptr, Mesh), Mesh);
+	const TCHAR* Abp = TEXT("/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.ABP_Unarmed_C");
+	Check(LoadClass<UAnimInstance>(nullptr, Abp), Abp);
+	for (const TCHAR* Anim : {
+		TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Attack/MM_Attack_01.MM_Attack_01"),
+		TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Attack/MM_Attack_02.MM_Attack_02"),
+		TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Attack/MM_Attack_03.MM_Attack_03") })
+	{
+		Check(LoadObject<UAnimSequenceBase>(nullptr, Anim), Anim);
+	}
+	for (const TCHAR* Shape : { TEXT("cube"), TEXT("cylinder"), TEXT("sphere"), TEXT("cone"), TEXT("plane") })
+	{
+		const TCHAR* Path = AFSAreaBuilder::ShapeMeshPath(Shape);
+		AddErrorIfFalse(Path != nullptr, FString::Printf(TEXT("no mesh path for shape %s"), Shape));
+		if (!Path) { continue; }
+		UStaticMesh* SM = LoadObject<UStaticMesh>(nullptr, Path);
+		Check(SM, Path);
+		if (SM) { AddInfo(FString::Printf(TEXT("%s bounds size %s origin %s"), Shape, *(SM->GetBounds().BoxExtent * 2).ToString(), *SM->GetBounds().Origin.ToString())); }
+	}
+	AddErrorIfFalse(AFSAreaBuilder::ShapeMeshPath(TEXT("prism")) == nullptr, TEXT("prism is procedural"));
+
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, AFSAreaBuilder::BaseMaterialPath());
+	Check(Base, AFSAreaBuilder::BaseMaterialPath());
+	Check(LoadObject<UMaterialInterface>(nullptr, AFSAreaBuilder::FallbackMaterialPath()), AFSAreaBuilder::FallbackMaterialPath());
+	if (Base)
+	{
+		FLinearColor Color;
+		const bool bHasColor = Base->GetVectorParameterValue(FHashedMaterialParameterInfo(AFSAreaBuilder::ColorParamName()), Color);
+		AddErrorIfFalse(bHasColor, TEXT("BasicShapeMaterial has no vector parameter 'Color'"));
+		TArray<FMaterialParameterInfo> Infos;
+		TArray<FGuid> Ids;
+		Base->GetAllVectorParameterInfo(Infos, Ids);
+		for (const FMaterialParameterInfo& I : Infos) { AddInfo(FString::Printf(TEXT("BasicShapeMaterial vector param: %s"), *I.Name.ToString())); }
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaParseTest, "FS.Area.ParseJson", FSTest::Flags)
+bool FFSAreaParseTest::RunTest(const FString& Parameters)
+{
+	const FString Json = TEXT(R"JSON({
+	  "name": "unit",
+	  "env": { "sun_pitch": -15, "sun_yaw": 225, "sun_intensity": 6.0, "sun_color": [1.0,0.93,0.82],
+	           "sky_intensity": 1.0, "fog_density": 0.02, "fog_height_falloff": 0.2, "fog_color": [0.75,0.8,0.85],
+	           "exposure_ev": 12.0 },
+	  "materials": { "grass": {"color": [0.25,0.42,0.15], "roughness": 0.9}, "wood": {"color": [0.4,0.3,0.2]} },
+	  "player_start": { "pos": [10,20,0], "yaw": 90 },
+	  "cameras": { "refcam": { "pos": [1,2,3], "rot": [-25,90,0], "fov": 55 } },
+	  "objects": [
+	    { "name": "Box", "shape": "cube", "pos": [0,0,50], "rot": [0,0,0], "size": [100,200,100], "mat": "wood" },
+	    { "shape": "cylinder", "pos": [0,0,0], "size": [30,30,150], "mat": "wood", "collide": false },
+	    { "shape": "sphere", "pos": [0,0,0], "size": [50,50,50], "mat": "grass" },
+	    { "shape": "cone", "pos": [0,0,0], "size": [50,50,80], "mat": "grass" },
+	    { "shape": "plane", "pos": [0,0,0], "size": [1000,1000,0], "mat": "grass" },
+	    { "name": "Roof", "shape": "prism", "pos": [0,0,300], "rot": [0,45,0], "size": [400,600,150], "mat": "wood" }
+	  ],
+	  "spawns": [ { "class": "dummy", "name": "Dummy_Ring", "pos": [300,0,0], "yaw": 180 } ]
+	})JSON");
+
+	FFSAreaDef Def;
+	FString Error;
+	if (!FFSAreaDef::Parse(Json, Def, Error)) { AddError(TEXT("parse failed: ") + Error); return true; }
+	AddErrorIfFalse(Def.Name == TEXT("unit"), TEXT("name"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(Def.Env.SunPitch, -15.f) && FMath::IsNearlyEqual(Def.Env.ExposureEV, 12.f), TEXT("env"));
+	AddErrorIfFalse(Def.Env.FogColor.Equals(FLinearColor(0.75f, 0.8f, 0.85f)), TEXT("fog colour"));
+	AddErrorIfFalse(Def.Materials.Num() == 2 && FMath::IsNearlyEqual(Def.Materials[TEXT("grass")].Roughness, 0.9f), TEXT("materials"));
+	AddErrorIfFalse(Def.PlayerStartPos.Equals(FVector(10, 20, 0)) && FMath::IsNearlyEqual(Def.PlayerStartYaw, 90.f), TEXT("player_start"));
+	AddErrorIfFalse(Def.Cameras.Contains(TEXT("refcam")) && FMath::IsNearlyEqual(Def.Cameras[TEXT("refcam")].Fov, 55.f)
+		&& FMath::IsNearlyEqual(Def.Cameras[TEXT("refcam")].Rot.Pitch, -25.0) && FMath::IsNearlyEqual(Def.Cameras[TEXT("refcam")].Rot.Yaw, 90.0), TEXT("cameras"));
+	AddErrorIfFalse(Def.Objects.Num() == 6, FString::Printf(TEXT("objects: %d"), Def.Objects.Num()));
+	if (Def.Objects.Num() == 6)
+	{
+		const TCHAR* Shapes[] = { TEXT("cube"), TEXT("cylinder"), TEXT("sphere"), TEXT("cone"), TEXT("plane"), TEXT("prism") };
+		for (int32 i = 0; i < 6; ++i) { AddErrorIfFalse(Def.Objects[i].Shape == Shapes[i], FString::Printf(TEXT("shape %d"), i)); }
+		AddErrorIfFalse(Def.Objects[0].Name == TEXT("Box") && Def.Objects[0].Size.Equals(FVector(100, 200, 100)), TEXT("cube fields"));
+		AddErrorIfFalse(!Def.Objects[1].bCollide && Def.Objects[2].bCollide, TEXT("collide flag"));
+		AddErrorIfFalse(FMath::IsNearlyEqual(Def.Objects[5].Rot.Yaw, 45.0) && Def.Objects[5].Mat == TEXT("wood"), TEXT("prism fields"));
+	}
+	AddErrorIfFalse(Def.Spawns.Num() == 1 && Def.Spawns[0].Class == TEXT("dummy") && Def.Spawns[0].Name == TEXT("Dummy_Ring")
+		&& FMath::IsNearlyEqual(Def.Spawns[0].Yaw, 180.f), TEXT("spawns"));
+
+	FFSAreaDef Bad;
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"objects":[{"shape":"torus","pos":[0,0,0],"size":[1,1,1]}]})"), Bad, Error), TEXT("unknown shape rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT("{ not json"), Bad, Error), TEXT("bad JSON rejected"));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaBuildTest, "FS.Area.BuildSizes", FSTest::Flags)
+bool FFSAreaBuildTest::RunTest(const FString& Parameters)
+{
+	FFSAreaDef Def;
+	FString Error;
+	const FString Json = TEXT(R"JSON({ "name": "sizes",
+	  "materials": { "wood": {"color": [0.4,0.3,0.2]} },
+	  "objects": [
+	    { "name": "Box", "shape": "cube", "pos": [0,0,100], "size": [100,50,200], "mat": "wood" },
+	    { "name": "Post", "shape": "cylinder", "pos": [500,0,75], "size": [30,30,150], "mat": "wood" },
+	    { "name": "Ball", "shape": "sphere", "pos": [800,0,25], "size": [50,50,50], "mat": "wood" },
+	    { "name": "Spike", "shape": "cone", "pos": [900,0,40], "size": [50,50,80], "mat": "wood" },
+	    { "name": "Roof", "shape": "prism", "pos": [0,500,300], "size": [400,600,150], "mat": "wood" },
+	    { "shape": "cube", "pos": [0,-500,10], "size": [20,20,20], "mat": "wood" },
+	    { "shape": "cube", "pos": [0,-600,10], "size": [20,20,20], "mat": "wood" }
+	  ],
+	  "spawns": [ { "class": "dummy", "name": "Dummy_A", "pos": [300,300,0], "yaw": 0 } ] })JSON");
+	if (!FFSAreaDef::Parse(Json, Def, Error)) { AddError(Error); return true; }
+
+	FSTest::FScopedTestWorld TW;
+	AFSAreaBuilder* B = TW.World->SpawnActor<AFSAreaBuilder>();
+	if (!B) { AddError(TEXT("builder spawn failed")); return true; }
+	B->Build(Def);
+	AddErrorIfFalse(B->NumSpawnedObjects() == 7, FString::Printf(TEXT("spawned %d objects"), B->NumSpawnedObjects()));
+
+	struct FExpect { const TCHAR* Name; FVector Size; FVector Center; };
+	const FExpect Expect[] = {
+		{ TEXT("Box"), FVector(100, 50, 200), FVector(0, 0, 100) },
+		{ TEXT("Post"), FVector(30, 30, 150), FVector(500, 0, 75) },
+		{ TEXT("Ball"), FVector(50, 50, 50), FVector(800, 0, 25) },
+		{ TEXT("Spike"), FVector(50, 50, 80), FVector(900, 0, 40) },
+		{ TEXT("Roof"), FVector(400, 600, 150), FVector(0, 500, 300) },
+	};
+	for (const FExpect& E : Expect)
+	{
+		double H = 0, W = 0, D = 0, X = 0, Y = 0, Z = 0;
+		const bool bOk = B->GetObjectNumber(E.Name, TEXT("height"), H) && B->GetObjectNumber(E.Name, TEXT("width"), W)
+			&& B->GetObjectNumber(E.Name, TEXT("depth"), D) && B->GetObjectNumber(E.Name, TEXT("x"), X)
+			&& B->GetObjectNumber(E.Name, TEXT("y"), Y) && B->GetObjectNumber(E.Name, TEXT("z"), Z);
+		AddErrorIfFalse(bOk, FString::Printf(TEXT("%s not measurable"), E.Name));
+		const double Tol = 2.0;   // cm (sphere/cylinder bounds are slightly conservative)
+		const bool bSize = FMath::Abs(W - E.Size.X) <= Tol && FMath::Abs(D - E.Size.Y) <= Tol && FMath::Abs(H - E.Size.Z) <= Tol;
+		const bool bPos = FMath::Abs(X - E.Center.X) <= Tol && FMath::Abs(Y - E.Center.Y) <= Tol && FMath::Abs(Z - E.Center.Z) <= Tol;
+		AddErrorIfFalse(bSize && bPos, FString::Printf(TEXT("%s measured size (%.1f, %.1f, %.1f) centre (%.1f, %.1f, %.1f), expected size %s centre %s"),
+			E.Name, W, D, H, X, Y, Z, *E.Size.ToString(), *E.Center.ToString()));
+	}
+	AddErrorIfFalse(B->FindNamedActor(TEXT("Dummy_A")) != nullptr, TEXT("dummy registered"));
+	AddErrorIfFalse(Cast<AFSCharacter>(B->FindNamedActor(TEXT("Dummy_A"))) && !Cast<AFSCharacter>(B->FindNamedActor(TEXT("Dummy_A")))->GetController(),
+		TEXT("dummy is an unpossessed AFSCharacter"));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSScenarioParseTest, "FS.Scenario.ParseJson", FSTest::Flags)
+bool FFSScenarioParseTest::RunTest(const FString& Parameters)
+{
+	const FString Json = TEXT(R"JSON({ "name": "walk_yard", "area": "farmstead", "timeout": 30, "steps": [
+	  {"wait": 1.0},
+	  {"teleport": [1,2,3], "yaw": 90},
+	  {"look": [45, -10]},
+	  {"input": "Move", "value": [0,1], "for": 2.0},
+	  {"press": "Jump"}, {"hold": "KiCharge", "for": 1.5},
+	  {"ability": "Ability.Dash"},
+	  {"camera": "refcam"}, {"camera": {"pos": [1,2,3], "rot": [-20,0,0], "fov": 60}}, {"camera": "player"},
+	  {"shot": "refcam"},
+	  {"check": "player.speed", "op": ">", "value": 100, "label": "moves"},
+	  {"wait_until": "player.grounded", "op": "==", "value": 1, "timeout": 3},
+	  {"measure": ["player.height", "object.Cabin_Door.height"]}
+	]})JSON");
+	FFSScenario S;
+	FString Error;
+	if (!FFSScenario::Parse(Json, S, Error)) { AddError(TEXT("parse failed: ") + Error); return true; }
+	AddErrorIfFalse(S.Name == TEXT("walk_yard") && S.Area == TEXT("farmstead") && FMath::IsNearlyEqual(S.Timeout, 30.f), TEXT("header"));
+	using T = FFSScenarioStep::EType;
+	const T Types[] = { T::Wait, T::Teleport, T::Look, T::Input, T::Press, T::Hold, T::Ability, T::Camera, T::Camera, T::Camera,
+		T::Shot, T::Check, T::WaitUntil, T::Measure };
+	AddErrorIfFalse(S.Steps.Num() == UE_ARRAY_COUNT(Types), FString::Printf(TEXT("steps: %d"), S.Steps.Num()));
+	if (S.Steps.Num() != UE_ARRAY_COUNT(Types)) { return true; }
+	for (int32 i = 0; i < S.Steps.Num(); ++i)
+	{
+		AddErrorIfFalse(S.Steps[i].Type == Types[i], FString::Printf(TEXT("step %d type %s"), i, *FFSScenarioStep::TypeName(S.Steps[i].Type)));
+	}
+	AddErrorIfFalse(S.Steps[1].Vec.Equals(FVector(1, 2, 3)) && S.Steps[1].bHasYaw && FMath::IsNearlyEqual(S.Steps[1].Yaw, 90.f), TEXT("teleport"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(S.Steps[2].Yaw, 45.f) && FMath::IsNearlyEqual(S.Steps[2].Pitch, -10.f), TEXT("look"));
+	AddErrorIfFalse(S.Steps[3].Name == TEXT("Move") && S.Steps[3].VecDims == 2 && FMath::IsNearlyEqual(S.Steps[3].Vec.Y, 1.0)
+		&& FMath::IsNearlyEqual(S.Steps[3].Duration, 2.f), TEXT("input"));
+	AddErrorIfFalse(S.Steps[5].Name == TEXT("KiCharge") && FMath::IsNearlyEqual(S.Steps[5].Duration, 1.5f), TEXT("hold"));
+	AddErrorIfFalse(S.Steps[6].Name == TEXT("Ability.Dash"), TEXT("ability"));
+	AddErrorIfFalse(S.Steps[7].Name == TEXT("refcam") && !S.Steps[7].bCameraInline, TEXT("camera by name"));
+	AddErrorIfFalse(S.Steps[8].bCameraInline && FMath::IsNearlyEqual(S.Steps[8].Camera.Rot.Pitch, -20.0), TEXT("camera inline"));
+	AddErrorIfFalse(S.Steps[11].Key == TEXT("player.speed") && S.Steps[11].Op == TEXT(">") && S.Steps[11].Label == TEXT("moves"), TEXT("check"));
+	AddErrorIfFalse(S.Steps[12].Key == TEXT("player.grounded") && FMath::IsNearlyEqual(S.Steps[12].Timeout, 3.f), TEXT("wait_until"));
+	AddErrorIfFalse(S.Steps[13].Keys.Num() == 2 && S.Steps[13].Keys[1] == TEXT("object.Cabin_Door.height"), TEXT("measure"));
+
+	FFSScenario Bad;
+	AddErrorIfFalse(!FFSScenario::Parse(TEXT(R"({"steps":[{"dance": 1}]})"), Bad, Error), TEXT("unknown step rejected"));
+	AddErrorIfFalse(!FFSScenario::Parse(TEXT(R"({"steps":[{"check":"player.speed","op":"~","value":1}]})"), Bad, Error), TEXT("bad op rejected"));
+	AddErrorIfFalse(FFSScenario::Compare(2, TEXT(">"), 1) && !FFSScenario::Compare(1, TEXT(">"), 1) && FFSScenario::Compare(1.0004, TEXT("=="), 1)
+		&& FFSScenario::Compare(3, TEXT("<="), 3) && FFSScenario::Compare(3, TEXT("!="), 4), TEXT("compare ops"));
+
+	// The shipped smoke scenario must parse too.
+	FString Text;
+	if (FFileHelper::LoadFileToString(Text, *FFSScenario::ScenarioFilePath(TEXT("smoke"))))
+	{
+		FFSScenario Smoke;
+		AddErrorIfFalse(FFSScenario::Parse(Text, Smoke, Error), TEXT("smoke.json: ") + Error);
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSGasDashTest, "FS.GAS.DashCostsStamina", FSTest::Flags)
+bool FFSGasDashTest::RunTest(const FString& Parameters)
+{
+	FSTest::FScopedTestWorld TW;
+	AFSCharacter* C = FSTest::SpawnFighter(TW.World);
+	if (!C) { AddError(TEXT("spawn failed")); return true; }
+	UAbilitySystemComponent* ASC = C->GetAbilitySystemComponent();
+	const UFSAttributeSet* A = ASC ? ASC->GetSet<UFSAttributeSet>() : nullptr;
+	if (!A) { AddError(TEXT("no ASC / attribute set")); return true; }
+	AddErrorIfFalse(ASC->GetActivatableAbilities().Num() == 3, FString::Printf(TEXT("granted abilities: %d"), ASC->GetActivatableAbilities().Num()));
+
+	const float Before = A->GetStamina();
+	const bool bActivated = ASC->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::Dash()));
+	AddErrorIfFalse(bActivated, TEXT("dash activates with full stamina"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(A->GetStamina(), Before - FSTuning::DashStaminaCost),
+		FString::Printf(TEXT("stamina %.1f -> %.1f, expected -%.1f"), Before, A->GetStamina(), FSTuning::DashStaminaCost));
+	AddErrorIfFalse(ASC->HasMatchingGameplayTag(FFSTags::StateDashing()), TEXT("State.Dashing while dashing"));
+	AddErrorIfFalse(C->GetCharacterMovement()->Velocity.Size() > FSTuning::DashSpeed * 0.5f || C->GetCharacterMovement()->PendingLaunchVelocity.Size() > FSTuning::DashSpeed * 0.5f,
+		TEXT("dash launches the character"));
+	ASC->CancelAllAbilities();
+
+	ASC->SetNumericAttributeBase(UFSAttributeSet::GetStaminaAttribute(), FSTuning::DashStaminaCost - 5.f);
+	const bool bLow = ASC->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::Dash()));
+	AddErrorIfFalse(!bLow, TEXT("dash fails without enough stamina"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(A->GetStamina(), FSTuning::DashStaminaCost - 5.f), TEXT("failed dash spends nothing"));
+
+	// Ki charge: held ability adds State.Charging and roots the fighter; cancel restores.
+	const bool bCharge = ASC->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::KiCharge()));
+	AddErrorIfFalse(bCharge && ASC->HasMatchingGameplayTag(FFSTags::StateCharging()), TEXT("ki charge active"));
+	AddErrorIfFalse(FMath::IsNearlyZero(C->GetCharacterMovement()->MaxWalkSpeed), TEXT("rooted while charging"));
+	FGameplayTagContainer KiTags(FFSTags::KiCharge());
+	ASC->CancelAbilities(&KiTags);
+	AddErrorIfFalse(!ASC->HasMatchingGameplayTag(FFSTags::StateCharging()), TEXT("charge ends on cancel"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(C->GetCharacterMovement()->MaxWalkSpeed, FSTuning::WalkSpeed), TEXT("walk speed restored"));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSGasDamageTest, "FS.GAS.DamageReducesHealth", FSTest::Flags)
+bool FFSGasDamageTest::RunTest(const FString& Parameters)
+{
+	FSTest::FScopedTestWorld TW;
+	AFSCharacter* Attacker = FSTest::SpawnFighter(TW.World, FVector(0, 0, 200));
+	AFSCharacter* Victim = FSTest::SpawnFighter(TW.World, FVector(100, 0, 200));
+	if (!Attacker || !Victim) { AddError(TEXT("spawn failed")); return true; }
+	UAbilitySystemComponent* Src = Attacker->GetAbilitySystemComponent();
+	UAbilitySystemComponent* Dst = Victim->GetAbilitySystemComponent();
+	const UFSAttributeSet* VA = Dst->GetSet<UFSAttributeSet>();
+	if (!VA) { AddError(TEXT("no attribute set")); return true; }
+
+	FGameplayEffectSpecHandle Spec = Src->MakeOutgoingSpec(UFSGE_Damage::StaticClass(), 1.f, Src->MakeEffectContext());
+	Spec.Data->SetSetByCallerMagnitude(FFSTags::DataDamage(), -FSTuning::LightDamage);
+	Src->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), Dst);
+	AddErrorIfFalse(FMath::IsNearlyEqual(VA->GetHealth(), FSTuning::MaxHealth - FSTuning::LightDamage),
+		FString::Printf(TEXT("health after one hit %.1f"), VA->GetHealth()));
+
+	FGameplayEffectSpecHandle Big = Src->MakeOutgoingSpec(UFSGE_Damage::StaticClass(), 1.f, Src->MakeEffectContext());
+	Big.Data->SetSetByCallerMagnitude(FFSTags::DataDamage(), -10.f * FSTuning::MaxHealth);
+	Src->ApplyGameplayEffectSpecToTarget(*Big.Data.Get(), Dst);
+	AddErrorIfFalse(FMath::IsNearlyZero(VA->GetHealth()), FString::Printf(TEXT("health clamps at 0, got %.1f"), VA->GetHealth()));
+
+	// Light attack through GAS: victim in front of the attacker (attacker faces +X) is hit.
+	Dst->SetNumericAttributeBase(UFSAttributeSet::GetHealthAttribute(), FSTuning::MaxHealth);
+	const bool bAttack = Src->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::MeleeLight()));
+	AddErrorIfFalse(bAttack, TEXT("light attack activates"));
+	AddErrorIfFalse(Src->HasMatchingGameplayTag(FFSTags::StateAttacking()), TEXT("State.Attacking during the swing"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(VA->GetHealth(), FSTuning::MaxHealth - FSTuning::LightDamage),
+		FString::Printf(TEXT("light attack damage: health %.1f"), VA->GetHealth()));
+	double Dealt = 0, Taken = 0, Combo = 0;
+	Attacker->GetDebugNumber(TEXT("hits_dealt"), Dealt);
+	Victim->GetDebugNumber(TEXT("hits_taken"), Taken);
+	Attacker->GetDebugNumber(TEXT("combo"), Combo);
+	AddErrorIfFalse(Dealt == 1 && Taken == 1 && Combo == 1, FString::Printf(TEXT("hits dealt %g taken %g combo %g"), Dealt, Taken, Combo));
+	double TagAttacking = 0;
+	Attacker->GetDebugNumber(TEXT("tag.State.Attacking"), TagAttacking);
+	AddErrorIfFalse(TagAttacking == 1, TEXT("debug tag.State.Attacking"));
+	return true;
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

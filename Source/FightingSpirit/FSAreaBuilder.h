@@ -1,0 +1,123 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "FSAreaBuilder.generated.h"
+
+class UStaticMesh;
+class UMaterialInterface;
+class UMaterialInstanceDynamic;
+class UPrimitiveComponent;
+class AFSCharacter;
+
+/** Parsed area file (docs/PLAN.md contract 3a). Units: cm, degrees, Z up, ground at Z = 0. */
+struct FIGHTINGSPIRIT_API FFSAreaEnv
+{
+	float SunPitch = -35.f;
+	float SunYaw = 225.f;
+	float SunIntensity = 10.f;            // lux (UDirectionalLightComponent::Intensity)
+	FLinearColor SunColor = FLinearColor(1.f, 0.95f, 0.88f);
+	float SkyIntensity = 1.f;             // USkyLightComponent::Intensity (real-time captured atmosphere)
+	float FogDensity = 0.02f;
+	float FogHeightFalloff = 0.2f;
+	FLinearColor FogColor = FLinearColor(0.75f, 0.8f, 0.85f);
+	float ExposureEV = 1.5f;              // fixed EV100 (auto-exposure min = max)
+};
+
+struct FIGHTINGSPIRIT_API FFSAreaMaterial
+{
+	FLinearColor Color = FLinearColor(0.5f, 0.5f, 0.5f);
+	float Roughness = 0.8f;
+};
+
+struct FIGHTINGSPIRIT_API FFSAreaCamera
+{
+	FVector Pos = FVector::ZeroVector;
+	FRotator Rot = FRotator::ZeroRotator;
+	float Fov = 60.f;
+};
+
+struct FIGHTINGSPIRIT_API FFSAreaObject
+{
+	FString Name;             // optional; named objects are measurable
+	FString Shape;            // cube|cylinder|sphere|cone|plane|prism
+	FVector Pos = FVector::ZeroVector;   // centre of the bounding box
+	FRotator Rot = FRotator::ZeroRotator;
+	FVector Size = FVector(100.f);       // final world size in cm
+	FString Mat;
+	bool bCollide = true;
+};
+
+struct FIGHTINGSPIRIT_API FFSAreaSpawn
+{
+	FString Class;            // "dummy"
+	FString Name;
+	FVector Pos = FVector::ZeroVector;   // feet position (ground contact)
+	float Yaw = 0.f;
+};
+
+struct FIGHTINGSPIRIT_API FFSAreaDef
+{
+	FString Name;
+	FFSAreaEnv Env;
+	TMap<FString, FFSAreaMaterial> Materials;
+	FVector PlayerStartPos = FVector::ZeroVector;   // feet position
+	float PlayerStartYaw = 0.f;
+	TMap<FString, FFSAreaCamera> Cameras;
+	TArray<FFSAreaObject> Objects;
+	TArray<FFSAreaSpawn> Spawns;
+
+	/** Parses contract-3a JSON. Returns false and fills OutError on malformed input. */
+	static bool Parse(const FString& Json, FFSAreaDef& Out, FString& OutError);
+	/** Loads Content/Data/Areas/<Area>.json. */
+	static bool LoadFromFile(const FString& Area, FFSAreaDef& Out, FString& OutError);
+	static FString AreaFilePath(const FString& Area);
+	/** 100 x 100 m flat test ground used when no area file exists. */
+	static FFSAreaDef MakeTestGround();
+};
+
+/**
+ * Builds an area at runtime from FFSAreaDef: BasicShapes geometry scaled from mesh bounds,
+ * procedural prisms, dynamic material instances, lighting/sky/fog/fixed exposure, a player
+ * start and training dummies. Spawned by AFSGameMode::InitGame before the player spawns.
+ */
+UCLASS()
+class FIGHTINGSPIRIT_API AFSAreaBuilder : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AFSAreaBuilder();
+
+	/** Engine asset paths the builder loads (also checked by FS.Assets.Load). */
+	static const TCHAR* ShapeMeshPath(const FString& Shape);   // nullptr for prism / unknown
+	static const TCHAR* BaseMaterialPath();
+	static const TCHAR* FallbackMaterialPath();
+	static FName ColorParamName();
+
+	void Build(const FFSAreaDef& Def);
+
+	const FFSAreaDef& GetDef() const { return Def; }
+	bool FindCamera(const FString& Name, FFSAreaCamera& Out) const;
+	UPrimitiveComponent* FindObject(const FString& Name) const;
+	AActor* FindNamedActor(const FString& Name) const;
+	/** object.<Name>.<height|width|depth|min_z|max_z|x|y|z> from world bounds. */
+	bool GetObjectNumber(const FString& Name, const FString& Key, double& Out) const;
+	int32 NumSpawnedObjects() const { return ObjectCount; }
+
+private:
+	UMaterialInterface* GetMaterial(const FString& MatName);
+	void SpawnEnvironment(const FFSAreaEnv& Env);
+	UPrimitiveComponent* SpawnObject(const FFSAreaObject& Obj);
+	UPrimitiveComponent* SpawnPrism(const FFSAreaObject& Obj);
+	void SetupCollision(UPrimitiveComponent* Comp, bool bCollide) const;
+
+	FFSAreaDef Def;
+	int32 ObjectCount = 0;
+
+	UPROPERTY() TObjectPtr<USceneComponent> Root;
+	UPROPERTY() TMap<FString, TObjectPtr<UMaterialInterface>> MaterialCache;
+	UPROPERTY() TMap<FString, TObjectPtr<UPrimitiveComponent>> NamedObjects;
+	UPROPERTY() TMap<FString, TObjectPtr<AActor>> NamedActors;
+	UPROPERTY() TArray<TObjectPtr<AActor>> SpawnedActors;
+};

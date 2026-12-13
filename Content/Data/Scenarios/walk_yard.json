@@ -1,0 +1,86 @@
+{
+  "name": "walk_yard",
+  "area": "training_yard",
+  "timeout": 40,
+  "steps": [
+    {
+      "wait": 1.0
+    },
+    {
+      "teleport": [
+        -649.9,
+        -532,
+        102
+      ],
+      "yaw": 214.0
+    },
+    {
+      "look": [
+        214.0,
+        -10
+      ]
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "input": "Move",
+      "value": [
+        0,
+        1
+      ],
+      "for": 3.0
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "check": "dist.player.PathStone_Start",
+      "op": ">",
+      "value": 400,
+      "label": "moved > 300 cm from start"
+    },
+    {
+      "check": "player.loc.x",
+      "op": "<",
+      "value": -898.9,
+      "label": "moved along walk direction (x)"
+    },
+    {
+      "wait_until": "player.grounded",
+      "op": "==",
+      "value": 1,
+      "timeout": 3
+    },
+    {
+      "check": "player.grounded",
+      "op": "==",
+      "value": 1,
+      "label": "grounded"
+    },
+    {
+      "camera": {
+        "pos": [
+          -1478.9,
+          -1091.2,
+          400
+        ],
+        "rot": [
+          -15,
+          214.0,
+          0
+        ],
+        "fov": 60
+      }
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "shot": "walk_chase"
+    },
+    {
+      "camera": "player"
+    }
+  ]
+}
