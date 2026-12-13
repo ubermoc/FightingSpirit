@@ -1,6 +1,8 @@
 # Autonomous development loop for Fighting Spirit (ported from The Awakening's runner; see docs/PLAN.md section 1).
 # Loop agents: NEVER edit this file.
 # Usage:  powershell -ExecutionPolicy Bypass -File tools\loop.ps1 [-MaxRounds 200] [-MaxHours 0] [-RoundTimeoutMin 60] [-DryRun]
+#         [-Model claude-opus-5-5 -Effort high]   (default model: local Swift via OpenCode; Claude only when passed)
+#         [-Jobs area,build,...] [-Visuals] [-ShowConfig]   (-ShowConfig prints model + job rotation and exits)
 # Stop:   create loop\STOP in the main checkout (checked between rounds), or run "Stop loop.cmd".
 #
 # Layout
@@ -11,14 +13,22 @@
 #   sync loop<-main, copy owner-notes -> build.ps1 gate (red = thrown) -> agent session -> build.ps1 -> test.ps1 -All
 #   -> verdicts (scenarios / known_red / claim check / visual ratchet; area rounds: critic) -> keep (commit on 'loop',
 #   fast-forward main when the owner's tree is clean) or throw (reset + clean the WORKTREE only).
+# Job rotation
+#   default build, area, build, area, bugs, review. VISUAL mode (loop/goals.json "mode": "visuals", or -Visuals) while the
+#   Training Yard is not converged: area, build, area, bugs, area, review. -Jobs overrides both.
+#   Area rounds: tests -> tools\crops.py (object crop sheets in runs\<round>\crops) -> critic (sees the crop sheets).
 param(
   [int]$MaxRounds = 200,
   [double]$MaxHours = 0,            # 0 = no time limit
   [int]$RoundTimeoutMin = 60,
-  [string]$Model = "opus",          # Claude Code model; switches to $FallbackModel (OpenCode) on a usage limit
+  [string]$Model = "gufo/Swift-Qwen4-35B-A3B-Q4_K_XL",   # local Swift via OpenCode (default). A Claude model
+                                    # (e.g. -Model claude-opus-5-5) runs Claude Code and switches to $FallbackModel on a usage limit
   [string]$Effort = "",             # Claude Code effort (low|medium|high|xhigh|max); empty = default
   [string]$FallbackModel = "gufo/Swift-Qwen4-35B-A3B-Q4_K_XL",
   [string]$WorktreeDir = "",
+  [string[]]$Jobs = @(),            # explicit job rotation (overrides default / visual rotation)
+  [switch]$Visuals,                 # force the visual (area-heavy) rotation while the yard is not converged
+  [switch]$ShowConfig,              # print model, targets and job rotation, then exit (touches nothing)
   [switch]$DryRun                   # everything except invoking the agent (simulated no-op agent)
 )
 $ErrorActionPreference = "Continue"
@@ -28,7 +38,8 @@ $W = if ($WorktreeDir) { $WorktreeDir } else { Join-Path (Split-Path -Parent $P)
 $Tools = $PSScriptRoot           # the runner always uses the MAIN checkout's tools
 $Claude = "C:\Users\Ubermoc\.local\bin\claude.exe"
 $OpenCode = "C:\Users\Ubermoc\AppData\Local\Programs\opencode-cli\opencode.exe"
-$Jobs = @("build", "area", "build", "area", "bugs", "review")
+$DefaultJobs = @("build", "area", "build", "area", "bugs", "review")
+$VisualJobs = @("area", "build", "area", "bugs", "area", "review")
 $L = Join-Path $P "loop"
 $StateFile = Join-Path $L "state.json"
 $RunnerLog = Join-Path $L "runner.log"
@@ -210,9 +221,27 @@ function Get-ClaimVerdict($job, $head) {
 
 function Read-Best { if (Test-Path $VisualBest) { try { return [double]((Get-Content $VisualBest -Raw).Trim()) } catch {} }; return $null }
 
-function Get-Goals {
-  $g = Join-Path $W "loop\goals.json"
+function Get-Goals($root = $W) {
+  $g = Join-Path $root "loop\goals.json"
   try { return (Get-Content $g -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { return $null }
+}
+
+# Job rotation for this round: -Jobs, else visual (area-heavy) while goals.json "mode" is "visuals" (or -Visuals) and the
+# Training Yard is not converged / agent-verified / owner-approved, else the default rotation.
+function Get-JobRotation($goals, $converged) {
+  if ($Jobs -and @($Jobs).Count -gt 0) { return @(@($Jobs) | ForEach-Object { "$_" -split "," } | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() }) }
+  $ty = if ($goals -and $goals.areas) { $goals.areas.training_yard } else { $null }
+  $done = $converged -or ($ty -and ("$($ty.status)" -eq "agent-verified" -or "$($ty.status)" -eq "owner-approved"))
+  $visual = $Visuals -or ($goals -and "$($goals.mode)" -eq "visuals")
+  if ($visual -and -not $done) { return $VisualJobs }
+  return $DefaultJobs
+}
+
+function Get-Targets($goals) {
+  $ty = if ($goals -and $goals.areas) { $goals.areas.training_yard } else { $null }
+  $sT = if ($ty -and $ty.score_target) { [double]$ty.score_target } else { 60.0 }
+  $cT = if ($ty -and $ty.critic_target) { [double]$ty.critic_target } else { 8.0 }
+  return @{ score = $sT; critic = $cT }
 }
 
 # ---------------------------------------------------------------- agent
@@ -267,6 +296,22 @@ function Test-Limited($log) {
 }
 
 # ---------------------------------------------------------------- start
+if ($ShowConfig) {
+  # read-only: no lock, no state/log writes. Rotation uses main's goals.json (like the rounds do).
+  $sgRoot = $P
+  $sg = Get-Goals $sgRoot
+  $sConv = $false; $sJob = 0
+  if (Test-Path $StateFile) { try { $ss = Get-Content $StateFile -Raw | ConvertFrom-Json; $sConv = [bool]$ss.converged; $sJob = [int]$ss.job } catch {} }
+  $rot = @(Get-JobRotation $sg $sConv)
+  $tg = Get-Targets $sg
+  Write-Output ("MODEL " + $Model + $(if ($Effort) { " effort $Effort" } else { "" }) + " (fallback " + $FallbackModel + ")")
+  Write-Output ("BACKEND " + $(if ($Model -like "*/*") { "OpenCode (local); critic local too" } else { "Claude Code; critic Claude" }))
+  Write-Output ("GOALS " + (Join-Path $sgRoot "loop\goals.json") + " mode=" + "$($sg.mode)" + " converged=" + $sConv)
+  Write-Output ("TARGETS score>=" + $tg.score + " critic>=" + $tg.critic + " on 3 kept area rounds (convergence reads the worktree's goals.json after the main->loop sync)")
+  Write-Output ("ROTATION " + ($rot -join ","))
+  Write-Output ("NEXT 6 JOBS " + ((0..5 | ForEach-Object { $rot[($sJob + $_) % $rot.Count] }) -join ","))
+  exit 0
+}
 if (Test-Path $Lock) {
   $old = (Get-Content $Lock -Raw).Trim() -split "\s+"
   if ($old[0] -and (Get-Process -Id ([int]$old[0]) -ErrorAction SilentlyContinue)) {
@@ -280,7 +325,7 @@ if (Test-Path $StateFile) {
   try {
     $s = Get-Content $StateFile -Raw | ConvertFrom-Json
     foreach ($k in @("round", "job", "fails_in_row", "converged", "area_streak")) { if ($null -ne $s.$k) { $state[$k] = $s.$k } }
-    if ($s.model -and -not $PSBoundParameters.ContainsKey("Model")) { $Model = $s.model }
+    # The model is NOT restored from state.json: local Swift is the default, Claude runs only when -Model is passed.
     if ($s.flaky) { foreach ($pp in $s.flaky.PSObject.Properties) { $state.flaky[$pp.Name] = [int]$pp.Value } }
   } catch { Log "state.json unreadable; starting from defaults" }
 }
@@ -297,7 +342,8 @@ for ($n = 0; $n -lt $MaxRounds; $n++) {
   if ($deadline -and ((Get-Date) -gt $deadline)) { Log "Time limit reached"; break }
   $state.round++
   $round = $state.round
-  $job = $Jobs[$state.job % $Jobs.Count]
+  $Rotation = @(Get-JobRotation (Get-Goals $P) $state.converged)   # owner's goals.json: a mode switch applies at once
+  $job = $Rotation[$state.job % $Rotation.Count]
   if ($job -eq "area" -and $state.converged) { $job = "build"; Log "area goal is agent-verified (converged): area job rotated to build" }
   $roundDir = Join-Path $L ("runs\round-{0:D3}-{1}" -f $round, $job)
   New-Item -ItemType Directory $roundDir -Force | Out-Null
@@ -332,7 +378,23 @@ for ($n = 0; $n -lt $MaxRounds; $n++) {
       if (Test-Path $lastScore) { $msg += "`nLatest runner score.json (visual score, worst regions): " + ((Get-Content $lastScore -Raw) -replace "\s+", " ") }
       if ($null -ne $best) { $msg += "`nBest kept visual score so far: $best (an area round may not lower it by more than 1.0)." }
       $lastCritic = Join-Path $L "last_critic.json"
-      if (Test-Path $lastCritic) { try { $lc = Get-Content $lastCritic -Raw | ConvertFrom-Json; if ($lc.ok) { $msg += "`nIndependent critic's top fixes from the last area round: " + (@($lc.top_fixes) -join " | ") } } catch {} }
+      if (Test-Path $lastCritic) {
+        try {
+          $lc = Get-Content $lastCritic -Raw | ConvertFrom-Json
+          if ($lc.ok) {
+            $msg += "`nIndependent critic's top fixes from the last area round: " + (@($lc.top_fixes) -join " | ")
+            if ($lc.detail) { $msg += "`nCritic's per-crop detail (0-10): " + ((@($lc.detail.PSObject.Properties) | ForEach-Object { "{0} {1}: {2}" -f $_.Name, $_.Value.score, $_.Value.note }) -join " | ") }
+          }
+        } catch {}
+      }
+      $lastCrops = Join-Path $L "last_crops.json"
+      if (Test-Path $lastCrops) {
+        try {
+          $lcr = Get-Content $lastCrops -Raw | ConvertFrom-Json
+          $worst3 = @(@($lcr.crops) | Sort-Object { [double]$_.similarity } | Select-Object -First 3)
+          if ($worst3.Count -gt 0) { $msg += "`nWorst object crops in the last area round (lowest similarity; open these reference|render sheets, fix one of them): " + (($worst3 | ForEach-Object { "{0} {1} ({2}) -> {3}" -f $_.name, $_.similarity, $_.hint, $_.sheet }) -join " | ") }
+        } catch {}
+      }
     }
     Invoke-Agent $round $job $msg $agentLog $roundDir
     Stop-RoundOrphans $ueBefore
@@ -380,7 +442,14 @@ for ($n = 0; $n -lt $MaxRounds; $n++) {
         $shot = Join-Path $t.run_dir "area_refcam\refcam.png"
         if (-not (Test-Path $shot)) { $shot = @(Get-ChildItem (Join-Path $t.run_dir "area_refcam") -Filter *.png -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne "compare.png" } | Select-Object -First 1 -ExpandProperty FullName) }
         if ($shot -and (Test-Path $shot)) {
+          # object crop sheets (reference | render per region) for the critic and the next area round
+          $cropDir = Join-Path $roundDir "crops"
+          $crout = & python (Join-Path $Tools "crops.py") $Ref $shot --out $cropDir 2>&1 | Out-String
+          Log ("Round ${round}: " + (($crout -split "`n" | Select-Object -First 1)).Trim())
+          $cropsJson = Join-Path $cropDir "crops.json"
+          if (Test-Path $cropsJson) { Copy-Item $cropsJson (Join-Path $L "last_crops.json") -Force }
           $cargs = @((Join-Path $Tools "critic.py"), $Ref, $shot, "--out", $roundDir)
+          if (Test-Path $cropsJson) { $cargs += @("--crops", $cropDir) }
           if ($DryRun) { $cargs += "--dry-run" }
           if ($Model -like "*/*") { $cargs += @("--model", $Model) }   # local builder => local critic too
           $cout = & python @cargs 2>&1 | Out-String
@@ -417,9 +486,8 @@ for ($n = 0; $n -lt $MaxRounds; $n++) {
     # convergence: critic >= target and metric >= target on 3 kept area rounds -> agent-verified
     if ($job -eq "area") {
       $goals = Get-Goals
-      $ty = if ($goals) { $goals.areas.training_yard } else { $null }
-      $sTarget = if ($ty -and $ty.score_target) { [double]$ty.score_target } else { 60.0 }
-      $cTarget = if ($ty -and $ty.critic_target) { [double]$ty.critic_target } else { 8.0 }
+      $tg = Get-Targets $goals
+      $sTarget = $tg.score; $cTarget = $tg.critic
       if ($null -ne $score -and $criticOverall -ne "" -and $score -ge $sTarget -and [double]$criticOverall -ge $cTarget) { $state.area_streak++ } else { $state.area_streak = 0 }
       if ($state.area_streak -ge 3 -and -not $state.converged) {
         $state.converged = $true

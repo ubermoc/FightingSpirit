@@ -13,14 +13,18 @@ This round:
    - **build**: BUILD. Take the first SPRINT line in `loop/fix_plan.md` that is not DONE. If it is too big for one round,
      build a visible/testable first part and rewrite the rest of the line. The change must be under `Source/` or
      `Content/Data/` (the runner throws a build round that changes neither).
-   - **area**: make the Training Yard look more like the reference. Edit only the area generator
-     `Content/Data/Areas/training_yard.py` (if the area still has its older name, `farmstead.py`, edit that one),
-     regenerate its JSON (`python Content/Data/Areas/training_yard.py`), then run
-     `tools\test.ps1 -Scenario area_refcam,proportions`. Open `compare.png` (reference | render | heat map) and
-     `score.json`; read `worst_regions` (e.g. `lower-right`). Fix the WORST region first: compare what the reference shows
-     there with what the render shows, decide which object is missing, misplaced, mis-sized or mis-coloured, and change
-     it. Use the critic's top fixes in this message when they point at the same region. Re-run, open compare.png again,
-     and report the score before/after. The score may not drop by more than 1.0 below the best (runner ratchet), and
+   - **area**: make the Training Yard look more like the reference (read the VISUALS section below first). Edit the area
+     generator `Content/Data/Areas/training_yard.py` (if the area still has its older name, `farmstead.py`, edit that
+     one) and, when an object needs a real mesh, its Blender generator + importer (VISUALS below). Regenerate the JSON
+     (`python Content/Data/Areas/training_yard.py`), then run `tools\test.ps1 -Scenario area_refcam,proportions`.
+     Open `compare.png` (reference | render | heat map) and `score.json`; read `worst_regions` (e.g. `lower-right`).
+     Then run the object crop compare on the new render:
+     `python tools\crops.py loop\reference\training_yard.jpg <run dir>\area_refcam\refcam.png --out <run dir>\crops`
+     and open the 3 worst sheets it prints (each is REFERENCE crop | RENDER crop of one object, full resolution).
+     Pick ONE object: the worst crop, a critic fix or a worst region (they usually agree), compare it with the photo and
+     the brief, and fix its shape / construction / surface (or placement / size / colour when that is what is wrong).
+     Use the critic's top fixes and the worst crops named in this message. Re-run the test and crops.py, open the sheet
+     again, and report the score and that crop's similarity before/after. The score may not drop by more than 1.0 below the best (runner ratchet), and
      `proportions` must keep passing (door ~200 cm, rail ~95 cm, fence ~110-120 cm, bag bottom ~90 cm vs 180 cm Manny).
    - **bugs**: fix the most serious bug you can find (a red known_red scenario, a failing check, an ENGINE error line in
      console.txt, or something clearly wrong in a screenshot). Must change `Source/` or `Content/Data/`.
@@ -38,6 +42,31 @@ This round:
    (constant, old value, new value, measured effect).
 6. Stop. Do not start a second item. Do not commit. The runner builds, runs the full suite and the visual score on your
    final tree, asks an independent critic about area rounds, then keeps the round or throws it away.
+
+## VISUALS (Training Yard likeness: area and build rounds)
+- Before every **area** or **build** round that touches the yard, read `loop/reference/training_yard.brief.md` (the
+  owner's art brief: positions, real sizes, colours and construction of every object; section 8 = what is most wrong
+  now) next to `loop/reference/training_yard.jpg`. The photo wins where they disagree.
+- In area rounds run `python tools\crops.py` (step 3) and open the worst crops; the runner also writes them to
+  `loop/runs/<round>/crops/` and names the 3 worst in the next area round's message.
+- **Shapes and construction before colour.** A tinted primitive (cube / sphere / cylinder) never counts as the object.
+  Get the silhouette and how it is built (planks with gaps, board-and-batten, balusters, rough round posts, split rails,
+  shingle courses, rope bands, half-buried irregular stones, 3D crop rows in furrows) right first, then the surface
+  material, then the colour.
+- **Prefer real meshes.** Blender 5.2.5 runs headless:
+  `C:\Users\Ubermoc\Downloads\image-to-3d\blender\blender-5.2.5-windows-x64\blender.exe -b --factory-startup --python <script.py> -- <args>`.
+  Mesh generators live under `scripts/blender/arch/` (cabin, roof, deck, fences...) and `scripts/blender/props/`
+  (training equipment, stones, crops...). To refine a mesh: edit its generator, re-export the FBX to
+  `assets_src/yard/...`, re-import it with the matching `Content/Data/import_yard_*.py` importer (headless
+  `UnrealEditor-Cmd.exe ... -run=pythonscript -script=<abs path> -unattended -nosplash -nullrhi`; print() is invisible
+  there, so read the result file it writes), then reference the StaticMesh from the area JSON (`mesh` field) and render
+  a Blender preview PNG and the refcam to check it. Keep the measured names (`Cabin_Door`, `Porch_Rail`,
+  `Fence_Front_Post_1`, `HeavyBag`, `SandRing`) on replacements so `proportions` keeps measuring them.
+- The claim check only counts `Source/` and `Content/Data/`: a mesh-only round must also land its change there (the
+  area JSON / generator or the importer), or the runner throws it.
+- Use the **scatter system** (grass tufts, crops, stones) for grass, garden rows and ring stones instead of tiled
+  planes or rows of spheres, and the meshes' **native materials** in the area JSON instead of flat tints.
+- Free assets stay allowed under the rule in the hard rules below (free licence, log in `docs/ASSETS.md`).
 
 ## Hard rules (violating one throws the round away)
 - **Every scenario in `Content/Data/Scenarios/` must pass**, except the names already in `loop/known_red.txt`; that list

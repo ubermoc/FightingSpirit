@@ -1,5 +1,7 @@
 {
   "milestone": "Training Yard first playable",
+  "mode": "visuals",
+  "mode_note": "visuals = area-heavy job rotation (area, build, area, bugs, area, review) until the Training Yard converges; remove or set to 'default' for the normal rotation",
   "areas": {
     "training_yard": {
       "status": "in-progress",
@@ -7,8 +9,9 @@
       "spec": "loop/reference/training_yard.spec.json",
       "scenario": "area_refcam",
       "score_target": 60,
-      "critic_target": 8,
-      "note": "agent-verified = visual score >= score_target and critic overall >= critic_target on 3 kept area rounds (set by the runner); owner-approved is set by the owner only"
+      "critic_target": 8.5,
+      "note": "agent-verified = visual score >= score_target and critic overall >= critic_target (8.5) on 3 kept area rounds (set by the runner); owner-approved is set by the owner only",
+      "brief": "loop/reference/training_yard.brief.md"
     }
   },
   "goals": [
@@ -45,6 +48,41 @@
     {
       "id": "S7",
       "title": "Talent trees (WS-D)",
+      "status": "open"
+    },
+    {
+      "id": "V1",
+      "title": "Grass: blade geometry / scattered tufts, colour variation, wear patches, non-tiling ground (brief 4, 8.1)",
+      "status": "open"
+    },
+    {
+      "id": "V2",
+      "title": "Cabin roof: one continuous gable plane over cabin and porch, right-facing gable, rear wing + stoop roof, shingle courses (brief 1, 8.2)",
+      "status": "open"
+    },
+    {
+      "id": "V3",
+      "title": "Wood construction: plank gaps, board-and-batten, balusters, rough round posts, split rails (brief 1, 2, 5, 8.3)",
+      "status": "open"
+    },
+    {
+      "id": "V4",
+      "title": "Garden rows: straight 3D crop rows in soil furrows, stakes and trellis, grain strip (brief 6, 8.4)",
+      "status": "open"
+    },
+    {
+      "id": "V5",
+      "title": "Training equipment shapes: A-frame bag stand + canvas bag on rope, wing chun dummy with arms, rope-wrapped posts, varied stump field, staff racks, brush-roofed pergola with benches/barrel/bucket/tools (brief 3, 8.5)",
+      "status": "open"
+    },
+    {
+      "id": "V6",
+      "title": "Ring stones: ~60 half-buried irregular river stones, not spheres (brief 3, 8.6)",
+      "status": "open"
+    },
+    {
+      "id": "V7",
+      "title": "Hazy hills: 3-4 layered ridges fading to blue-grey, pale sky, valley mist, no flat horizon (brief 0, 7, 8.7)",
       "status": "open"
     }
   ]
