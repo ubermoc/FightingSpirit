@@ -107,6 +107,17 @@
        soft diagonal shadow, matching the reference's clean ring. Score 61.95 -> 61.89 (floor 60.95 met),
        worst cell 0.4832 -> 0.47, full suite 6/6 + UNIT 9/9 (loop/runs/20261212-213216). REMAINING:
        deck plank lines, pergola open structure (top-10 #4/#8), crown/hill/orchard texture (S3/S5).)
+      (R13 DONE part: worst cell bottom-centre-right foreground. The ref shows open mown grass with ONE dark
+       leafy clump on the front fence line; our render had three big bright smooth ellipsoids on the near
+       side. Replaced the three stray bush entries with two ~1 m "bush" spheres (new material 0.13,0.18,0.03
+       dark yellow-green - "foliage" renders too bright, "foliage_dark" B~G so it renders teal) sitting on
+       the fence line; stray at (740,745) deleted. Also new fence_wood material (0.44,0.32,0.2) on every
+       fence line posts+rails (the desaturated shared "wood" rendered cool grey vs the ref warm weathered
+       brown; cabin/porch keep "wood" untouched). A/B: 3-lobe ragged clump cost 0.09 (62.05 -> 61.96) and
+       was reverted to the 2-sphere clump; final 61.89 -> 62.04 = NEW BEST (was 61.95), worst cell
+       0.47 -> 0.46, bottom-centre-left 0.36 -> 0.35. Proof: 7 new area_refcam checks pin the clump
+       (Bush_17/18 screen u/v + onscreen + height 90-115); full suite 6/6 + BUILD OK + UNIT 9/9
+       (loop/runs/20261212-214541). Reprojection mean 4.3 px unchanged.)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.

@@ -141,6 +141,10 @@ MATERIALS = {
     # pergola cool grey (porch patch (53,57,55) vs ref (63,45,29)) -> lift R, drop B on the main wood.
     "wood":         {"color": [0.46, 0.38, 0.29], "roughness": 0.85},
     "wood_sun":     {"color": [0.42, 0.3, 0.2], "roughness": 0.85},
+    # R13 (worst cells): every fence line rendered cool grey (lit rail ~ (150,150,145) vs the ref's
+    # warm weathered brown ~ (170,150,110)-(220,200,170)); "wood" is too desaturated for the rails.
+    # fence_wood = warmer, slightly lighter than wood_sun so split-rail reads like the reference.
+    "fence_wood":   {"color": [0.44, 0.32, 0.2], "roughness": 0.9},
     # R7b: deck rendered (90,100,102) vs ref (123,122,118) -> lift toward a light neutral plank grey;
     # R9: still rendered (94,111,124) vs ref (136,134,132) -> the lift was not enough and stayed cool;
     # scale toward the ref's light warm plank (per-channel ratio, capped)
@@ -166,6 +170,10 @@ MATERIALS = {
     # hills are a pale haze (188,197,200 / 161,173,171) vs render 164/131 -> lift far mats further.
     "foliage_dark": {"color": [0.24, 0.32, 0.26], "roughness": 0.9},
     "foliage":      {"color": [0.33, 0.4, 0.1], "roughness": 0.9},
+    # R13: the ref fence-line bush clump is a DARK saturated yellow-green (lit leaves ~ (140,150,80)
+    # sRGB, shaded ~ (60,70,25) -> G >> B always). "foliage" renders (186,188,101) too bright and
+    # "foliage_dark" has B ~ G so it renders teal. bush = half foliage, strongly yellow-green.
+    "bush":         {"color": [0.13, 0.18, 0.03], "roughness": 0.9},
     "willow":       {"color": [0.36, 0.42, 0.09], "roughness": 0.9},
     # R9 (critic: aerial haze on the background): the top band rendered (170,179,184) vs the ref's
     # pale haze (237,238,239) -> lift the far mats toward the haze tone.
@@ -524,11 +532,12 @@ def build_fence_line(prefix, pixels, spacing=250.0, post_h=115.0, rails=(55.0, 1
             p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
             k += 1
             # R9 (top-10 #7): ref split-rail is chunky, the thin 14 cm posts read as lines -> 20 cm
-            add("cube", (p[0], p[1], post_h / 2), (20, 20, post_h), "wood", name=f"{prefix}_Post_{k}")
+            # R13: rails/posts in fence_wood (warm weathered brown) instead of desaturated "wood"
+            add("cube", (p[0], p[1], post_h / 2), (20, 20, post_h), "fence_wood", name=f"{prefix}_Post_{k}")
         if si in gaps:
             continue
         for ri, z in enumerate(rails):
-            add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, 14, 16), "wood",
+            add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, 14, 16), "fence_wood",
                 (0, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0), name=f"{prefix}_Rail_{si + 1}_{ri + 1}")
 
 
@@ -632,8 +641,14 @@ def build_vegetation():
     for (bx, by), top, wpx, m in [((1300, 470), 380, 90, "foliage"), ((1300, 640), 520, 120, "foliage"), ((1275, 756), 640, 180, "foliage"),
                                   ((40, 470), 445, 80, "flowers"), ((110, 515), 485, 90, "foliage"), ((180, 530), 500, 60, "flowers"),
                                   ((255, 560), 525, 70, "foliage"), ((320, 585), 550, 90, "flowers_y"), ((440, 615), 585, 70, "flowers"),
-                                  ((470, 520), 495, 70, "foliage"), ((580, 690), 655, 90, "foliage"), ((650, 715), 665, 90, "foliage"),
-                                  ((740, 745), 700, 100, "foliage")]:
+                                  ((470, 520), 495, 70, "foliage"),
+                                  # R13 (worst cell bottom-centre-right 0.47): the reference shows open mown
+                                  # grass with yellow flowers along the front fence and ONE dark leafy clump on
+                                  # the fence line at px ~(575-660, 633-690). The old entries put three big
+                                  # bright smooth ellipsoids on the near side of the fence (plus a stray at
+                                  # (740,745) where the ref has open grass). Now two overlapping ~1 m spheres
+                                  # sit on the fence line as one clump; the stray is gone.
+                                  ((610, 668), 610, 60, "bush"), ((648, 680), 620, 60, "bush")]:
         base = backproject((bx, by))
         h = max(40.0, min(height_for_top(base, top), 160.0))
         w = width_for_pixels(base, wpx)

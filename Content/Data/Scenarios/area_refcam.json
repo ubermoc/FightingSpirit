@@ -359,9 +359,57 @@
     },
     {
       "measure": [
+        "screen.Bush_17.u",
+        "screen.Bush_17.v",
+        "screen.Bush_18.u",
+        "screen.Bush_18.v",
+        "object.Bush_17.height",
+        "object.Bush_18.height",
         "player.loc.x",
         "player.loc.y"
       ]
+    },
+    {
+      "check": "screen.Bush_17.u",
+      "op": ">=",
+      "value": 0.40,
+      "label": "R13: fence-line bush clump in the bottom-centre-right cell (ref clump px ~610/1344 = 0.45)"
+    },
+    {
+      "check": "screen.Bush_17.u",
+      "op": "<=",
+      "value": 0.52,
+      "label": "Bush_17 u <= 0.52 (clump stays left of the striking posts like the ref)"
+    },
+    {
+      "check": "screen.Bush_17.v",
+      "op": ">=",
+      "value": 0.74,
+      "label": "R13: clump sits ON the front fence line (v >= 0.74), not floating in the yard"
+    },
+    {
+      "check": "screen.Bush_17.v",
+      "op": "<=",
+      "value": 0.92,
+      "label": "Bush_17 v <= 0.92 (clump not spilling off the bottom edge)"
+    },
+    {
+      "check": "screen.Bush_18.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R13: second clump lobe on screen (the clump is two overlapping spheres)"
+    },
+    {
+      "check": "object.Bush_17.height",
+      "op": ">=",
+      "value": 90,
+      "label": "R13: clump ~1 m tall like the ref fence-line shrub"
+    },
+    {
+      "check": "object.Bush_17.height",
+      "op": "<=",
+      "value": 115,
+      "label": "R13: clump stays under the fence rails (height <= 115 cm)"
     },
     {
       "check": "player.loc.x",
