@@ -2,24 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 3 (area)
-- Critic fixes applied in training_yard.py: sun lower + warmer (first try 18 deg read too dark with long
-  foreground shadows: score 54.44; settled at 25 deg, intensity 10 -> 14, sky fill 1.5 -> 2.0, fog 0.006 -> 0.008
-  pale); palette per critic - cabin wood grey-brown, roof darker brown shingle, chimney pale grey fieldstone with a
-  wider base plinth, deck warmer, foliage/foliage_far/hills lifted for the haze fade, heavy bag 100 -> 110 cm
-  (bottom still 90). The critic's #5f8f3a grass rendered "too green" vs the reference's olive ground (R >= G), so
-  grass/pasture albedo was calibrated from the compare.png cell averages instead.
-- Scenarios extended (contract 3b): area_refcam gained screen checks for Chimney (measured u 0.373 / v 0.448);
-  proportions gained object.HeavyBag.height 100..125 (measured 110). Both pass.
-- VISUAL SCORE 55.46 -> 54.44 (18 deg sun, too dark) -> 59.72 (25 deg + palette) -> 59.36 final (after de-saturating
-  the grass; every worst cell now reads "colour close; shapes/layout differ"). test.ps1 -All: 5/5 PASS.
-- Screenshots: refcam shows a sunlit olive yard, grey-brown cabin, pale chimney, hazy far tree line - tone now close
-  to the reference, layout still off (garden rows too big/close in the centre-right band, round tree blobs vs the
-  soft tree line, deck reads slab-like). smoke.png: Manny under the A-frame, the longer bag hangs at ~90 cm, garden
-  and orchard lit. walk_chase.png: Manny on the empty plane with no props (known R1 camera issue).
-- Next: S1 layout - screen-check + move/shrink the garden band, soften/flatten the background crowns, warm the deck,
-  and point the walk_yard camera at the yard.
-
 ## Round 4 (bugs)
 - Bug audit first: read all of FSScenarioSubsystem.cpp / FSCharacter.cpp / FSAreaBuilder.cpp / FSAbilities.cpp /
   FSTuning.h - the step machine, teleport (pos+yaw), movement and GAS code are all correct; no ENGINE error lines
@@ -979,3 +961,29 @@ ock_wall is the owner-note pick.
   (same worst cells: upper-left 0.46, upper-centre-right 0.40, bottom-centre-right 0.39, bottom-centre-left 0.36).
 - No FSTuning.h change -> no build-log entry. Nothing committed. Next: S9 (2c) - Hit_F/B victim react in
   LightAttack, Guard_Idle, Walk_F/B via ABP (then a Tom-fighter round if the owner wants Tom driven).
+
+## Round 43 (area): horizon ridge layer - Top-10 #1 hill layers landed, 63.42 -> 63.86 (new best).
+- training_yard.py: new material hills_mid (linear [0.42, 0.5, 0.38], green-grey between foliage_far
+  and foliage_dark) + 4 ridge spheres Hill_9-12 (same hill() recipe as the dark line: tops v58-63,
+  500-620 m out, width 50-72 km-projection units) layered in FRONT of the palest far ridge
+  (Hill_1/2/3/5) and BEHIND the dark Hill_6-8 tree line. Measured from ref rows first: the ref horizon
+  band carries a green-grey mid ridge (v66-90 rows read greener than the pale ridge tops) while our
+  render had ONE flat pale sheet v46-62 - the "layered rolling hills" delta. R33/R37 respected: no new
+  objects IN the tree band (ridges sit behind the crowns), no sun change, generator regenerated via
+  tools\gen_area.py (425 objects, reprojection mean 4.3 px unchanged).
+- area_refcam.json: 4 new pins (Hill_9/Hill_11 onscreen, Hill_9/Hill_12 height >= 600).
+- Score: 63.42 -> 63.86 (+0.44, NEW BEST; above old best 63.48 and far above the 62.48 floor; both
+  -All runs read 63.86 exactly). proportions kept passing (door 203, rail 125/95-ish, fence 115, bag
+  90/110). Worst cells unchanged (0.46/0.40/0.39/0.36, "colour close; shapes/layout differ") - the
+  score gain is whole-band SSIM; cell deltas move slowly. compare.png opened: mid ridge visible at the
+  horizon like the ref.
+- UNBLOCKING crash fix (Source, outside the area scope - required for the all-green rule): -All
+  crashed at gas_basics twice (EXCEPTION_ACCESS_VIOLATION 0xffffffffffffffff in
+  AFSCharacter::PlayOneShot via UFSAbility_Dash::ActivateAbility). Diagnosis: R42's FSAnimConfig
+  static cache stores RAW UAnimSequenceBase* pointers - invisible to GC; test.ps1 runs all scenarios in
+  ONE process, so a GC during an earlier scenario's map load purged the unrooted clips and the next
+  dash dereferenced freed memory. gas_basics alone passed (first scenario, no GC yet). Fix: Resolve()
+  AddToRoot()s every loaded clip (root lifetime == cache lifetime). Rebuild BUILD OK + UNIT 19/19
+  (build-20261213-044346); -All 8/8 PASS (loop/runs/20261213-044426), known_red empty.
+- No FSTuning.h change -> no build-log entry. Nothing committed. Next area round: #1 disc rim
+  (straight ground-disc horizon in walk_chase/smoke) or #5 ring pebble mesh swap (bottom-centre-right).

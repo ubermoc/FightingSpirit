@@ -34,3 +34,21 @@
   the reference has sky/hills (top-left), the cabin walls read near-black, the gravel drive is a flat grey slab.
 - Next: S1 remaining (garden band screen check + move/shrink the garden), or area rounds on upper-right/top-left.
 
+## Round 3 (area)
+- Critic fixes applied in training_yard.py: sun lower + warmer (first try 18 deg read too dark with long
+  foreground shadows: score 54.44; settled at 25 deg, intensity 10 -> 14, sky fill 1.5 -> 2.0, fog 0.006 -> 0.008
+  pale); palette per critic - cabin wood grey-brown, roof darker brown shingle, chimney pale grey fieldstone with a
+  wider base plinth, deck warmer, foliage/foliage_far/hills lifted for the haze fade, heavy bag 100 -> 110 cm
+  (bottom still 90). The critic's #5f8f3a grass rendered "too green" vs the reference's olive ground (R >= G), so
+  grass/pasture albedo was calibrated from the compare.png cell averages instead.
+- Scenarios extended (contract 3b): area_refcam gained screen checks for Chimney (measured u 0.373 / v 0.448);
+  proportions gained object.HeavyBag.height 100..125 (measured 110). Both pass.
+- VISUAL SCORE 55.46 -> 54.44 (18 deg sun, too dark) -> 59.72 (25 deg + palette) -> 59.36 final (after de-saturating
+  the grass; every worst cell now reads "colour close; shapes/layout differ"). test.ps1 -All: 5/5 PASS.
+- Screenshots: refcam shows a sunlit olive yard, grey-brown cabin, pale chimney, hazy far tree line - tone now close
+  to the reference, layout still off (garden rows too big/close in the centre-right band, round tree blobs vs the
+  soft tree line, deck reads slab-like). smoke.png: Manny under the A-frame, the longer bag hangs at ~90 cm, garden
+  and orchard lit. walk_chase.png: Manny on the empty plane with no props (known R1 camera issue).
+- Next: S1 layout - screen-check + move/shrink the garden band, soften/flatten the background crowns, warm the deck,
+  and point the walk_yard camera at the yard.
+

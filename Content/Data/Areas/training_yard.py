@@ -241,6 +241,11 @@ MATERIALS = {
     # top edge vs the ref's faint warm haze -> pull both toward the fog tone (slightly warm, less blue).
     "foliage_far":  {"color": [0.73, 0.76, 0.73], "roughness": 1.0},
     "hills":        {"color": [0.81, 0.82, 0.77], "roughness": 1.0},
+    # R43 (top-10 #1, critic "layered rolling hills"): the ref horizon band is not one flat pale
+    # sheet - above the dark tree line it carries a green-grey MID ridge (ref v66-90 rows read
+    # (124-176,136-181,119-172), greener than the pale far ridge tops) in front of the palest
+    # ridge. hills_mid sits between foliage_far and foliage_dark so the band gains a ridge line.
+    "hills_mid":    {"color": [0.42, 0.5, 0.38], "roughness": 1.0},
     "canvas":       {"color": [0.55, 0.47, 0.36], "roughness": 0.8},
     "rope":         {"color": [0.34, 0.21, 0.1], "roughness": 0.9},
     "glass_dark":   {"color": [0.03, 0.03, 0.035], "roughness": 0.3},
@@ -841,6 +846,17 @@ def build_hills():
     hill("Hill_6", 900, 66, 30000, 30000, "foliage_dark")
     hill("Hill_7", 1250, 68, 32000, 40000, "foliage_dark")
     hill("Hill_8", 300, 80, 25000, 30000, "foliage_dark")
+    # R43 (worst cells upper-left 0.46 / upper-centre-right 0.40, critic "layered rolling hills"):
+    # the far band (Hill_1/2/5 foliage_far + Hill_3 hills) rendered as ONE flat pale sheet v46-62
+    # while the ref shows a green-grey mid ridge crossing it (tops v58-63, 50-62 km out) in front
+    # of the palest ridge tops and behind the dark Hill_6-8 tree line. Same hill() recipe, new
+    # hills_mid tone: the band gains a second ridge line without adding objects to the tree band
+    # (R33's added-crown lesson - crowns occlude the haze; ridge layers sit BEHIND the crowns).
+    # 500-620 m out, in front of Hill_1/2/3/5 and Hill_4 so every far ridge keeps a visible top.
+    hill("Hill_9", 240, 58, 62000, 70000, "hills_mid")
+    hill("Hill_10", 640, 61, 55000, 66000, "hills_mid")
+    hill("Hill_11", 1040, 59, 52000, 72000, "hills_mid")
+    hill("Hill_12", 1310, 63, 50000, 50000, "hills_mid")
 
 
 def build():

@@ -1,4 +1,15 @@
 # Fix plan
+## R43 STATUS (area job): training_yard.py (+ area_refcam pins). Top-10 #1 hill-layer step landed: new
+## hills_mid material (green-grey ridge tone) + 4 ridge spheres (Hill_9-12, 500-620 m out, tops v58-63)
+## layered BETWEEN the pale far ridge and the dark Hill_6-8 tree line - the ref's "layered rolling
+## hills" band. Score 63.42 -> 63.86 (+0.44, NEW BEST over 63.48; deterministic - both -All runs agree);
+## proportions kept passing; suite 8/8 (loop/runs/20261213-044426), known_red empty. UNBLOCKING FIX:
+## -All crashed at gas_basics (EXCEPTION_ACCESS_VIOLATION in PlayOneShot via UFSAbility_Dash) because
+## R42's FSAnimConfig static cache holds RAW anim pointers GC can't see - a GC during an earlier
+## scenario's map load purged the clips (dash-only crash; R42's single 8/8 run dodged GC timing).
+## Fix: Resolve() now AddToRoot()s each loaded clip (matches the forever-lived cache). FSTuning.h
+## untouched -> no build-log entry. Worst cells unchanged (0.46/0.40/0.39/0.36 - shape work is slow).
+## Next area round: #1 disc rim (walk_chase horizon) or #5 ring pebble mesh swap. Nothing committed.
 ## R42 STATUS (build job): S9 (2b) remainder DONE - the 11-clip retarget is now WIRED into GAS data-driven.
 ## Content/Data/AbilityAnims.json (retargeted_dir + abilities{tag: combo[]/anim}) binds Ability.Melee.Light ->
 ## [A_Atk_P_1, A_Atk_P_2, A_Atk_K_1]_Manny and Ability.Dash -> A_Quickstep_F_Manny; AFSCharacter resolves + caches
@@ -93,6 +104,8 @@ slat zebra band (R36), fence slab -> open rail (R21), texture application everyw
    of compare.png; stack 2-3 pale haze-toned hill layers at different heights/depths behind the tree
    line and soften the disc rim (extra fog ring or larger ground disc); A/B upper-left cell + look at
    the walk_chase horizon. (R37 partial: far mats + crown widening; hill layers and disc rim open.)
+   (R43 partial: hills_mid ridge layer Hill_9-12 behind the tree line landed, +0.44 score; disc rim
+   still open.)
 2. NEON SHARD BUSHES (right of refcam, whole right side of smoke/walk_ring/proportions): SM_Bush
    leaf cards render as bright yellow-green paper shards vs the ref's darker rounded clumps; at close
    range the leaf material dominates and the area tint cannot pull it down (R35 lesson: fix on the

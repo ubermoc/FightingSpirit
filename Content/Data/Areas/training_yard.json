@@ -43,6 +43,7 @@
     "willow": {"color": [0.36, 0.42, 0.09], "roughness": 0.9},
     "foliage_far": {"color": [0.73, 0.76, 0.73], "roughness": 1},
     "hills": {"color": [0.81, 0.82, 0.77], "roughness": 1},
+    "hills_mid": {"color": [0.42, 0.5, 0.38], "roughness": 1},
     "canvas": {"color": [0.55, 0.47, 0.36], "roughness": 0.8},
     "rope": {"color": [0.34, 0.21, 0.1], "roughness": 0.9},
     "glass_dark": {"color": [0.03, 0.03, 0.035], "roughness": 0.3},
@@ -483,7 +484,11 @@
     {"name": "Hill_5", "shape": "sphere", "pos": [126571.6, 53356.8, 0], "rot": [0, 22.5, 0], "size": [72000, 120000, 2999.1], "mat": "foliage_far", "collide": false},
     {"name": "Hill_6", "shape": "sphere", "pos": [26833.8, 4523, 0], "rot": [0, 9, 0], "size": [18000, 30000, 1469.1], "mat": "foliage_dark", "collide": false},
     {"name": "Hill_7", "shape": "sphere", "pos": [26913.7, 11728.3, 0], "rot": [0, 21.8, 0], "size": [24000, 40000, 1387.2], "mat": "foliage_dark", "collide": false},
-    {"name": "Hill_8", "shape": "sphere", "pos": [21411.5, -6379.2, 0], "rot": [0, -14.4, 0], "size": [18000, 30000, 1106.5], "mat": "foliage_dark", "collide": false}
+    {"name": "Hill_8", "shape": "sphere", "pos": [21411.5, -6379.2, 0], "rot": [0, -14.4, 0], "size": [18000, 30000, 1106.5], "mat": "foliage_dark", "collide": false},
+    {"name": "Hill_9", "shape": "sphere", "pos": [56605.1, -17899.1, 0], "rot": [0, -16.6, 0], "size": [42000, 70000, 1578.1], "mat": "hills_mid", "collide": false},
+    {"name": "Hill_10", "shape": "sphere", "pos": [52186.5, -1367, 0], "rot": [0, -1.3, 0], "size": [39600, 66000, 1386.7], "mat": "hills_mid", "collide": false},
+    {"name": "Hill_11", "shape": "sphere", "pos": [47593.4, 12676, 0], "rot": [0, 14.3, 0], "size": [43200, 72000, 1574.1], "mat": "hills_mid", "collide": false},
+    {"name": "Hill_12", "shape": "sphere", "pos": [42944.6, 20035, 0], "rot": [0, 23.8, 0], "size": [30000, 50000, 1366.1], "mat": "hills_mid", "collide": false}
   ],
   "spawns": [
     {"class": "dummy", "name": "Dummy_Ring", "pos": [-2200, -2600, 2], "yaw": 45}

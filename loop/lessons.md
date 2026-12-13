@@ -151,3 +151,13 @@
 - Play counts per clip live on AFSCharacter (debug key anim.<AnimName>) - scenarios assert "the montage ran"
   by number, no pixels needed.
 - UE: TMap::FindRef returns a value copy - use Find() when you want a pointer/absence check.
+- A forever-lived static cache of raw UObject* (FSAnimConfig anim bindings) MUST root what it caches
+  (AddToRoot): test.ps1 runs all scenarios in ONE process, so a GC during a later scenario's map load
+  purges the invisible pointers and the next PlayOneShot dereferences freed memory - dash-only crash
+  (0xffffffffffffffff in PlaySlotAnimationAsDynamicMontage) that single-scenario runs never reproduce
+  (R43). When -All crashes but the scenario passes alone, suspect cross-scenario process state/GC.
+- Layered horizon banding works with BEHIND-the-crowns geometry: 4 hills_mid ridge spheres between
+  the pale far ridge and the dark tree line gave +0.44 (63.42 -> 63.86, new best) where R33/R37's
+  in-band additions cost score - ridge layers never occlude the haze they sit in front of (R43).
+- Measure reference ROWS before adding layers: ref v66-90 horizon rows read green-grey (mid ridge)
+  vs our flat pale sheet v46-62 - the pixel rows named the missing band exactly (R43).

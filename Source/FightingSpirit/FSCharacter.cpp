@@ -66,7 +66,13 @@ namespace FSAnimConfig
 	{
 		if (Dir.IsEmpty() || Name.IsEmpty()) { return nullptr; }
 		// "Dir/Name" alone resolves to the package default object; name the object explicitly.
-		return LoadObject<UAnimSequenceBase>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), *Dir, *Name, *Name));
+		UAnimSequenceBase* Anim = LoadObject<UAnimSequenceBase>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), *Dir, *Name, *Name));
+		// The static cache below stores RAW pointers GC cannot see; without rooting, a GC during a
+		// later scenario's map load purges the clips and the next PlayOneShot dereferences freed
+		// memory (R43: gas_basics dash crashed after gas_anims in the shared -All process,
+		// EXCEPTION_ACCESS_VIOLATION). Rooting matches the forever-lived cache.
+		if (Anim) { Anim->AddToRoot(); }
+		return Anim;
 	}
 
 	FBindings Load()

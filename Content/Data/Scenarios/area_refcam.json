@@ -921,6 +921,30 @@
       "label": "R36: the stool stands on the grass left of the pergola like the ref's small bench"
     },
     {
+      "check": "screen.Hill_9.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R43: the green-grey mid ridge layer (layered horizon band) is on screen at refcam"
+    },
+    {
+      "check": "screen.Hill_11.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R43: the mid ridge reaches the right half of the band (upper-centre-right / right cells)"
+    },
+    {
+      "check": "object.Hill_9.height",
+      "op": ">=",
+      "value": 600,
+      "label": "R43: the mid ridge is a real ridge (>= 6 m), not a flattened strip"
+    },
+    {
+      "check": "object.Hill_12.height",
+      "op": ">=",
+      "value": 600,
+      "label": "R43: the right-edge mid ridge keeps its height too"
+    },
+    {
       "camera": "overview"
     },
     {
