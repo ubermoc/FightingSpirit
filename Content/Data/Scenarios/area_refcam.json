@@ -722,6 +722,44 @@
       "op": "==",
       "value": 1,
       "label": "R26 S8: the side-porch roof renders the CC0 RoofingTiles015A shingle (T_RoofShingle)"
+    },
+    {
+      "measure": [
+        "object.Porch_Floor.textured",
+        "object.Fence_Front_Post_1.textured",
+        "object.Fence_Front_Rail_1_1.textured",
+        "object.StrikePost_1.textured"
+      ]
+    },
+    {
+      "check": "object.Deck.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R27 S8: the training deck renders the CC0 weathered_brown_planks scan (T_DeckPlanks, grey high-pass grain)"
+    },
+    {
+      "check": "object.Porch_Floor.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R27 S8: the cabin porch floor shares T_DeckPlanks (material wood_deck)"
+    },
+    {
+      "check": "object.Fence_Front_Post_1.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R27 S8: the near fence posts render the CC0 old_planks_02 scan (T_FencePost, vertical grain)"
+    },
+    {
+      "check": "object.Fence_Front_Rail_1_1.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R27 S8: the near fence rails render old_planks_02 rotated 90 deg (T_FenceRail, grain along the rail)"
+    },
+    {
+      "check": "object.StrikePost_1.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R27 S8: the striking posts render T_FencePost"
     }
   ]
 }

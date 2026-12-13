@@ -155,18 +155,26 @@ MATERIALS = {
     # R13 (worst cells): every fence line rendered cool grey (lit rail ~ (150,150,145) vs the ref's
     # warm weathered brown ~ (170,150,110)-(220,200,170)); "wood" is too desaturated for the rails.
     # fence_wood = warmer, slightly lighter than wood_sun so split-rail reads like the reference.
-    "fence_wood":   {"color": [0.44, 0.32, 0.2], "roughness": 0.9},
+    # R27 (S8 step 5, worst cell bottom-centre-right = the near fence): CC0 Poly Haven old_planks_02 (weathered
+    # grey boards, 2 m scan). Posts keep the boards vertical (grain up the post); rails use the same scan rotated
+    # 90 deg so the grain runs ALONG the rail (the triplanar maps image u to world X/Y on side faces).
+    "fence_wood":   {"color": [0.44, 0.32, 0.2], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 200},
     # R21 (worst cell bottom-centre-right): the slim rails still threw a long dark shadow wedge across
     # the near grass while the reference fence casts almost none (hazy high sun). Same warm albedo as
     # fence_wood but cast_shadow:false - posts keep their small soft shadows, rails stop wedging.
-    "fence_rail":   {"color": [0.44, 0.32, 0.2], "roughness": 0.9, "cast_shadow": False},
+    "fence_rail":   {"color": [0.44, 0.32, 0.2], "roughness": 0.9, "cast_shadow": False,
+                     "texture": "T_FenceRail", "tiling_cm": 200},
     # R7b: deck rendered (90,100,102) vs ref (123,122,118) -> lift toward a light neutral plank grey;
     # R9: still rendered (94,111,124) vs ref (136,134,132) -> the lift was not enough and stayed cool;
     # scale toward the ref's light warm plank (per-channel ratio, capped)
     # R14 (top-10 #4): the lit top still rendered COOL (133,143,145) vs ref (137,135,132), the shaded
     # left (98,113,117) vs (94,93,90) and the front face/steps even cooler -> divide the albedo by the
     # measured per-channel ratio (~0.93,1.05,1.10) so the top lands warm like the reference planks.
-    "wood_deck":    {"color": [0.62, 0.48, 0.37], "roughness": 0.8},
+    # R27 (S8 step 5): CC0 Poly Haven weathered_brown_planks (1.8 m scan, ~15 cm boards) on the deck + porch floor,
+    # converted to GREY luminance and high-passed (48 px wrap blur removed): the raw scan's grey/brown stain
+    # patches turned into a blue-brown camouflage under the warm mean-preserving tint (63.03 but clearly wrong);
+    # grey high-pass = the calibrated warm grey with fine grain only (63.02), like the ref's weathered deck.
+    "wood_deck":    {"color": [0.62, 0.48, 0.37], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180},
     # R14 (top-10 #4): the ref deck top shows fine dark plank seams along the long axis; a dedicated
     # warm brown reads as the seam lines (wood_dark is too black/green for 2 px trim).
     "deck_seam":    {"color": [0.3, 0.23, 0.16], "roughness": 0.9},
@@ -226,7 +234,8 @@ MATERIALS = {
     # bottom-centre-right) while the reference ring is clean sand (its post shadows stay short/soft on the
     # grass). Same albedo/roughness as wood_sun/rope, but cast_shadow:false so the posts stop banding the
     # ring. Sun yaw/elevation cannot fix it (any angle that clears the ring flips the whole lighting).
-    "wood_post":    {"color": [0.42, 0.3, 0.2], "roughness": 0.85, "cast_shadow": False},
+    "wood_post":    {"color": [0.42, 0.3, 0.2], "roughness": 0.85, "cast_shadow": False,
+                     "texture": "T_FencePost", "tiling_cm": 200},
     "rope_post":    {"color": [0.34, 0.21, 0.1], "roughness": 0.9, "cast_shadow": False},
 }
 

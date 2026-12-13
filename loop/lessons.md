@@ -98,3 +98,8 @@
   fails on both - keep every texture under Content/Textures/T_*.png as 8-bit 1024^2 (R26).
 - ambientCG needs no login: `ambientcg.com/api/v2/full_json?type=Material&q=<term>&include=downloadData` lists
   1K-JPG zips at `ambientcg.com/get?file=<id>_1K-JPG.zip` (use the *_Color.jpg); its shingle maps are low-contrast (R26).
+- A colour scan with mixed grey/brown stains goes camouflage-blotchy under the per-channel mean-preserving tint; for
+  weathered wood use a GREY luminance, high-passed (wrap-padded blur subtracted) copy so the tint sets the colour and
+  the texture only adds grain (R27 deck). Poly Haven `gravel_road` is brown dirt, not drive gravel (R27).
+- Texture seams narrower than ~1 refcam pixel vanish in the mips: deck board lines at refcam still need geometry
+  strips; textures pay off mostly at ground-level shots and on big planes (R27).
