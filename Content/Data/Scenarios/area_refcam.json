@@ -412,6 +412,82 @@
       "label": "R13: clump stays under the fence rails (height <= 115 cm)"
     },
     {
+      "measure": [
+        "screen.Deck_Steps_1.u",
+        "screen.Deck_Steps_1.v",
+        "screen.Deck_Steps_2.u",
+        "screen.Deck_Steps_2.v",
+        "screen.Deck_Plank_3.u",
+        "screen.Deck_Plank_3.onscreen"
+      ]
+    },
+    {
+      "check": "screen.Deck_Steps_1.u",
+      "op": ">=",
+      "value": 0.436,
+      "label": "R14: deck step 1 at the near deck edge (gen project px 600,524 -> u 0.446)"
+    },
+    {
+      "check": "screen.Deck_Steps_1.u",
+      "op": "<=",
+      "value": 0.456,
+      "label": "Deck_Steps_1 u <= 0.456"
+    },
+    {
+      "check": "screen.Deck_Steps_1.v",
+      "op": ">=",
+      "value": 0.683,
+      "label": "R14: step 1 reads below the deck top line (gen v 523.6/756 = 0.693)"
+    },
+    {
+      "check": "screen.Deck_Steps_1.v",
+      "op": "<=",
+      "value": 0.703,
+      "label": "Deck_Steps_1 v <= 0.703"
+    },
+    {
+      "check": "screen.Deck_Steps_2.u",
+      "op": ">=",
+      "value": 0.557,
+      "label": "R14: deck step 2 at the right deck edge (gen project px 762,511 -> u 0.567)"
+    },
+    {
+      "check": "screen.Deck_Steps_2.u",
+      "op": "<=",
+      "value": 0.577,
+      "label": "Deck_Steps_2 u <= 0.577"
+    },
+    {
+      "check": "screen.Deck_Steps_2.v",
+      "op": ">=",
+      "value": 0.666,
+      "label": "R14: step 2 v near the deck right corner (gen v 510.7/756 = 0.676)"
+    },
+    {
+      "check": "screen.Deck_Steps_2.v",
+      "op": "<=",
+      "value": 0.686,
+      "label": "Deck_Steps_2 v <= 0.686"
+    },
+    {
+      "check": "screen.Deck_Plank_3.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R14: a deck plank seam strip is on screen (the deck top is planked, not a slab)"
+    },
+    {
+      "check": "screen.Deck_Plank_3.u",
+      "op": ">=",
+      "value": 0.48,
+      "label": "R14: plank seam 3 crosses the deck centre (gen project u 0.490)"
+    },
+    {
+      "check": "screen.Deck_Plank_3.u",
+      "op": "<=",
+      "value": 0.5,
+      "label": "Deck_Plank_3 u <= 0.50"
+    },
+    {
       "check": "player.loc.x",
       "op": ">",
       "value": -398.2,

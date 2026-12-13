@@ -148,7 +148,13 @@ MATERIALS = {
     # R7b: deck rendered (90,100,102) vs ref (123,122,118) -> lift toward a light neutral plank grey;
     # R9: still rendered (94,111,124) vs ref (136,134,132) -> the lift was not enough and stayed cool;
     # scale toward the ref's light warm plank (per-channel ratio, capped)
-    "wood_deck":    {"color": [0.56, 0.5, 0.42], "roughness": 0.8},
+    # R14 (top-10 #4): the lit top still rendered COOL (133,143,145) vs ref (137,135,132), the shaded
+    # left (98,113,117) vs (94,93,90) and the front face/steps even cooler -> divide the albedo by the
+    # measured per-channel ratio (~0.93,1.05,1.10) so the top lands warm like the reference planks.
+    "wood_deck":    {"color": [0.62, 0.48, 0.37], "roughness": 0.8},
+    # R14 (top-10 #4): the ref deck top shows fine dark plank seams along the long axis; a dedicated
+    # warm brown reads as the seam lines (wood_dark is too black/green for 2 px trim).
+    "deck_seam":    {"color": [0.3, 0.23, 0.16], "roughness": 0.9},
     "wood_porch":   {"color": [0.52, 0.4, 0.28], "roughness": 0.85},
     "wood_dark":    {"color": [0.057, 0.057, 0.013], "roughness": 0.9},
     "shingle":      {"color": [0.34, 0.24, 0.17], "roughness": 0.9},
@@ -377,6 +383,13 @@ def build_deck(cab):
     DX, DY = 500.0, 420.0   # ~5 x 4 m, 40 cm high
     deck.box("Deck", 0, 0, 20, DX, DY, 40, "wood_deck")
     deck.box("Deck_Skirt", -DX / 2 + 3, 0, 15, 6, DY, 30, "wood_dark")
+    # R14 (top-10 #4): the ref deck top is planked - fine dark seams run along the deck's long axis
+    # (parallel to the Front->R edge = local x). Six 5 cm deck_seam strips standing 1 cm proud of the
+    # 40 cm top read as the reference's plank lines at refcam distance (~2 px). Decorative trim:
+    # collide=False (R10 lesson - collision on trim corrupts walk measurements).
+    for i in range(6):
+        y = -175.0 + i * 70.0
+        deck.box(f"Deck_Plank_{i + 1}", 0, y, 40.0, DX - 6, 4, 1.5, "deck_seam", collide=False)
     s1, s2 = P("Deck_Steps_1"), P("Deck_Steps_2")
     add("cube", (s1[0], s1[1], 10), (60, 110, 20), "wood_deck", (0, YARD_YAW, 0), "Deck_Steps_1")
     add("cube", (s2[0], s2[1], 10), (110, 60, 20), "wood_deck", (0, YARD_YAW, 0), "Deck_Steps_2")

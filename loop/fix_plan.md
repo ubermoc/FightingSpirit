@@ -20,6 +20,11 @@
    mid-brown wood with visible plank lines and steps (lower-centre-right 0.34 partly). Test: patch-sample
    the deck-top RGB vs the reference; warm the wood_deck albedo and/or add thin plank-strip boxes; extend
    the screen.Deck check with a Deck_Steps u/v once steps read.
+   (R14 PARTIAL: wood_deck warmed (0.56,0.5,0.42) -> (0.62,0.48,0.37) by per-channel ratio division - the
+   lit top was cool-hued, not bright - and 6 thin deck_seam strips (0.3,0.23,0.16, 4 cm wide, proud 0.75 cm,
+   collide=False) now run along the deck's long axis like the ref plank seams; 12 new area_refcam checks pin
+   Deck_Steps_1/2 u/v + Deck_Plank_3. Score 62.04 -> 62.12. REMAINING: shaded deck faces / steps still render
+   cool - that cast is the sky fill, a lighting call (global light changes cost score, R12), not albedo.)
 5. Cabin porch is invisible and the walls read grey concrete with black window holes: Porch posts/rail
    exist but disappear against the shaded wall; the reference cabin is warm weathered wood with a readable
    porch (posts, rail, overhang). Test: crop-compare the porch region; lighten/thicken porch rail + posts
@@ -118,6 +123,17 @@
        0.47 -> 0.46, bottom-centre-left 0.36 -> 0.35. Proof: 7 new area_refcam checks pin the clump
        (Bush_17/18 screen u/v + onscreen + height 90-115); full suite 6/6 + BUILD OK + UNIT 9/9
        (loop/runs/20261212-214541). Reprojection mean 4.3 px unchanged.)
+       (R14 DONE part: top-10 #4 deck. Patch-sampled: the lit deck top rendered cool (133,143,145) vs ref
+        (137,135,132) - hue, not brightness - and the top was a smooth slab. wood_deck albedo divided by the
+        measured per-channel ratio -> (0.62,0.48,0.37) (lit top now (135,136,134)); new deck_seam material
+        (0.3,0.23,0.16) and six Deck_Plank_i strips (494 x 4 x 1.5 cm, proud 0.75 cm, collide=False) along the
+        deck's long axis (local x, parallel to the Front->R edge) = the ref's plank seams; the steps keep their
+        picks and now read in the warm wood. A/B: albedo only 62.09; + strong 5 cm near-black seams 62.04
+        (reverted); + soft 4 cm warm seams 62.12 = NEW BEST. 12 new area_refcam checks pin Deck_Steps_1/2 u/v
+        + Deck_Plank_3 onscreen/u, measured within 1e-3 of the generator projection. Reprojection mean 4.3 px
+        unchanged; full suite 6/6 + BUILD OK + UNIT 9/9 (loop/runs/20261212-215500). REMAINING: shaded deck
+        faces/steps still cool (sky-fill cast, a lighting call per R12), porch read (#5), pergola open
+        structure (#8), gravel edging (#9), crown/hill/orchard texture (S3/S5).)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.
