@@ -801,3 +801,26 @@ score before/after if any, what is next.
   (texture program completeness + ground-level fidelity), not because the picture got measurably closer.
 - No FSTuning.h change -> no build-log entry. Nothing committed. Next: rock meshes for the ring edge (geometry
   carries the band), then the sky/hill silhouette, then S9 fighters.
+
+## Round 33 (area): left crop-row band - the missing mid-ground of the worst cell (upper-left)
+- Job: area; worst cell upper-left (0.48, "render too bright" / layout). Owner texture override was
+  already complete (R32), so normal area rotation: edited only Content/Data/Areas/training_yard.py.
+- Reference vs render (zoomed 2x crops of the upper-left cell): the ref carries a THIRD crop-row band
+  far left (full-res x ~170-560, y ~165-235) of green rows on pale soil behind the left fence; the
+  render's left mid-ground was flat empty pasture. Added Garden_Bed_3 ((255,197), 6 rows x 2600 cm).
+- A/Bs: (a) dense foliage_dark ridge band (45 px pitch, u 0..700) - visually closed the ridge gaps but
+  cost 0.2 (63.03; top cells 0.26->0.29: the band occludes the ref's pale hazy hills more than it
+  darkens the ridge) -> REVERTED. (b) the crop band alone: centred (330,200) 5x2000 was score-neutral
+  (63.22, cell 0.48->0.47); widened + shifted left to (255,197) 6x2600 to span the ref band ->
+  63.41 NEW BEST (rerun -All 63.40, run-to-run noise ~+-0.06).
+- Scenario extension (contract 3b): area_refcam gained Garden_Bed_3 u/v pins (locks the band on screen,
+  left third, above the cabin ridge). Lesson kept: new garden plots must be appended LAST - inserting at
+  index 0 renamed Garden_Bed_1/2 and broke their pins (caught on the first run).
+- Proof: build OK / UNIT 14/14 at start; tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-013956);
+  VISUAL 63.23 -> 63.40 (ratchet floor 62.40 safe); proportions keep passing (door 203, post 115,
+  bag bottom 90); reprojection mean 4.3 px unchanged; known_red empty. Screenshots: compare.png - the
+  left mid-ground now shows the striped crop band like the ref, upper-left cell 0.48->0.46, deltaE
+  8.44->7.77, edges 0.548->0.553; overview/proportions/smoke - yard intact, no artifacts, new band
+  reads as a crop plot from above.
+- No FSTuning.h change -> no build-log entry. Nothing committed. Next: rock meshes for the ring edge,
+  then the sky/hill silhouette (ref sky whiter), then S9 fighters.

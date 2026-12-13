@@ -137,3 +137,7 @@
 - Pebble grain on the 30 cm ring stones vanishes in the mips at refcam distance for ANY tiling (200 vs 60 cm gave
   identical crops); it only reads at ground level (walk_ring/smoke) - the band's refcam look is geometry work
   (rock meshes), R27 lesson re-confirmed (R32).
+- Crop bands are the ref's mid-ground texture: adding the missing left band (Garden_Bed_3) moved the worst upper-left cell 0.48 -> 0.46 and the score +0.18 - when a cell hint says "shapes/layout differ", look for a MISSING object band, not colour (R33).
+- A dense tree-line band of overlapping crowns can COST score even when it looks closer: it occludes the pale hazy hills behind it (-0.2, R33 A/B, reverted). Darken cells with added MID-GROUND objects, not by thickening the horizon band.
+- Appending a plot to a generated list renames every Garden_Bed_N/Garden_Row_N after it: add new plots LAST or scenario pins break (R33 first run failed on Garden_Bed_1.u).
+- Visual score run-to-run noise is ~+-0.06 (same JSON, 63.22 vs 63.16); treat deltas < 0.1 as flat and re-run before judging (R33).

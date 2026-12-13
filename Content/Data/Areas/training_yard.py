@@ -686,9 +686,13 @@ def build_garden():
     # spacing (grass shows between them), soil bed only a hand-width around the rows; the left plot
     # carries taller crops like the reference's left-hand rows. Shadow check: 35 cm / tan(25 deg)
     # ~ 75 cm < 100 cm spacing, so rows still do not shade each other black (lessons.md).
+    # R33 (worst cell upper-left): the reference carries a THIRD crop-row band far left (full-res
+    # x ~170-560, y ~165-235) behind the cabin; the render's left background was a flat empty field.
+    # (Placed last so Garden_Bed_1/2 keep their scenario-pinned names.)
     for plot, (px, nrows, length, row_h, mat_cycle) in enumerate(
             [((770, 315), 5, 900, 35.0, ("crop", "crop_blue")),
-             ((1120, 340), 6, 1100, 22.0, ("crop_blue", "crop"))]):
+             ((1120, 340), 6, 1100, 22.0, ("crop_blue", "crop")),
+             ((255, 197), 6, 2600, 30.0, ("crop", "crop_blue"))]):
         c = backproject(px)
         f = Frame(c, YARD_YAW)
         spacing = 100
@@ -755,6 +759,9 @@ def build_vegetation():
              ((1110, 190), 90, 90, "foliage"), ((1200, 186), 85, 80, "foliage"), ((1300, 192), 70, 100, "foliage"),
              ((1250, 140), 75, 120, "foliage_dark"), ((1140, 130), 70, 120, "foliage_dark"), ((990, 120), 62, 90, "foliage_dark"),
              ((900, 108), 58, 80, "foliage_dark"), ((130, 120), 60, 150, "foliage_dark"), ((30, 130), 55, 100, "foliage_dark")]
+    # R33 A/B: the 45 px-pitch foliage_dark band across u 0..700 closed the ridge gaps visually but cost
+    # 0.2 (top cells 0.26 -> 0.29; the band darkens/occludes the ref's pale hazy hills more than the
+    # ridge) - reverted; the hand-picked ridge stands.
     for i, ((bx, by), top, wpx, m) in enumerate(trees):
         base = backproject((bx, by))
         h = height_for_top(base, top)

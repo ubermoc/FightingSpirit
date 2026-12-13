@@ -841,7 +841,9 @@
       "measure": [
         "screen.Hill_4.onscreen",
         "screen.Hill_6.onscreen",
-        "object.Hill_3.height"
+        "object.Hill_3.height",
+        "screen.Garden_Bed_3.u",
+        "screen.Garden_Bed_3.v"
       ]
     },
     {
@@ -861,6 +863,30 @@
       "op": ">=",
       "value": 60,
       "label": "R31: the far hills keep their height (the haze band is fog+albedo, not flattened hills)"
+    },
+    {
+      "check": "screen.Garden_Bed_3.u",
+      "op": ">=",
+      "value": 0.1,
+      "label": "R33: the left crop-row band is on screen (ref band px ~170-560 -> u >= 0.10)"
+    },
+    {
+      "check": "screen.Garden_Bed_3.u",
+      "op": "<=",
+      "value": 0.32,
+      "label": "R33: left crop band stays in the left third (centre px 255 -> u 0.19, <= 0.32)"
+    },
+    {
+      "check": "screen.Garden_Bed_3.v",
+      "op": ">=",
+      "value": 0.18,
+      "label": "R33: left crop band sits above the cabin ridge (centre px 197 -> v 0.26)"
+    },
+    {
+      "check": "screen.Garden_Bed_3.v",
+      "op": "<=",
+      "value": 0.36,
+      "label": "R33: left crop band below the tree line (v <= 0.36)"
     },
     {
       "camera": "overview"
