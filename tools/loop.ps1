@@ -88,7 +88,7 @@ function Sync-FromMain {
     # Never run rounds on a stale tree: stop and ask the owner.
     $msg = "could not merge main into loop (conflict in: " + ($conflicts -join ", ") + "). Loop stopped; resolve the merge in ..\FightingSpirit-loop or delete the loop branch."
     Log $msg
-    Add-Content -Path (Join-Path $Root "loop\needs-owner.md") -Value ("`n- [" + (Get-Date -Format "yyyy-MM-dd HH:mm") + "] " + $msg)
+    Add-Content -Path (Join-Path $P "loop\needs-owner.md") -Value ("`n- [" + (Get-Date -Format "yyyy-MM-dd HH:mm") + "] " + $msg)
     throw "SYNC_CONFLICT"
   }
   else { Log "merged main into loop" }
