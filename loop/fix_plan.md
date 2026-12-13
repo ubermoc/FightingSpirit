@@ -50,6 +50,11 @@
 10. proportions is measure-only and emits no screenshot, so the measured props (door, rail, fence, bag,
     ring) never get a visual review. Test: add a shot step to the proportions scenario and confirm the
     PNG is non-black (harness note carried since round 5).
+    (R16 DONE: added a final {"shot": "proportions"} step to proportions.json; the spawn view now shows
+    the measured props at human scale (gate/fence foreground, sand ring + stones centre, pergola + deck
+    left, posts/plum stumps mid, bag bottom-centre) and the harness black-frame check guards the PNG
+    every run. Proof: loop/runs/20261212-222844 (single run, 14/14 checks, PNG opened) and full suite
+    20261212-222914 6/6 PASS, score 62.2.)
 
 ## SPRINT (take the first line that is not DONE; one per round; rewrite a line when you split it)
 - [ ] S1 Training Yard blockout matches the refcam composition: `area_refcam` scenario + `refcam` camera (elevated

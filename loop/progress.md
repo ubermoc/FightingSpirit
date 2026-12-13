@@ -400,3 +400,25 @@ score before/after if any, what is next.
   FSTuning.h untouched, so no build-log entry. No commit (loop policy).
 - Next: S1 remainder - porch read (top-10 #5), pergola open structure (#8); orchard crowns (top-10 #3);
   ring-stone warmth in bottom-centre-right must be re-tried cautiously (R9 rolled back warmer stones).
+
+## Round 16 (bugs)
+- Bug round on the R15 base (best 62.17). Exhaustive re-review of ALL of Source/ (subsystem step
+  machine/shot/result path, area builder parse/build/prism, GAS abilities, attribute clamps, character
+  input/combo/debug numbers, game mode, all 9 tests) and all 6 scenario JSONs + check margins of the
+  last run found no functional bug; the only real defect left on the plan was top-10 #10, carried since
+  round 5: proportions is measure-only and emits no screenshot, so the props it pins (door 203, rail 95,
+  fence 115, bag 90/110, ring 650) never get a visual review - a prop could regress invisible or
+  mis-scaled with every check still green. Competing latent candidate checked and ruled out: the
+  FScreenshotRequest shot fallback would capture at viewport res instead of 1280x720, but grep of every
+  run log shows the fallback has never fired, so it stays theoretical.
+- Fix (Content/Data/Scenarios/proportions.json only): final {"shot": "proportions"} step added; the
+  harness black-frame check (test.ps1) now guards the PNG. The spawn view shows the measured props at
+  human scale: gate/fence foreground, sand ring + stones centre, pergola + deck left, striking posts /
+  plum stumps mid, heavy bag bottom-centre. No C++ change -> no new unit test; FSTuning.h untouched ->
+  no build-log entry.
+- Proof: single run loop/runs/20261212-222844 (14/14 checks PASS, proportions.png 992 KB, opened and
+  reviewed); tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-222914), VISUAL SCORE 62.2 (best 62.17,
+  no drop); tools\build.ps1 BUILD OK + UNIT 9/9 (loop/runs/build-20261212-222947). No commit (loop
+  policy).
+- Next: top-10 #5 porch read and #8 pergola open structure (area rounds); S3/S5 crown/hill/orchard
+  texture work.

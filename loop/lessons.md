@@ -24,6 +24,7 @@
 - Splitting a tall prop into base + shaft (chimney plinth) widens its base without moving the expect() anchor points; reprojection stays at 0 error.
 - Decorative flat trim on a walk path must be collide=False like every other trim: the 40 ring pebbles were the only decor with default collision, and the walking player was shoved up 4.7 cm on them (loc.z 92.1 -> 96.9, height 175.6 -> 157.4), making every walk-path measure run-dependent. Fixed in R10; walk_ring scenario pins z<=94 + height>=160 over the stone line.
 - A moving player's mesh-bounds height reads ~164 (walk lean lowers the bounds top), not the ~175.6 idle value: calibrate scenario height thresholds from measured walk samples with a few cm margin, never from the standing number (R10).
+- A measure-only scenario is a blind spot: a pinned prop can regress invisible/misplaced while every check stays green; any scenario that measures props must also emit a shot so the harness black-frame check and visual review cover it (R16, top-10 #10 carried since R5).
 ## Agent / harness (engine-agnostic, from The Awakening)
 - Read the error text first; tools print the failing checks and engine error lines.
 - When a scenario fails, open its screenshots before changing code; measure (scenario `measure` steps) instead of guessing.
