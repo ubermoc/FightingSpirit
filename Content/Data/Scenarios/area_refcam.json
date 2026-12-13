@@ -14,6 +14,192 @@
     },
     {
       "shot": "refcam"
+    },
+    {
+      "measure": [
+        "screen.Cabin_Body.u",
+        "screen.Cabin_Body.v",
+        "screen.Deck.u",
+        "screen.Deck.v",
+        "screen.HeavyBag.u",
+        "screen.HeavyBag.v",
+        "screen.SandRing.u",
+        "screen.SandRing.v",
+        "screen.Pergola_Beam_1.u",
+        "screen.Pergola_Beam_1.v",
+        "screen.Gate.u",
+        "screen.Gate.v",
+        "screen.PathStone_Start.u",
+        "screen.PathStone_Start.v"
+      ]
+    },
+    {
+      "check": "screen.Cabin_Body.u",
+      "op": ">=",
+      "value": 0.22,
+      "label": "cabin left-centre (eaves px 102..585): u >= 0.22"
+    },
+    {
+      "check": "screen.Cabin_Body.u",
+      "op": "<=",
+      "value": 0.38,
+      "label": "Cabin_Body u <= 0.38"
+    },
+    {
+      "check": "screen.Cabin_Body.v",
+      "op": ">=",
+      "value": 0.45,
+      "label": "Cabin_Body v >= 0.45"
+    },
+    {
+      "check": "screen.Cabin_Body.v",
+      "op": "<=",
+      "value": 0.6,
+      "label": "Cabin_Body v <= 0.6"
+    },
+    {
+      "check": "screen.Deck.u",
+      "op": ">=",
+      "value": 0.44,
+      "label": "deck centre (corners avg px 671,489): u >= 0.44"
+    },
+    {
+      "check": "screen.Deck.u",
+      "op": "<=",
+      "value": 0.56,
+      "label": "Deck u <= 0.56"
+    },
+    {
+      "check": "screen.Deck.v",
+      "op": ">=",
+      "value": 0.59,
+      "label": "Deck v >= 0.59"
+    },
+    {
+      "check": "screen.Deck.v",
+      "op": "<=",
+      "value": 0.71,
+      "label": "Deck v <= 0.71"
+    },
+    {
+      "check": "screen.HeavyBag.u",
+      "op": ">=",
+      "value": 0.54,
+      "label": "heavy bag under the A-frame (px 790,425): u >= 0.54"
+    },
+    {
+      "check": "screen.HeavyBag.u",
+      "op": "<=",
+      "value": 0.64,
+      "label": "HeavyBag u <= 0.64"
+    },
+    {
+      "check": "screen.HeavyBag.v",
+      "op": ">=",
+      "value": 0.45,
+      "label": "HeavyBag v >= 0.45"
+    },
+    {
+      "check": "screen.HeavyBag.v",
+      "op": "<=",
+      "value": 0.58,
+      "label": "HeavyBag v <= 0.58"
+    },
+    {
+      "check": "screen.SandRing.u",
+      "op": ">=",
+      "value": 0.73,
+      "label": "sand ring lower right (px 1050,604): u >= 0.73"
+    },
+    {
+      "check": "screen.SandRing.u",
+      "op": "<=",
+      "value": 0.83,
+      "label": "SandRing u <= 0.83"
+    },
+    {
+      "check": "screen.SandRing.v",
+      "op": ">=",
+      "value": 0.75,
+      "label": "SandRing v >= 0.75"
+    },
+    {
+      "check": "screen.SandRing.v",
+      "op": "<=",
+      "value": 0.85,
+      "label": "SandRing v <= 0.85"
+    },
+    {
+      "check": "screen.Pergola_Beam_1.u",
+      "op": ">=",
+      "value": 0.8,
+      "label": "pergola right (posts avg px 1152,492): u >= 0.8"
+    },
+    {
+      "check": "screen.Pergola_Beam_1.u",
+      "op": "<=",
+      "value": 0.9,
+      "label": "Pergola_Beam_1 u <= 0.9"
+    },
+    {
+      "check": "screen.Pergola_Beam_1.v",
+      "op": ">=",
+      "value": 0.45,
+      "label": "Pergola_Beam_1 v >= 0.45"
+    },
+    {
+      "check": "screen.Pergola_Beam_1.v",
+      "op": "<=",
+      "value": 0.62,
+      "label": "Pergola_Beam_1 v <= 0.62"
+    },
+    {
+      "check": "screen.Gate.u",
+      "op": ">=",
+      "value": 0.33,
+      "label": "gate foreground (px 472..548, 572..650): u >= 0.33"
+    },
+    {
+      "check": "screen.Gate.u",
+      "op": "<=",
+      "value": 0.43,
+      "label": "Gate u <= 0.43"
+    },
+    {
+      "check": "screen.Gate.v",
+      "op": ">=",
+      "value": 0.74,
+      "label": "Gate v >= 0.74"
+    },
+    {
+      "check": "screen.Gate.v",
+      "op": "<=",
+      "value": 0.86,
+      "label": "Gate v <= 0.86"
+    },
+    {
+      "check": "screen.PathStone_Start.u",
+      "op": ">=",
+      "value": 0.28,
+      "label": "path stone lower left (px 440,676): u >= 0.28"
+    },
+    {
+      "check": "screen.PathStone_Start.u",
+      "op": "<=",
+      "value": 0.38,
+      "label": "PathStone_Start u <= 0.38"
+    },
+    {
+      "check": "screen.PathStone_Start.v",
+      "op": ">=",
+      "value": 0.85,
+      "label": "PathStone_Start v >= 0.85"
+    },
+    {
+      "check": "screen.PathStone_Start.v",
+      "op": "<=",
+      "value": 0.95,
+      "label": "PathStone_Start v <= 0.95"
     }
   ]
 }
