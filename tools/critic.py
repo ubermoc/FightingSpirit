@@ -205,7 +205,7 @@ def run_local(model, ref, render, timeout, out_dir, sheets=(), brief=DEFAULT_BRI
                {"type": "image_url", "image_url": {"url": image_data_url(render)}}]
     for _, sp, _ in sheets:
         content.append({"type": "image_url", "image_url": {"url": image_data_url(sp, CROP_W)}})
-    body = {"model": model_id, "temperature": 0.2, "max_tokens": 8192,
+    body = {"model": model_id, "temperature": 0.2, "max_tokens": 32768,
             "messages": [{"role": "user", "content": content}]}
     req = urllib.request.Request(base.rstrip("/") + "/chat/completions", data=json.dumps(body).encode("utf-8"),
                                  headers={"Content-Type": "application/json", "Authorization": "Bearer local"})
@@ -322,7 +322,7 @@ def main(argv=None):
     ap.add_argument("render")
     ap.add_argument("--out", required=True)
     ap.add_argument("--model", default="opus")
-    ap.add_argument("--timeout", type=int, default=600)
+    ap.add_argument("--timeout", type=int, default=1500)
     ap.add_argument("--crops", nargs="*", default=[], help="tools/crops.py output dir, or crop sheet PNGs")
     ap.add_argument("--brief", default=DEFAULT_BRIEF)
     ap.add_argument("--dry-run", action="store_true")
