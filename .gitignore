@@ -26,3 +26,5 @@ loop/latest_round.png
 
 # UAT packaging scratch
 Build/
+loop/last_crops.json
+loop/reports/

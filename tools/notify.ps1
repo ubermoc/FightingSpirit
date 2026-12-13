@@ -17,5 +17,4 @@ try {
   $xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>$title</text><text>$line</text>$img</binding></visual></toast>")
   $toast = New-Object Windows.UI.Notifications.ToastNotification $xml
   [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("Fighting Spirit loop").Show($toast)
-  try { Start-Process -WindowStyle Hidden -FilePath python -ArgumentList @((Join-Path $PSScriptRoot 'round_summary.py'), '--root', $Root, '--round', $Round) } catch { }
 } catch { }
