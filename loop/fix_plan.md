@@ -15,7 +15,9 @@
       olive-green grass, 25 deg warm sun, sky fill + haze; score 55.5 -> 59.4, all worst cells now
       "colour close; shapes/layout differ". REMAINING is layout: garden band still too big/close, background
       crowns too round/blobby vs the reference's soft tree line, deck still reads like a slab, walk_yard camera
-      faces the empty plane.)
+      faces the empty plane - FIXED in R4 (bugs round): the scenario data was the bug, not the camera; it now
+      starts Manny inside the gate at player_start, walks the yard axis (yaw 34), and a screen.HeavyBag.onscreen
+      check proves the chase shot faces the yard. See Round 4 in progress.md.)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.

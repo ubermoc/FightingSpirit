@@ -55,3 +55,29 @@ score before/after if any, what is next.
   and orchard lit. walk_chase.png: Manny on the empty plane with no props (known R1 camera issue).
 - Next: S1 layout - screen-check + move/shrink the garden band, soften/flatten the background crowns, warm the deck,
   and point the walk_yard camera at the yard.
+
+## Round 4 (bugs)
+- Bug audit first: read all of FSScenarioSubsystem.cpp / FSCharacter.cpp / FSAreaBuilder.cpp / FSAbilities.cpp /
+  FSTuning.h - the step machine, teleport (pos+yaw), movement and GAS code are all correct; no ENGINE error lines
+  in the latest run logs; known_red empty. The most serious bug is in scenario data, proven by walk_chase.png:
+  Manny on an empty plane with zero props.
+- Root cause: walk_yard teleported Manny to PathStone_Start (-653,-531) - OUTSIDE the yard - at yaw 214, which
+  faces away from the yard axis (stone->gate is yaw 30.7, yard axis 34). The "Move [0,1] 3 s" then walked him
+  17 m into the empty plain, the old checks (dist > 400, loc.x < -898.9) were tuned to that wrong direction, and
+  the chase camera at (-1479,-1091,400) yaw 214 framed nothing. Also: the plank Gate is a solid panel between
+  Fence_Front_Post_3/4 (fence gap filled by it), so walking in from the path stone is impossible - the intended
+  start is player_start (-338,-342) inside the gate (generator comment says so).
+- Chose the walk lane from data, not guesswork: capsule r=34, WalkSpeed 600; an OBB clearance sweep over all
+  collide=true objects with zmax>50 and zmin<170 (excludes steppables like the 40 cm deck and overhead beams you
+  walk under) showed yaw 34 from player_start is clear to 1720 cm (back fence); 2.5 s walk ~= 1450 cm lands on
+  open lawn at ~(850,466) with the A-frame to the left and agility racks to the right.
+- Fix (Content/Data/Scenarios/walk_yard.json only): teleport player_start z=100 yaw 34; walk 2.5 s; checks now
+  prove entry into the yard - dist.player.Gate > 800 (measured 1612.9; starts 180 cm from the gate) and
+  player.loc.x > 400 (measured 849.5); chase camera moved to (280,75,420) rot [-12,34,0] fov 75; added
+  screen.HeavyBag.onscreen == 1 (measured 1) so the shot is machine-checked to face the yard, not the plain.
+  The old mislabeled "moved > 300 cm" vs value 400 is gone with the rewritten checks (stronger: directional).
+- Proof: BUILD OK, UNIT 8/8, tools\test.ps1 -All 5/5 PASS, VISUAL SCORE 59.36 -> 59.47 (refcam untouched).
+- walk_chase.png now shows Manny standing inside the yard: heavy-bag A-frame with the white bag hanging at the
+  left foreground, agility-rack uprights bottom-right, the back fence crossing mid-frame, and beyond it the
+  garden crop rows, orchard tree line and hazy hills - props fill the frame instead of an empty plane.
+- Next: S1 layout remains (garden band screen check + move/shrink, soften background crowns, warm the deck).

@@ -8,15 +8,15 @@
     },
     {
       "teleport": [
-        -649.9,
-        -532,
-        102
+        -338.2,
+        -342.3,
+        100
       ],
-      "yaw": 214.0
+      "yaw": 34.0
     },
     {
       "look": [
-        214.0,
+        34.0,
         -10
       ]
     },
@@ -29,22 +29,22 @@
         0,
         1
       ],
-      "for": 3.0
+      "for": 2.5
     },
     {
       "wait": 0.3
     },
     {
-      "check": "dist.player.PathStone_Start",
+      "check": "dist.player.Gate",
       "op": ">",
-      "value": 400,
-      "label": "moved > 300 cm from start"
+      "value": 800,
+      "label": "walked into the yard (> 800 cm from the gate; starts 180 cm from it)"
     },
     {
       "check": "player.loc.x",
-      "op": "<",
-      "value": -898.9,
-      "label": "moved along walk direction (x)"
+      "op": ">",
+      "value": 400,
+      "label": "moved along the yard axis (into the yard, +x)"
     },
     {
       "wait_until": "player.grounded",
@@ -61,20 +61,26 @@
     {
       "camera": {
         "pos": [
-          -1478.9,
-          -1091.2,
-          400
+          280,
+          75,
+          420
         ],
         "rot": [
-          -15,
-          214.0,
+          -12,
+          34.0,
           0
         ],
-        "fov": 60
+        "fov": 75
       }
     },
     {
       "wait": 0.2
+    },
+    {
+      "check": "screen.HeavyBag.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "heavy-bag A-frame in view (camera faces the yard, not the empty plain)"
     },
     {
       "shot": "walk_chase"
