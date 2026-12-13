@@ -2,40 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 7 (area)
-- S1/S3 area round, no C++. Before: VISUAL SCORE 59.97; worst cells bottom-centre-right 0.45 (ring/fence band),
-  upper-left 0.40 (grey-blue hills, dark canopies), upper-centre-right 0.38 (giant smooth willow eggs, dark crops),
-  bottom-left 0.35 (gravel drive rendered ~25% too bright vs the reference).
-- Method: sampled matching patches in reference vs latest render (refcam.png resized to ref size) and calibrated
-  albedo per channel from the sRGB ratio - not from the critic's guesses. Measurements overturned several critic
-  ideas: roof and mid-lawn already matched (left alone); gravel was too bright AND too warm; porch/deck rendered
-  ~2x darker than the reference because they sit in shadow (dedicated lighter materials, not global wood lifts);
-  ref far hills are pale haze (152-165 sRGB) so hills/foliage_far were lifted toward grey; ref canopy is lit
-  (86,96,47) so foliage/willow/crop were lifted.
-- training_yard.py changes: gravel 0.337,0.303,0.237 -> 0.216,0.2,0.194; wood/wood_sun lifted, new wood_porch
-  (0.52,0.4,0.28) on porch posts/beam/rails, wood_deck lifted; hills/foliage_far lifted toward haze;
-  foliage/willow/crop/crop_blue lifted; stone_light lifted; Porch_Post_* 16x16 -> 24x24; willows 900 -> 720 cm;
-  ring stones 30x(42,36,18) -> 40x(30,26,13) close-set. All EXPECT anchors and proportion dims untouched
-  (reprojection mean 4.3 px unchanged; door 203, rail 95, fence post 115, ring 650, bag 110/90 all re-measured).
-- A/B discipline (two iterations reverted by score, kept as comments in the .py): shrinking+darkening the three
-  foreground bushes to match the ref's shaded shrubs cost hist/edges (61.56 -> 61.06) - reverted; larger warmer
-  (46,40,20) ring stones looked closer to the ref pebbles in crops but scored 61.37 vs 61.56 - reverted.
-  Same-config reruns differ (engine non-determinism, top-10 #1): pixel diffs up to 198/255 across the frame,
-  so deltas <= 0.1 are noise; 0.3+ was treated as real.
-- Scenario extended (contract 3b): area_refcam gained 8 checks - screen.Porch_Post_1.u/v in [0.07,0.14]x[0.53,0.61]
-  and screen.Willow_1.u/v in [0.54,0.64]x[0.2,0.3] - pinning the new porch posts and shrunk willow crowns.
-- VISUAL SCORE 59.97 -> 61.47 (full-suite run loop/runs/20261212-200958; best intermediate 61.56). color 0.87,
-  hist 0.55, ssim 0.52. Worst cells all "colour close; shapes/layout differ" with deltaE <= 7.7: the remainder is
-  primitive-vs-photo texture (smooth sphere canopies, no shingle/plank lines), not palette.
-- Screenshots: refcam.png - porch posts now read as vertical rhythm on the cabin, deck is light warm planks,
-  hills fade into pale haze, canopies are lit olive-green, gravel drive is a muted grey-brown, ring border is a
-  close-set band of pale stones. smoke.png/walk_chase.png unchanged framing; gas_basics.png still shows the
-  Dummy_Ring sparring on the sand ring (kept: gas_basics checks its Health attr).
-- tools\test.ps1 -All 5/5 PASS; proportions PASS (player 175.9, door 203, rail 95, fence 115, bag min_z 90 /
-  h 110, ring 650). No commit (loop policy).
-- Next: top-10 #1 determinism in a bugs round (refcam diffs still carry engine noise), then S1 remainder:
-  crown/hill silhouette texture and deck plank lines need texture/material work (S3/S5), pergola still a dark box.
-
 ## Round 8 (build)
 - S1 first part, build round: top-10 #1 determinism. Before: the engine spawned the pawn at two spots
   across runs - majority near the world origin at the deck's right corner, occasional at the intended
@@ -990,3 +956,25 @@ ock_wall is the owner-note pick.
   safe; worst cells unchanged 0.46/0.40/0.40/0.38), known_red empty. No FSTuning.h change -> no
   build-log entry. Nothing committed.
 - Next: top-10 #1 (hill layers + disc rim), then #2's mesh-side card scale/desat (.uasset work).
+
+## Round 47 (review) - 2026-12-13
+- Owner-notes overrides verified DONE in-tree before starting: TEXTURES (10 CC0 T_*.png in
+  Content/Textures, texture+tiling_cm fields on cabin/roof/deck/fence/ground/ring/gravel, Quaternius
+  trees R24-R32) and FIGHTERS S9 (combo/dash/hit-reactions/guard/walk, R42-R46). Round ran as its
+  stated REVIEW job: no game code touched (Source/ and Content/Data/ untouched this round).
+- tools\build.ps1: BUILD OK (3 s) + UNIT 22/22 (loop/runs/build-20261213-054114).
+- tools\test.ps1 -All: 10/10 PASS (loop/runs/20261213-054234, 85 s), VISUAL 63.99 == best 63.99
+  (ratchet safe; noise-scale repeat of 053532 confirms the score is stable), known_red empty.
+  Worst cells: upper-left 0.46, bottom-centre-right 0.40, upper-centre-right 0.40, bottom-centre-left
+  0.38 - all "colour close; shapes/layout differ". Console: engine plugin/self-test noise only.
+- All 13 screenshots opened (compare/overview/refcam/fighters/gas_anims/gas_basics/gas_guard_walk/
+  gas_reactions/proportions/smoke/bush_closeup/walk_ring/walk_chase): render still shows the hard
+  dark tree-line vs ref's hazy layered hills, visible ground-disc rim in ground shots, pale round
+  ring pebbles, cool-grey deck/cabin walls vs ref warm brown, bright slab garden rows, big pink
+  flower caps, lollipop orchards; gameplay shots (gas_*) show correct Manny poses/height, hit
+  reactions and walk montages all live.
+- Docs only: fix_plan.md top rewritten as the R47 top-10 (horizon/disc rim, bush mesh cards, ring
+  pebble geometry, deck warmth, cabin warmth, garden rows, orchard, flower caps, grass tiling,
+  S6/S7 gameplay gap - S9 now DONE); lessons.md compacted 171 -> 103 lines (all still-true gotchas
+  kept, stale/duplicate entries merged away); needs-owner.md dated status appended (no new
+  judgement calls; overrides (e) closed). Nothing committed.

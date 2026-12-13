@@ -1,11 +1,54 @@
-# Fix plan
-## R46 STATUS (bugs): Top-10 #2 ROOT CAUSE FIXED - SM_Bush tint was silently pinned to the foliage
-## bed by mesh_mat() first-caller-wins; generator now registers the key explicitly with the measured
-## dark tint [0.16,0.2,0.04] (ref lit clumps 0.5x foliage linear), pinned by new FS.Area.ShippedBushTint.
-## Proof: BUILD OK + UNIT 22/22 (build-20261213-053358); smoke.json extended (teleport to the bed,
-## object.Bush_1.height check = 160, bush_closeup shot) - lit pile pixels (183,187,108) -> (148,152,71),
-## inside the ref band. Suite -All 10/10 PASS (loop/runs/20261213-053532), VISUAL 63.99 > best 63.86
-## (ratchet safe), known_red empty. Card-shape neon remainder is .uasset-side (see Top-10 #2).
+﻿# Fix plan
+## Top-10 worst problems (round 47 review, 2026-12-13; most important first, each with a test idea)
+Basis: full suite run 20261213-054234 - 10/10 PASS, VISUAL 63.99 (== best 63.99, ratchet safe), BUILD OK +
+UNIT 22/22 (build-20261213-054114), known_red empty, console clean (engine plugin noise only). All 13
+screenshots opened (compare/overview/refcam/fighter_tom/gas_anims/gas_basics/gas_guard_walk/gas_reactions/
+proportions/smoke/bush_closeup/walk_ring/walk_chase). Worst cells: upper-left 0.46, bottom-centre-right
+0.40, upper-centre-right 0.40, bottom-centre-left 0.38 - all "colour close; shapes/layout differ": the
+palette+textures are spent (S8 complete, owner-notes texture override verified DONE in this tree), the
+remaining delta is silhouette/geometry (hills, rocks, bushes) and, below the look, the S6/S7 gameplay gap.
+Closed since the R41 list: SM_Bush tint root cause (R46), hills_mid ridge layer (R43), S9 montage wiring
+(R42-R46).
+
+1. HARD HORIZON + FLAT HILL BAND + DISC RIM (upper-left 0.46 + upper-centre-right 0.40): the ref's layered
+   pale hazy hills vs our crisp dark tree-line top edge with a flat pale sheet behind it, and the ground-disc
+   rim visible as a straight line in every ground shot (walk_chase right edge, gas_basics/gas_anims left).
+   R43's hills_mid ridge layer raised the score but the SHAPE is still flat. Test: crop the top strip of
+   compare.png and the walk_chase horizon; add 1-2 more pale haze-toned ridge layers at different depths/
+   heights behind the tree line and soften the disc rim (larger ground disc or a fog ring); A/B upper-left
+   cell + look at walk_chase. (R43 partial landed: +0.44.)
+2. NEON SHARD BUSHES (right of refcam; right band of smoke/walk_ring/proportions; right edge of overview):
+   R46 fixed the tint data-side (mesh_mat() first-caller-wins pinned SM_Bush to the foliage bed); the bright
+   paper-card SHAPE remainder is the SM_Bush asset's own leaf cards - .uasset-side work. Test: crop the right
+   band of smoke.png; darken/desaturate or re-scale/rotate the leaf cards on the mesh side (import script or
+   material slot tint); A/B score + right-edge cell + bush_closeup.
+3. RING EDGE = WHITE ROUND PEBBLES (bottom-centre-right 0.40): ref shows low warm irregular stones; ours are
+   pale spheres - geometry, not texture (R32 proved the grain vanishes in the mips). Test: swap RingStone_1-56
+   to a free CC0 rock mesh (FFSAreaObject::Mesh, R30 path); A/B cell + look at walk_ring.
+4. DECK/PORCH READ COOL PALE GREY-BLUE (bottom-centre-left 0.38): ref deck is warm brown; the deck top still
+   reads as a cool slab in refcam. Test: patch-sample deck-top RGB ref-vs-render in compare.png; warm the
+   wood_deck tint per-channel (R14 method); A/B.
+5. CABIN WALLS STILL COOL GREY, GABLES PALE (upper-left/centre): T_CabinSiding vertical boards are on but the
+   walls render desaturated grey vs the ref's warm brown siding. Test: sample wall RGB ref-vs-render; warm the
+   wood_cabin tint toward the ref mean; A/B upper-left cell.
+6. GARDEN ROWS = HIGH-CONTRAST GREEN SLABS ON TAN SOIL (upper-centre-right, walk_chase centre): ref rows are
+   dense multi-tone crops with soil as a thin line; ours are bright bars on bare soil slabs. Test: crop the
+   band; narrow the soil bed, add a third row tone; A/B.
+7. ORCHARD ROWS = BRIGHT GREEN LOLLIPOPS (upper-centre-right, walk_chase): ref rows are smaller, denser,
+   darker fruit trees. Test: shrink crowns + darken orchard foliage tint + vary spacing; A/B.
+8. FLOWER CAPS READ AS BIG PINK/PURPLE BLOBS (refcam bottom-left, proportions bottom): ref beds read mostly
+   green with tiny blossoms; our "flowers" mounds show a large pink cap at ground level. Test: crop
+   proportions bottom; shrink the cap and pull the flowers tint toward green-dominant; A/B.
+9. GRASS TILING REPEAT READS AS A REGULAR CROSS-HATCH IN WIDE SHOTS (overview right band, walk_chase): the
+   200 cm T_GrassLawn repeat is visible from the air while the ref lawn reads flat from above; the pale
+   gravel drive also reads slab-flat from overview. Test: crop the overview right band; A/B larger tiling_cm
+   and/or offset a second grass texture; score + look.
+10. GAMEPLAY GAP: S6 (props as GAS hit targets: bag/posts/dummy/ring) and S7 (talent trees, WS-D) absent,
+    goals.json S1-S7 all open; S9's montage wiring is DONE (R42-R46: combo, dash, hit reactions, guard, walk)
+    except the 2 unbound extras (A_Atk_K_2, A_Quickstep_B unused by design) and a Tom-driven playable
+    fighter. Test: scenario that lands a light attack on HeavyBag/StrikePost and asserts the attribute/
+    knockback change; FS.Talents.* unit tests for tier gates/respec before any UI work.
+
 ## R45 STATUS (area label, owner-notes FIGHTERS override): S9 (2c) remainder DONE - Guard_Idle +
 ## Walk_F/B wired data-driven. AbilityAnims.json gained "Ability.Guard" (Singles) + a "locomotion"
 ## section (walk_forward/walk_back); new UFSAbility_Guard (tag Ability.Guard, free, GuardDuration
@@ -127,63 +170,6 @@ ring edge, gravel drive, chimney (T_Stone - ref chimney is fieldstone, ours flat
 walls are warm brown VERTICAL board-and-batten, ours cool-grey horizontal planks; the triplanar is world-axis
 so rows on 34 deg-yawed faces do not follow the eave (needs a per-material rotation or local-space UVs later).
 Also free: tree / bush / rock meshes (replace the sphere trees) and a skybox or HDRI for the hazy morning sky.
-## Top-10 worst problems (round 41 review, 2026-12-13; most important first, each with a test idea)
-Basis: full suite run 20261213-040227 - 7/7 PASS, VISUAL 63.42 (best 63.48), BUILD OK + UNIT 18/18,
-known_red empty, console clean. All 9 screenshots opened (compare/overview/refcam/gas_basics/
-proportions/smoke/walk_ring/walk_chase/fighters). Worst cells: upper-left 0.46, upper-centre-right
-0.40, bottom-centre-right 0.39, bottom-centre-left 0.36 - all "colour close; shapes/layout differ"
-(score.json deltaE 4.2-7.8): palette+textures are spent, the delta is silhouette/geometry (hills,
-rocks, bushes) and, below the look, the S6/S7/S9 gameplay gap. Closed since the R35 list: pergola
-slat zebra band (R36), fence slab -> open rail (R21), texture application everywhere (R24-R32).
-
-1. HARD HORIZON + FLAT HILL BAND + DISC RIM (upper-left 0.46 + upper-centre-right 0.40): the ref's
-   layered pale hazy hills vs our one dark olive crown strip with a crisp top edge, a pale sky band
-   above it, and the ground-disc rim visible as a straight line in every ground shot (walk_chase,
-   smoke, walk_ring). R37's warm-fog tones landed; the SHAPE is still flat. Test: crop the top strip
-   of compare.png; stack 2-3 pale haze-toned hill layers at different heights/depths behind the tree
-   line and soften the disc rim (extra fog ring or larger ground disc); A/B upper-left cell + look at
-   the walk_chase horizon. (R37 partial: far mats + crown widening; hill layers and disc rim open.)
-   (R43 partial: hills_mid ridge layer Hill_9-12 behind the tree line landed, +0.44 score; disc rim
-   still open.)
-2. NEON SHARD BUSHES (right of refcam, whole right side of smoke/walk_ring/proportions): SM_Bush
-   leaf cards render as bright yellow-green paper shards vs the ref's darker rounded clumps; at close
-   range the leaf material dominates and the area tint cannot pull it down (R35 lesson: fix on the
-   mesh side). Test: crop the right band in smoke.png; darken/desaturate the bush leaf material tint
-   toward ref shrub RGB (or scale cards); A/B score + right-edge cell + ground shot.
-   (R46 partial: root cause found + fixed data-side - mesh_mat() first-caller-wins had pinned the
-   SM_Bush tint to the right-edge foliage bed [0.33,0.4,0.1]; the generator now registers the key
-   explicitly with the measured dark tint [0.16,0.2,0.04] and FS.Area.ShippedBushTint pins it.
-   Lit pile (183,187,108) -> (148,152,71), inside the ref lit-clump band; VISUAL 63.99. The bright
-   card-shape remainder is the mesh asset's own leaf cards -> .uasset-side work stays open.)
-3. DECK/PORCH READ COOL PALE GREY-BLUE (bottom-centre-left 0.36): ref deck is warm brown; the R14
-   albedo warm-up did not survive the T_DeckPlanks grey high-pass (deck top still cool in refcam.png).
-   Test: patch-sample deck-top RGB ref-vs-render in compare.png; warm the wood_deck tint per-channel
-   (R14 method); A/B.
-4. CABIN WALLS STILL COOL GREY, GABLES PALE (upper-left/centre): T_CabinSiding vertical boards are on
-   but the walls render desaturated grey vs the ref's warm brown siding. Test: sample wall RGB
-   ref-vs-render; warm the wood_cabin tint toward the ref mean; A/B upper-left cell.
-5. RING EDGE = WHITE ROUND PEBBLES (bottom-centre-right 0.39): ref shows low warm irregular stones;
-   ours are pale spheres - geometry, not texture (R32 proved the grain vanishes in mips). Test: swap
-   RingStone_1-56 to a free CC0 rock mesh (FFSAreaObject::Mesh, R30 path); A/B cell + look at
-   walk_ring.
-6. GARDEN ROWS = HIGH-CONTRAST GREEN SLABS ON TAN SOIL (upper-centre-right, walk_chase): ref rows are
-   dense multi-tone crops with soil as a thin line; ours are bright bars on bare soil slabs. Test:
-   crop the band; narrow the soil bed, add a third row tone; A/B.
-7. FLOWER CAPS READ AS BIG PINK/PURPLE BLOBS (refcam bottom, proportions bottom): ref beds read
-   mostly green with tiny blossoms; our "flowers" mounds show a large pink cap at ground level. Test:
-   crop proportions bottom; shrink the cap and pull the flowers tint toward green-dominant; A/B.
-8. ORCHARD ROWS = BRIGHT GREEN LOLLIPOPS (upper-centre-right, walk_chase): ref rows are smaller,
-   denser, darker fruit trees. Test: shrink crowns + darken orchard foliage tint + vary spacing; A/B.
-9. GRASS TILING REPEAT READS AS A REGULAR CROSS-HATCH IN WIDE SHOTS (overview right band,
-   walk_chase): the 200 cm T_GrassLawn repeat is visible from the air while the ref lawn reads flat
-   from above; the pale gravel drive also reads slab-flat from overview. Test: crop the overview
-   right band; A/B larger tiling_cm and/or offset a second grass texture; score + look.
-10. GAMEPLAY GAP: S6 (props as GAS hit targets: bag/posts/dummy/ring) and S7 (talent trees, WS-D)
-    absent, goals.json S1-S7 all open; S9 fighters mid-step (TomHollow + Brawler clips imported +
-    retargeted DONE R38-R40; GAS montage wiring + play-each scenario REMAINING) and owner-notes make
-    S9 the priority job. Test: scenario that lands a light attack on HeavyBag/StrikePost and asserts
-    the attribute/knockback change; a scenario that plays each A_<Clip>_Manny and asserts the montage
-    ran; FS.Talents.* unit tests for tier gates/respec before any UI work.
 
 ## SPRINT (take the first line that is not DONE; one per round; rewrite a line when you split it)
 - [ ] S1 Training Yard blockout matches the refcam composition: `area_refcam` scenario + `refcam` camera (elevated

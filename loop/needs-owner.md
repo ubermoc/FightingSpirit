@@ -24,3 +24,13 @@ The runner also appends flaky-scenario quarantine notes and convergence sign-off
 - 2026-12-13 (round 35 review): no new judgement calls. Status: (a) refcam pitch (25-30 deg DESIGN vs -13 deg photo geometry) - still open, photo geometry in force; (b) wing-chun dummy restyle - still awaiting owner confirmation; (c) sign-off - VISUAL 63.48 (best), 6/6 green, known_red empty, so the convergence decision (3 kept area rounds with critic >= 8) remains the owner's/runner's next step; (d) the 2026-12-13 01:15 'could not merge main into loop (docs/ASSETS.md)' note is STALE: the merge was resolved in 940a0f1/1b7e897 - no action needed.
 - 2026-12-13 (round 35 review): MetaHuman base (assets_src/mhc_base.mhpkg, 482 MB) still needs the owner's editor MetaHuman plugin import if S9 step 3 is wanted; the loop cannot do it headless. Meanwhile: S9 steps 1-2 (TomHollow + Brawler clips) are planned without it.
 - 2026-12-13 (round 41 review): no new judgement calls. Status: (a) refcam pitch (25-30 deg DESIGN vs -13 deg photo geometry) - still open, photo geometry in force; (b) wing-chun dummy restyle - still awaiting owner confirmation; (c) sign-off - VISUAL 63.42, 7/7 green, known_red empty, best 63.48, so the convergence decision (3 kept area rounds with critic >= 8) remains the owner's/runner's next step; (d) MetaHuman base (assets_src/mhc_base.mhpkg) still needs the owner's editor MetaHuman plugin import if S9 step 3 is wanted - steps 1-2 (TomHollow + Brawler clips, done R38-R40) proceed without it.
+- 2026-12-13 (round 47 review): no new judgement calls. Status: (a) refcam pitch (25-30 deg DESIGN vs -13 deg
+  photo geometry) - still open, photo geometry in force; (b) wing-chun dummy restyle - still awaiting owner
+  confirmation; (c) sign-off - VISUAL 63.99 (best), 10/10 green, known_red empty, so the convergence decision
+  (3 kept area rounds with critic >= 8) remains the owner's/runner's next step; (d) MetaHuman base
+  (mhc_base.mhpkg) still needs the owner's editor MetaHuman plugin import for any Tom-driven playable fighter;
+  (e) the owner-notes overrides are DONE and were verified in-tree this round: TEXTURES (10 CC0 scans in
+  Content/Textures, applied cabin/roof/deck/fence/ground/ring/gravel + Quaternius trees R24-R32) and FIGHTERS
+  S9 (combo/dash/hit-reactions/guard/walk wired R42-R46) - so the round fell back to its stated review job.
+  Remaining look delta is geometry (horizon hill shapes, bush leaf-card mesh, ring stone mesh); the remaining
+  S-list gaps are S6 (props as GAS targets) and S7 (talents) - both proceed without owner input.
