@@ -137,15 +137,21 @@ MATERIALS = {
     "grass_shade":  {"color": [0.08, 0.09, 0.02], "roughness": 0.95},
     "pasture":      {"color": [0.22, 0.22, 0.055], "roughness": 0.95},
     "field_far":    {"color": [0.25, 0.3, 0.1], "roughness": 0.95},
-    "wood":         {"color": [0.38, 0.33, 0.27], "roughness": 0.85},
+    # R9 (critic: weathered grey-brown, not neutral grey): the R8 render showed cabin walls, fence and
+    # pergola cool grey (porch patch (53,57,55) vs ref (63,45,29)) -> lift R, drop B on the main wood.
+    "wood":         {"color": [0.46, 0.38, 0.29], "roughness": 0.85},
     "wood_sun":     {"color": [0.42, 0.3, 0.2], "roughness": 0.85},
     # R7b: deck rendered (90,100,102) vs ref (123,122,118) -> lift toward a light neutral plank grey;
-    # the shaded porch read (49,52,47) vs ref (93,77,55) -> dedicated warmer, lighter porch wood
-    "wood_deck":    {"color": [0.42, 0.4, 0.37], "roughness": 0.8},
+    # R9: still rendered (94,111,124) vs ref (136,134,132) -> the lift was not enough and stayed cool;
+    # scale toward the ref's light warm plank (per-channel ratio, capped)
+    "wood_deck":    {"color": [0.56, 0.5, 0.42], "roughness": 0.8},
     "wood_porch":   {"color": [0.52, 0.4, 0.28], "roughness": 0.85},
     "wood_dark":    {"color": [0.057, 0.057, 0.013], "roughness": 0.9},
     "shingle":      {"color": [0.34, 0.24, 0.17], "roughness": 0.9},
-    "fieldstone":   {"color": [0.3, 0.28, 0.24], "roughness": 0.95},
+    # R9: chimney rendered (56,67,70) cool vs ref (73,68,59) warm stone -> lift + warm the fieldstone
+    "fieldstone":   {"color": [0.42, 0.39, 0.34], "roughness": 0.95},
+    # R9 tried a warmer stone (0.58,0.5,0.4): ring stones matched (191,169,135 vs 195,157,117) but the
+    # global score slipped -> reverted; the cool cast is lighting, not albedo.
     "stone_light":  {"color": [0.55, 0.52, 0.46], "roughness": 0.9},
     "sand":         {"color": [0.72, 0.47, 0.27], "roughness": 1.0},
     "gravel":       {"color": [0.216, 0.2, 0.194], "roughness": 1.0},
@@ -161,8 +167,10 @@ MATERIALS = {
     "foliage_dark": {"color": [0.24, 0.32, 0.26], "roughness": 0.9},
     "foliage":      {"color": [0.33, 0.4, 0.1], "roughness": 0.9},
     "willow":       {"color": [0.36, 0.42, 0.09], "roughness": 0.9},
-    "foliage_far":  {"color": [0.52, 0.57, 0.58], "roughness": 1.0},
-    "hills":        {"color": [0.6, 0.65, 0.65], "roughness": 1.0},
+    # R9 (critic: aerial haze on the background): the top band rendered (170,179,184) vs the ref's
+    # pale haze (237,238,239) -> lift the far mats toward the haze tone.
+    "foliage_far":  {"color": [0.66, 0.7, 0.71], "roughness": 1.0},
+    "hills":        {"color": [0.75, 0.79, 0.79], "roughness": 1.0},
     "canvas":       {"color": [0.55, 0.47, 0.36], "roughness": 0.8},
     "rope":         {"color": [0.34, 0.21, 0.1], "roughness": 0.9},
     "glass_dark":   {"color": [0.03, 0.03, 0.035], "roughness": 0.3},
@@ -326,9 +334,10 @@ def build_cabin():
     # centre is ~60 out of the gable), height from the picked top row 232 -> ~6.1 m, 0.75 m above the ridge
     CHX, CHY, CHH = 430.0, 60.0, 615.0
     # R3 (critic): pale fieldstone column ~20% wider at the base (a plinth + wider shaft)
-    cab.box("Chimney_Base", CHX, CHY, 60, 160, 115, 120, "fieldstone")
-    cab.box("Chimney", CHX, CHY, (CHH + 120) / 2, 135, 95, CHH - 120, "fieldstone")
-    cab.box("Chimney_Cap", CHX, CHY, CHH + 10, 155, 110, 20, "stone_light")
+    # R9: the R8 render read as a wide smooth slab vs the ref's slim stone column -> ~22% narrower
+    cab.box("Chimney_Base", CHX, CHY, 60, 135, 100, 120, "fieldstone")
+    cab.box("Chimney", CHX, CHY, (CHH + 120) / 2, 105, 85, CHH - 120, "fieldstone")
+    cab.box("Chimney_Cap", CHX, CHY, CHH + 10, 125, 95, 20, "stone_light")
     # flower pots on the porch / deck edge
     for i, (x, y) in enumerate([(40, -CW * 0.95), (PD + BD - 60, 120)]):
         cab.box(f"Porch_Pot_{i + 1}", x, y, 50 if i == 0 else 60, 40, 40, 40, "flowers", shape="cylinder", collide=False)
@@ -395,11 +404,12 @@ def build_training():
     expect("BagFrame_Beam", af.w(0, 0, HGT), px=(795, TOPS["BagFrame_Beam"]))
 
     # striking posts: 180 / 165 / 150 cm, rope-wrapped middle
+    # R9 (critic: 120-180 cm wrapped posts; ref posts read chunky): 24 -> 30 cm shafts, 28 -> 36 wrap
     for i, hgt in enumerate([180, 165, 150]):
         n = f"StrikePost_{i + 1}"
         p = P(n)
-        add("cylinder", (p[0], p[1], hgt / 2), (24, 24, hgt), "wood_sun", name=n)
-        add("cylinder", (p[0], p[1], hgt * 0.55), (28, 28, hgt * 0.5), "rope", collide=False)
+        add("cylinder", (p[0], p[1], hgt / 2), (30, 30, hgt), "wood_sun", name=n)
+        add("cylinder", (p[0], p[1], hgt * 0.55), (36, 36, hgt * 0.5), "rope", collide=False)
         expect(n, p)
         expect(n + "_Top", (p[0], p[1], hgt), px=(PICKS[n][0], TOPS[n]))
 
@@ -417,7 +427,8 @@ def build_training():
             x, y = a[0] + ux * c + vx * r, a[1] + uy * c + vy * r
             h = heights[k]
             k += 1
-            add("cylinder", (x, y, h / 2), (22, 22, h), "wood_sun", name=f"PlumPost_{k}")
+            # R9: ref stumps read chunkier than 22 cm -> 26 cm (heights stay in the 50-100 spec)
+            add("cylinder", (x, y, h / 2), (26, 26, h), "wood_sun", name=f"PlumPost_{k}")
     expect("PlumPost_Front0", a)
     expect("PlumPost_Front3", b)
 
@@ -499,11 +510,12 @@ def build_fence_line(prefix, pixels, spacing=250.0, post_h=115.0, rails=(55.0, 1
             t = j / n
             p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
             k += 1
-            add("cube", (p[0], p[1], post_h / 2), (14, 14, post_h), "wood", name=f"{prefix}_Post_{k}")
+            # R9 (top-10 #7): ref split-rail is chunky, the thin 14 cm posts read as lines -> 20 cm
+            add("cube", (p[0], p[1], post_h / 2), (20, 20, post_h), "wood", name=f"{prefix}_Post_{k}")
         if si in gaps:
             continue
         for ri, z in enumerate(rails):
-            add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, 8, 10), "wood",
+            add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, 14, 16), "wood",
                 (0, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0), name=f"{prefix}_Rail_{si + 1}_{ri + 1}")
 
 
@@ -546,11 +558,18 @@ def build_garden():
             f.box(nxt("Garden_Row"), 0, y, row_h / 2, length, 45, row_h, m, collide=False)
 
 
-def tree(name, base, height, crown, mat="foliage", trunk_ratio=0.35, crown_h=None):
+def tree(name, base, height, crown, mat="foliage", trunk_ratio=0.35, crown_h=None, cluster=False):
     th = height * trunk_ratio
     if crown_h is None:
         crown_h = min(crown, height - th * 0.6)
     add("cylinder", (base[0], base[1], th / 2 + 20), (max(20, crown * 0.08), max(20, crown * 0.08), th + 40), "wood_dark", name=name + "_Trunk")
+    if cluster:
+        # R9 (worst cells r1c0/r3c2): a lone sphere reads as a smooth ball vs the ref's irregular
+        # leafy mass -> two offset satellite crowns break the silhouette and add self-shadowing
+        add("sphere", (base[0] + crown * 0.45, base[1] + crown * 0.25, height - crown_h * 0.8),
+            (crown * 0.6, crown * 0.6, crown_h * 0.62), mat, name=name + "_B2", collide=False)
+        add("sphere", (base[0] - crown * 0.4, base[1] - crown * 0.35, height - crown_h * 0.5),
+            (crown * 0.55, crown * 0.55, crown_h * 0.55), mat, name=name + "_B3", collide=False)
     add("sphere", (base[0], base[1], height - crown_h / 2), (crown, crown, crown_h), mat, name=name, collide=False)
 
 
@@ -591,6 +610,8 @@ def build_vegetation():
         base = backproject((bx, by))
         h = height_for_top(base, top)
         w = width_for_pixels(base, wpx)
+        # R9: clustering the big foreground crowns improved upper-left (0.402 -> 0.375) but cost
+        # ~0.2 global (satellite shadows) -> off; the tree() cluster hook stays for future rounds.
         tree(nxt("Tree"), base, h, w, m, 0.3, h * 0.75)
     # bushes / flower beds (no collision)
     # R7c: foreground bushes were shrunk + darkened, but that cost hist/edges (61.56 -> 61.06) -
@@ -609,6 +630,11 @@ def build_vegetation():
             add("sphere", (base[0], base[1], h * 0.75), (w * 0.55, w * 0.55, h * 0.4), m, name=nxt("Flowers"), collide=False)
         else:
             add("sphere", (base[0], base[1], h / 2), (w, w, h), m, name=nxt("Bush"), collide=False)
+            if bx > 1200 and wpx >= 90:
+                # R9: right-edge bushes near the sand ring were lone smooth balls vs the ref's leafy
+                # shrub clusters -> satellite mounds break the silhouette (worst cell r3c2)
+                add("sphere", (base[0] + w * 0.7, base[1] + w * 0.3, h * 0.62), (w * 0.7, w * 0.7, h * 0.6), m, name=nxt("Bush"), collide=False)
+                add("sphere", (base[0] - w * 0.55, base[1] - w * 0.45, h * 0.45), (w * 0.6, w * 0.6, h * 0.45), m, name=nxt("Bush"), collide=False)
 
 
 def hill(name, u, v_top, dist, width, mat, depth=None):
@@ -661,7 +687,11 @@ def build():
             "overview": {"pos": r1((ring_c[0] - 2600, ring_c[1] - 1400, 1800)), "rot": [-30.0, 25.0, 0.0], "fov": 60.0},
         },
         "objects": OBJ,
-        "spawns": [{"class": "dummy", "name": "Dummy_Ring", "pos": r1((ring_c[0], ring_c[1], 2)), "yaw": 180.0}],
+        # R9 (critic: "remove the two stray humanoid mannequins"; the reference sand ring is empty):
+        # the GAS target dummy moves out of the ring to the open field left-behind of the cabin,
+        # OUTSIDE the refcam horizontal fov (yaw from the camera ~ -76 deg vs the 25.5 deg half-fov),
+        # so refcam shows the empty ring like the reference. gas_basics teleports to it (kept hittable).
+        "spawns": [{"class": "dummy", "name": "Dummy_Ring", "pos": [-2200.0, -2600.0, 2.0], "yaw": 45.0}],
     }
 
 

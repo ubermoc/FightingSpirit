@@ -30,12 +30,16 @@
 6. Deck reads as a grey slab: no plank lines, steps barely visible; the reference deck is warm wood with visible
    boards and steps. Test: crop-compare the deck region; add plank striping and a warmer wood_deck albedo, and a
    screen.Deck_Steps.onscreen check if steps are added.
-7. Fences read as thin lines: 14 cm posts and 8x10 cm rails vs the reference's chunkier split-rail. Test:
-   crop-compare the front fence band; thicken posts/rails in the generator while keeping the proportions
-   fence-height check (110-120) green.
+7. Fences read as thin lines: 14 cm posts and 8x10 cm rails vs the reference's chunkier split-rail.
+   ADDRESSED in R9 (area): posts 14 -> 20 cm, rails 8x10 -> 14x16, fence reads as chunky split-rail in refcam;
+   proportions fence-height check still 115 (110-120 green). Test: crop-compare the front fence band.
 8. The sand ring contains a standing Manny mannequin (Dummy_Ring) that reads as an intruder in the reference
-   composition, and the WingChunDummy prop is a bare cylinder with no arms/leg. Test: object.WingChunDummy
-   dimension check vs real-dummy proportions; owner decision on Dummy_Ring in the refcam shot (needs-owner).
+   composition, and the WingChunDummy prop is a bare cylinder with no arms/leg. ADDRESSED in R9 (area):
+   Dummy_Ring moved out of the ring to the open field behind the cabin (-2200,-2600, yaw 45), outside the
+   refcam fov - ring reads empty like the reference, pinned by screen.Dummy_Ring.onscreen==0 +
+   dist.player.Dummy_Ring>1500 checks; the dummy stays a GAS target (gas_basics teleports to it, Health check
+   passes). WingChunDummy already carries arms/leg posts in the generator. Owner question in needs-owner
+   effectively resolved for refcam (dummy no longer in frame) - confirm at next owner pass.
 9. Gravel drive lower-left is a flat pale plane: the drive rendered ~25% too bright (ref 134,125,116 vs render
    170,155,128) - albedo FIXED in R7 (0.216,0.2,0.194, bottom-left deltaE 12.7 -> within the <=7.7 worst band).
    REMAINING: stepping stones stop after the first few and the flower-bed edge of the reference is missing.
@@ -87,6 +91,13 @@ props never get a visual review; add a shot step to it in a future round.
       DeterministicSpawn unit test; two fresh-process refcam runs now pixel-identical (max diff 2/255 vs
       11-31% of frame before) and all 52 measures equal; score 61.47 unchanged. REMAINING: S1 layout -
       deck plank lines, pergola open structure, fence thickness - now measurable since runs are identical.)
+      (R9 DONE part: worst-region area pass - patch-sampled palette fixes (wood/wood_deck/fieldstone lifted
+      toward the ref's warm weathered tones, hills/foliage_far toward the pale haze), slim chimney, chunkier
+      striking posts / plum stumps / split-rail fences (top-10 #7), Dummy_Ring out of the sand ring
+      (top-10 #8, offscreen check), clustered right-edge shrubs; score 61.47 -> 61.95 (full suite
+      loop/runs/20261212-204219). A/B: tree-crown clustering and a warmer stone_light both cost ~0.2 global
+      -> reverted with comments. REMAINING: pergola slat shadow bands still stripe the sand ring (worst cell
+      bottom-centre-right 0.48), deck plank lines and crown/hill texture (S3/S5).)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.

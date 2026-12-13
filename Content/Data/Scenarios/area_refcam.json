@@ -280,6 +280,36 @@
       "label": "Garden_Bed_2 v <= 0.52"
     },
     {
+      "check": "screen.Dummy_Ring.onscreen",
+      "op": "==",
+      "value": 0,
+      "label": "R9: GAS dummy off refcam (reference ring is empty; dummy moved behind cabin)"
+    },
+    {
+      "check": "dist.player.Dummy_Ring",
+      "op": ">",
+      "value": 1500,
+      "label": "R9: dummy far from the player start (not a stray in the ring)"
+    },
+    {
+      "check": "object.StrikePost_1.width",
+      "op": ">=",
+      "value": 28,
+      "label": "R9: striking posts chunky (ref wrapped posts, 30 cm)"
+    },
+    {
+      "check": "object.Fence_Front_Post_1.width",
+      "op": ">=",
+      "value": 18,
+      "label": "R9: fence posts chunky split-rail (20 cm)"
+    },
+    {
+      "check": "object.Chimney.width",
+      "op": "<=",
+      "value": 140,
+      "label": "R9: chimney a slim stone column (105x85 local; world AABB ~135)"
+    },
+    {
       "check": "screen.Porch_Post_1.u",
       "op": ">=",
       "value": 0.07,
