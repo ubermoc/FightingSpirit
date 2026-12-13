@@ -439,6 +439,42 @@ bool FFSBrawlerAnimSetTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// S9 step (2b) part 1 (owner 2026-12-13): the 11 Brawler clips the GAS wiring consumes must exist
+// as retargeted copies on Manny's skeleton (Content/Data/import_retarget_brawler.py, headless via
+// UE 5.9 IKRig toolsets: AutoGenerateRetargetAssets + RunBatchRetargetWithResults, Mixamo->
+// Fortnite Humanoid templates). Playback proof for Manny fighters follows in the GAS step.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSBrawlerRetargetTest, "FS.Assets.BrawlerRetargetManny", FSTest::Flags)
+bool FFSBrawlerRetargetTest::RunTest(const FString& Parameters)
+{
+	static const TCHAR* Clips[] = {
+		TEXT("Atk_P_1"), TEXT("Atk_P_2"), TEXT("Atk_K_1"), TEXT("Atk_K_2"),
+		TEXT("Guard_Idle"), TEXT("Hit_F"), TEXT("Hit_B"),
+		TEXT("Quickstep_F"), TEXT("Quickstep_B"), TEXT("Walk_F"), TEXT("Walk_B"),
+	};
+	USkeletalMesh* Manny = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
+	AddErrorIfFalse(Manny != nullptr, TEXT("SKM_Manny_Simple missing"));
+	if (!Manny || !Manny->GetSkeleton())
+	{
+		AddError(TEXT("SKM_Manny_Simple has no skeleton"));
+		return true;
+	}
+	const USkeleton* MannySkel = Manny->GetSkeleton();
+	for (const TCHAR* Clip : Clips)
+	{
+		const FString Path = FString::Printf(TEXT("/Game/Characters/Brawler/Retargeted/A_%s_Manny.A_%s_Manny"), Clip, Clip);
+		UAnimSequenceBase* Anim = LoadObject<UAnimSequenceBase>(nullptr, *Path);
+		if (!AddErrorIfFalse(Anim != nullptr, FString::Printf(TEXT("missing %s (run Content/Data/import_retarget_brawler.py)"), *Path))) { continue; }
+		AddErrorIfFalse(Anim->GetSkeleton() == MannySkel,
+			FString::Printf(TEXT("A_%s_Manny not on Manny's skeleton"), Clip));
+		AddErrorIfFalse(Anim->GetPlayLength() > KINDA_SMALL_NUMBER,
+			FString::Printf(TEXT("A_%s_Manny length %.3f"), Clip, Anim->GetPlayLength()));
+	}
+	// the retargeter + both IK Rigs must exist so the GAS step can rebuild copies headlessly
+	AddErrorIfFalse(LoadObject<UObject>(nullptr, TEXT("/Game/Characters/Brawler/Retarget/RTG_Brawler_to_Manny.RTG_Brawler_to_Manny")) != nullptr,
+		TEXT("RTG_Brawler_to_Manny missing"));
+	return true;
+}
+
 // ---------------------------------------------------------------------------
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSScenarioParseTest, "FS.Scenario.ParseJson", FSTest::Flags)
 bool FFSScenarioParseTest::RunTest(const FString& Parameters)

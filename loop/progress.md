@@ -2,10 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 0 (setup)
-- Loop tooling created (tools/loop.ps1, test.ps1, build.ps1, score.py, critic.py, dashboard.py). Nothing built yet.
-- Next: S1 in loop/fix_plan.md.
-
 ## Round 1 (area)
 - Worst region at the start was upper-right (garden/pergola), with bottom-centre-right and bottom-right close behind:
   the whole render was ~4x too dark and the right half was in near-black shadow. Cause: a 14 deg sun puts only
@@ -686,13 +682,15 @@ score before/after if any, what is next.
 ## Round 28 (bugs -> textures per owner note)
 - Job label was "bugs", but owner note 2026-12-13 says textures override round rotation regardless of label, and no
   known_red scenario / ENGINE error / failing check existed (suite 6/6, console clean). Continued S8 step (5):
-  downloaded Poly Haven gravel (Dimitrios Savva, 2 m) -> T_GravelDrive and ock_wall (Charlotte Baglioni, 2 m)
+  downloaded Poly Haven gravel (Dimitrios Savva, 2 m) -> T_GravelDrive and 
+ock_wall (Charlotte Baglioni, 2 m)
   -> T_ChimneyStone (1k JPG -> 1024 8-bit RGB PNG, logged in docs/ASSETS.md); applied to materials gravel
   (GravelDrive) and ieldstone (Chimney, Chimney_Base), tiling 200 cm, colours unchanged (mean-preserving tint).
 - GOTCHA: python Content/Data/Areas/training_yard.py only VERIFIES (prints reprojection); the JSON is written by
   python tools/gen_area.py Content/Data/Areas/training_yard.py. First test run pinned textured==0 on both objects
   because the JSON still had the old materials - regenerating fixed it. Poly Haven has no ieldstone id (404);
-  ock_wall is the owner-note pick.
+  
+ock_wall is the owner-note pick.
 - area_refcam + 2 pins (Chimney.textured, GravelDrive.textured == 1). tools\build.ps1 BUILD OK + UNIT 13/13
   (TilingPngs now checks 13 PNGs); tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-003606), VISUAL 63.02 -> 63.10
   (new best); proportions unchanged (door 203, rail 125, fence post 115, bag bottom 90, Manny 175.6).
@@ -952,3 +950,23 @@ score before/after if any, what is next.
 - Proof: BUILD OK + UNIT 17/17 (build-20261213-033554); tools\test.ps1 -All 7/7 PASS (20261213-033636),
   VISUAL 63.35 (no area edit - noise band, best 63.48, floor 62.48 safe). No FSTuning.h change -> no
   build-log entry. known_red empty. Nothing committed. Next: S9 (2b) retarget + wiring.
+
+## Round 40 (bugs): S9 step (2b) part 1 - Brawler clips retargeted to Manny's skeleton, headless.
+- Job label was 'bugs' but owner-notes (2026-12-13) override: NEXT JOB = FIGHTERS (S9 step 2b). Baseline:
+  BUILD OK + UNIT 17/17 (build-20261213-034546).
+- Change: (a) Content/Data/import_retarget_brawler.py (headless editor-python, idempotent, result file in
+  %TEMP%) builds IKRig_Brawler_Source / IKRig_Manny_Target / RTG_Brawler_to_Manny in
+  /Game/Characters/Brawler/Retarget/ via UE 5.9's IKRig toolsets (IKRetargetEvaluationToolset.
+  auto_generate_retarget_assets - Mixamo + Fortnite Humanoid templates, zero manual bone mappings) and
+  bakes the 11 GAS clips (Atk_P_1/2, Atk_K_1/2, Guard_Idle, Hit_F/B, Quickstep_F/B, Walk_F/B) as
+  A_<Clip>_Manny on Manny's skeleton via run_batch_retarget_with_results (lengths 0.33-1.13 s);
+  (b) new unit test FS.Assets.BrawlerRetargetManny. fix_plan S9 (2b) split: retarget part DONE, remaining
+  = GAS montage wiring + play-each scenario.
+- UE 5.9 gotchas: the IKRig plugin (enabled by default) exposes rig/retargeter creation + batch retarget
+  to Python via toolsets with meta=(PythonCallable) - no manual chain mapping needed for Unity->UE5 rigs;
+  python renders enums as "<IKRetargetBatchAssetStatus.RETARGETED: 0>" (match on uppercased substring);
+  delete_asset leaves the name cached until GC (create_asset then fails) - reuse loaded assets instead;
+  auto_generate_retarget_assets refuses non-empty rigs - catch 'already set up' as OK for idempotency.
+- Proof: BUILD OK + UNIT 18/18 (build-20261213-035717); tools\test.ps1 -All 7/7 PASS (20261213-035759),
+  VISUAL 63.42 (no area edit - noise band, best 63.48, floor safe). No FSTuning.h change -> no build-log
+  entry. known_red empty. Nothing committed. Next: S9 (2b) remainder - GAS montage wiring + scenario.
