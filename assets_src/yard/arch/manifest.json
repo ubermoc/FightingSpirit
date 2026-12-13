@@ -1,0 +1,374 @@
+{
+  "_conventions": {
+    "units": "1 Blender unit = 1 m; FBX exported with apply_unit_scale (UnitScaleFactor) so UE imports cm at true size",
+    "axes": "Z-up. Blender -Y = asset front (porch/camera side). Default UE FBX import maps Blender +X -> UE +X, Blender +Y -> UE -Y.",
+    "uv": "UV0 real-world box/loft projection, 1 UV unit = 1 m; wood grain along U",
+    "vertex_color": "'Col' = per-part mottling x ground grime (optional multiply)",
+    "materials": "slot names describe surfaces; base colours are the brief hex values"
+  },
+  "assets": {
+    "SM_Cabin": {
+      "fbx": "assets_src/yard/arch/SM_Cabin.fbx",
+      "generator": "scripts/blender/arch/cabin.py",
+      "pivot": "ground level (z=0) at the centre of the main enclosed footprint (walls x -400..400, y -300..300 cm); porch/front faces -Y. All SM_Cabin* parts share this pivot: place them with identical transforms.",
+      "bbox_cm": [
+        1177.0,
+        1017.6,
+        801.6
+      ],
+      "bbox_min_cm": [
+        -443.5,
+        -589.6,
+        -1.3
+      ],
+      "bbox_max_cm": [
+        733.5,
+        428.0,
+        800.3
+      ],
+      "material_slots": [
+        "wall_backing",
+        "wood_siding",
+        "wood_trim",
+        "window_trim",
+        "window_frame",
+        "window_glass",
+        "door",
+        "metal",
+        "roof_shingle",
+        "wood_beam",
+        "roof_ridge",
+        "wood_post",
+        "mortar",
+        "stone_chimney",
+        "wood_deck"
+      ],
+      "triangles": 50144,
+      "notes": "Hero cabin 8x6 m + 2 m porch: board-and-batten walls (real boards, gaps, battens, corner boards), ONE continuous 36deg gable roof ridge along X sweeping over the porch to the eave, gable faces +X, 40 cm eaves, fascia + rake boards, ridge cap, real shingle course geometry, rear wing (same pitch, lower) with stoop shed roof on one post over the back door, fieldstone chimney outside the +X gable (irregular rounded stones, stepped shoulder, thin cap), 5 six-pane windows with 10 cm pale trim, back plank door, porch floor boards, six 15 cm posts with knee braces, beam, 3-tread steps at left-front. Front door leaf and porch rail are separate meshes.",
+      "preview": "assets_src/yard/arch/previews/SM_Cabin.png"
+    },
+    "SM_Cabin_Door": {
+      "fbx": "assets_src/yard/arch/SM_Cabin_Door.fbx",
+      "generator": "scripts/blender/arch/cabin.py",
+      "pivot": "ground level (z=0) at the centre of the main enclosed footprint (walls x -400..400, y -300..300 cm); porch/front faces -Y. All SM_Cabin* parts share this pivot: place them with identical transforms.",
+      "bbox_cm": [
+        89.2,
+        10.0,
+        203.5
+      ],
+      "bbox_min_cm": [
+        -127.1,
+        -304.0,
+        46.0
+      ],
+      "bbox_max_cm": [
+        -37.9,
+        -294.0,
+        249.5
+      ],
+      "material_slots": [
+        "door",
+        "metal"
+      ],
+      "triangles": 132,
+      "notes": "Front plank door leaf only (5 boards, ledges + Z-brace, strap hinges, handle), 205 cm tall, sits at porch-floor level (z 45..250 cm) in the front wall. Name the actor Cabin_Door.",
+      "preview": "assets_src/yard/arch/previews/SM_Cabin_Door.png"
+    },
+    "SM_Cabin_PorchRail": {
+      "fbx": "assets_src/yard/arch/SM_Cabin_PorchRail.fbx",
+      "generator": "scripts/blender/arch/cabin.py",
+      "pivot": "ground level (z=0) at the centre of the main enclosed footprint (walls x -400..400, y -300..300 cm); porch/front faces -Y. All SM_Cabin* parts share this pivot: place them with identical transforms.",
+      "bbox_cm": [
+        797.0,
+        193.0,
+        95.0
+      ],
+      "bbox_min_cm": [
+        -398.5,
+        -496.5,
+        45.0
+      ],
+      "bbox_max_cm": [
+        398.5,
+        -303.5,
+        140.0
+      ],
+      "material_slots": [
+        "wood_post"
+      ],
+      "triangles": 1296,
+      "notes": "Porch rail runs (front, except the step opening, + both porch ends): bottom rail on floor blocks, 3.8 cm balusters at 12 cm o.c., sub-rail, 13 cm handrail cap; height 95 cm above the porch floor (z 45..140 cm). Name the actor Porch_Rail.",
+      "preview": "assets_src/yard/arch/previews/SM_Cabin_PorchRail.png"
+    },
+    "SM_Fence_Post": {
+      "fbx": "assets_src/yard/arch/SM_Fence_Post.fbx",
+      "generator": "scripts/blender/arch/fences.py",
+      "pivot": "ground level, centre of post",
+      "bbox_cm": [
+        16.0,
+        15.4,
+        115.2
+      ],
+      "bbox_min_cm": [
+        -8.3,
+        -8.6,
+        -0.1
+      ],
+      "bbox_max_cm": [
+        7.7,
+        6.9,
+        115.1
+      ],
+      "material_slots": [
+        "wood_fence_post"
+      ],
+      "triangles": 86,
+      "notes": "Split round fence post 115 cm (use for Fence_Front_Post_1 / run ends).",
+      "preview": "assets_src/yard/arch/previews/SM_Fence_Post.png"
+    },
+    "SM_Fence_SplitRail_2": {
+      "fbx": "assets_src/yard/arch/SM_Fence_SplitRail_2.fbx",
+      "generator": "scripts/blender/arch/fences.py",
+      "pivot": "ground level at the centre of the bay start post (x=0); rails run +X to x=250 cm where the next bay/SM_Fence_Post goes",
+      "bbox_cm": [
+        260.9,
+        16.9,
+        115.1
+      ],
+      "bbox_min_cm": [
+        -7.9,
+        -7.3,
+        -0.1
+      ],
+      "bbox_max_cm": [
+        253.0,
+        9.6,
+        114.9
+      ],
+      "material_slots": [
+        "wood_fence_post",
+        "wood_rail"
+      ],
+      "triangles": 218,
+      "notes": "One 2.5 m bay: rough split round post 115 cm tall + 2 irregular split rails (sag, twist). Tile along +X every 250 cm; close a run with SM_Fence_Post.",
+      "preview": "assets_src/yard/arch/previews/SM_Fence_SplitRail_2.png"
+    },
+    "SM_Fence_SplitRail_3": {
+      "fbx": "assets_src/yard/arch/SM_Fence_SplitRail_3.fbx",
+      "generator": "scripts/blender/arch/fences.py",
+      "pivot": "ground level at the centre of the bay start post (x=0); rails run +X to x=250 cm where the next bay/SM_Fence_Post goes",
+      "bbox_cm": [
+        260.0,
+        15.6,
+        115.0
+      ],
+      "bbox_min_cm": [
+        -7.0,
+        -8.0,
+        -0.1
+      ],
+      "bbox_max_cm": [
+        253.0,
+        7.7,
+        115.0
+      ],
+      "material_slots": [
+        "wood_fence_post",
+        "wood_rail"
+      ],
+      "triangles": 284,
+      "notes": "One 2.5 m bay: rough split round post 115 cm tall + 3 irregular split rails (sag, twist). Tile along +X every 250 cm; close a run with SM_Fence_Post.",
+      "preview": "assets_src/yard/arch/previews/SM_Fence_SplitRail_3.png"
+    },
+    "SM_Gate_Plank": {
+      "fbx": "assets_src/yard/arch/SM_Gate_Plank.fbx",
+      "generator": "scripts/blender/arch/fences.py",
+      "pivot": "ground level at the hinge-side bottom corner (x=0); gate leaf spans +X 100 cm, faces -Y",
+      "bbox_cm": [
+        101.9,
+        6.2,
+        106.2
+      ],
+      "bbox_min_cm": [
+        -2.0,
+        -5.0,
+        4.0
+      ],
+      "bbox_max_cm": [
+        99.9,
+        1.2,
+        110.2
+      ],
+      "material_slots": [
+        "wood_gate",
+        "metal"
+      ],
+      "triangles": 156,
+      "notes": "Plank gate: 7 vertical boards with gaps, top cross board, bottom ledge, diagonal brace, strap hinges.",
+      "preview": "assets_src/yard/arch/previews/SM_Gate_Plank.png"
+    },
+    "SM_Pergola": {
+      "fbx": "assets_src/yard/arch/SM_Pergola.fbx",
+      "generator": "scripts/blender/arch/deck_pergola.py",
+      "pivot": "ground level at the centre between the 4 posts (posts at +-180 x +-140 cm); open front = -Y, back board wall on +Y",
+      "bbox_cm": [
+        561.3,
+        459.1,
+        299.3
+      ],
+      "bbox_min_cm": [
+        -283.2,
+        -238.4,
+        -0.1
+      ],
+      "bbox_max_cm": [
+        278.1,
+        220.8,
+        299.2
+      ],
+      "material_slots": [
+        "wood_post",
+        "wood_beam",
+        "wood_pole",
+        "thatch",
+        "brushwood",
+        "wood_rail"
+      ],
+      "triangles": 9960,
+      "notes": "Rustic pergola: 4 rough round 2.4 m posts with knee braces, log beams along X, log purlins along Y, ~40 closely laid sagging round poles, ragged lumpy thatch/brushwood mat (+170 twigs) overhanging ~40 cm past the posts, low 5-board horizontal back wall. Props (benches, barrel, tools) not included.",
+      "preview": "assets_src/yard/arch/previews/SM_Pergola.png"
+    },
+    "SM_SideDeck": {
+      "fbx": "assets_src/yard/arch/SM_SideDeck.fbx",
+      "generator": "scripts/blender/arch/deck_pergola.py",
+      "pivot": "ground level at the centre of the 5 x 3.5 m platform (steps excluded); deck top at z=40 cm. Long axis = X, front = -Y. Assembled placement: deck centre at cabin-local (745, -90, 0) cm, back edge against the rear-wing wall under the stoop.",
+      "bbox_cm": [
+        559.9,
+        406.0,
+        40.2
+      ],
+      "bbox_min_cm": [
+        -253.9,
+        -231.0,
+        0.0
+      ],
+      "bbox_max_cm": [
+        306.0,
+        175.0,
+        40.2
+      ],
+      "material_slots": [
+        "wood_deck",
+        "wood_beam",
+        "wood_post"
+      ],
+      "triangles": 948,
+      "notes": "Low freestanding deck 40 cm high, 5 x 3.5 m: 14 cm planks along the long axis with 8 mm gaps, butt joints, overhanging plank ends, 25 cm rim board, joists/posts, two separate 2-tread step boxes (front-left edge, right corner).",
+      "preview": "assets_src/yard/arch/previews/SM_SideDeck.png"
+    },
+    "SM_SteppingStone_1": {
+      "fbx": "assets_src/yard/arch/SM_SteppingStone_1.fbx",
+      "generator": "scripts/blender/arch/fences.py",
+      "pivot": "centre of slab at ground level; top sits ~3 cm above ground, 6 cm buried",
+      "bbox_cm": [
+        43.5,
+        46.6,
+        9.4
+      ],
+      "bbox_min_cm": [
+        -22.5,
+        -23.4,
+        -6.0
+      ],
+      "bbox_max_cm": [
+        21.0,
+        23.2,
+        3.4
+      ],
+      "material_slots": [
+        "stone"
+      ],
+      "triangles": 58,
+      "notes": "Flat irregular square-ish stepping slab ~45 cm (variant 1).",
+      "preview": "assets_src/yard/arch/previews/SM_SteppingStone_1.png"
+    },
+    "SM_SteppingStone_2": {
+      "fbx": "assets_src/yard/arch/SM_SteppingStone_2.fbx",
+      "generator": "scripts/blender/arch/fences.py",
+      "pivot": "centre of slab at ground level; top sits ~3 cm above ground, 6 cm buried",
+      "bbox_cm": [
+        50.5,
+        48.5,
+        9.4
+      ],
+      "bbox_min_cm": [
+        -25.4,
+        -24.7,
+        -6.0
+      ],
+      "bbox_max_cm": [
+        25.0,
+        23.8,
+        3.4
+      ],
+      "material_slots": [
+        "stone"
+      ],
+      "triangles": 58,
+      "notes": "Flat irregular square-ish stepping slab ~45 cm (variant 2).",
+      "preview": "assets_src/yard/arch/previews/SM_SteppingStone_2.png"
+    },
+    "SM_SteppingStone_3": {
+      "fbx": "assets_src/yard/arch/SM_SteppingStone_3.fbx",
+      "generator": "scripts/blender/arch/fences.py",
+      "pivot": "centre of slab at ground level; top sits ~3 cm above ground, 6 cm buried",
+      "bbox_cm": [
+        44.2,
+        47.8,
+        9.4
+      ],
+      "bbox_min_cm": [
+        -21.8,
+        -22.8,
+        -6.0
+      ],
+      "bbox_max_cm": [
+        22.4,
+        25.0,
+        3.4
+      ],
+      "material_slots": [
+        "stone"
+      ],
+      "triangles": 58,
+      "notes": "Flat irregular square-ish stepping slab ~45 cm (variant 3).",
+      "preview": "assets_src/yard/arch/previews/SM_SteppingStone_3.png"
+    },
+    "SM_SteppingStone_4": {
+      "fbx": "assets_src/yard/arch/SM_SteppingStone_4.fbx",
+      "generator": "scripts/blender/arch/fences.py",
+      "pivot": "centre of slab at ground level; top sits ~3 cm above ground, 6 cm buried",
+      "bbox_cm": [
+        45.9,
+        50.2,
+        9.4
+      ],
+      "bbox_min_cm": [
+        -23.5,
+        -25.7,
+        -6.0
+      ],
+      "bbox_max_cm": [
+        22.3,
+        24.5,
+        3.4
+      ],
+      "material_slots": [
+        "stone"
+      ],
+      "triangles": 58,
+      "notes": "Flat irregular square-ish stepping slab ~45 cm (variant 4).",
+      "preview": "assets_src/yard/arch/previews/SM_SteppingStone_4.png"
+    }
+  }
+}
