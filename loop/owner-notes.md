@@ -2,6 +2,14 @@
 The loop reads this file from the owner's checkout (`..\FightingSpirit\loop\owner-notes.md`) at the start of every
 round and copies it into the worktree. Write new notes at the TOP, dated. Agents: never edit this file.
 
+- 2026-12-13 (14:25) LIGHTING IS NEXT, and it overrides the remaining addendum items. R61 showed that sky luminance alone cannot do it.
+  - NEXT BUILD round: add env fields `sun_source_angle` (UDirectionalLightComponent::LightSourceAngle; the photo's soft shadows need about 2-4 deg, the engine default is 0.5357 and gives the hard edges), `skylight_intensity` (USkyLightComponent intensity, to lift and brighten shadowed areas), and `sun_shadow_amount` / `ShadowAmount` if useful. Add a unit test for parse + defaults (defaults = old behaviour).
+  - NEXT AREA round: tune them against the photo by patch-sampling.
+    - Soft, light shadows: post/fence shadow edge blur and darkness vs the photo.
+    - Shadow DIRECTION toward the lower right, about 2-3x post height. Check sun_yaw against the photo's post shadows in the stump field and strike posts.
+    - Warm late-afternoon sun_color.
+    - Pull the foreground down (it is 1.08-1.12x too bright) with exposure_ev, while keeping the far haze pale.
+    - Prove it with crops strike_posts, stump_field, side_deck, front_fence_gate and the before/after compare.png.
 - 2026-12-13 (12:40) ADDENDUM to the 10:00 likeness list. The owner's assistant compared the round-58 crops by eye:
   A. Item 5 (GOLDEN-HOUR LIGHT) is still NOT done; rounds 50-58 skipped it. Do it next: a low warm sun from the left and behind the camera, long SOFT shadows (the render's fence and post shadows are hard-edged and dark; the photo's are soft and light), the sky band too dark and cool, the foreground about 17% too bright (R56 measurement). Sky and skylight need SkyAtmosphere/skylight/sun settings in C++ or area data; a build round may add those fields.
   B. lawn_fg (29.7, worst for 9 rounds) is NOT a grass-shading problem. The photo's foreground along the front fence has a MULCHED PLANTING STRIP (dark brown mulch #5a4430) under the rails, with a big leafy green shrub at the left, spiky iris/daylily blade clumps, low ferns, and small yellow flowers (black-eyed susan / buttercup) scattered in the lawn, plus clover patches. The render shows plain mown grass, a dark blobby bush, and hard stripe shadows. Add that bed and the lawn flowers and clover (MegaKit Flower_*_Group, Fern_1, Plant_*, Clover_*, SM_BlackEyedSusan, SM_Shrub_Low), then re-measure lawn_fg.
