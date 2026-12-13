@@ -92,3 +92,9 @@
 - Real scan textures on big ground planes are a safe win: lawn+sand+pasture scans gave +0.13 (62.87 -> 63.00) with the
   mean-preserving tint, no recolour needed; crop the mid-field to check for tile repeat before keeping a ground texture (R25).
 - Re-serialising a scenario JSON with json.dumps turns `0.40` into `0.4`; restore literals so the diff stays additions-only (R25).
+- Board direction is a texture decision, not a material one: the triplanar maps image v to world Z on walls, so rotating a
+  horizontal-plank scan 90 deg in PIL gives vertical board siding on every yawed wall face for free (R26).
+- A texture-name typo or a 16-bit PNG silently renders flat colour (builder fallback); FS.Textures.TilingPngs now
+  fails on both - keep every texture under Content/Textures/T_*.png as 8-bit 1024^2 (R26).
+- ambientCG needs no login: `ambientcg.com/api/v2/full_json?type=Material&q=<term>&include=downloadData` lists
+  1K-JPG zips at `ambientcg.com/get?file=<id>_1K-JPG.zip` (use the *_Color.jpg); its shingle maps are low-contrast (R26).

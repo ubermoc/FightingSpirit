@@ -633,3 +633,29 @@ score before/after if any, what is next.
   Manny/props at the same scale as before. Still flat: fence/post wood, deck, bushes/tree spheres, chimney.
 - Next: (4) rest - real CC0 cabin siding (vertical boards) + roof to replace procedural T_Wood/T_Shingle; then (5)
   deck/fence wood, gravel drive, chimney fieldstone; tree meshes.
+
+## Round 26 (build)
+- Owner note 2026-12-13 (textures are the job) overrides the SPRINT order: S8 step (4) rest - real CC0 cabin textures.
+  Downloaded with curl (no login): Poly Haven dark_planks (Rob Tuytel, 2 m) -> Content/Textures/T_CabinSiding.png,
+  rotated 90 deg so the boards run VERTICAL (the triplanar maps image v to world Z on walls); ambientCG
+  RoofingTiles015A (CC0 asphalt shingle tabs, 2.9 m) -> T_RoofShingle.png. Both 1024 8-bit RGB, logged in docs/ASSETS.md.
+- training_yard.py: wood_cabin -> T_CabinSiding @200 cm, shingle -> T_RoofShingle @290 cm (mean-preserving tint keeps
+  the calibrated colours). A/B (area_refcam): baseline 63.00 -> siding 63.02 (alt weathered_plank_siding @157: 63.01)
+  -> + roof 63.02 (flat). New best 63.02 (old 63.00). Worst cells unchanged (0.40 / 0.39 / 0.35 / 0.34).
+- C++ (Source/FightingSpirit/FSTests.cpp): FS.Textures.TilingPngs now covers EVERY Content/Textures/T_*.png (was the
+  4 procedural ones) and also requires 8-bit BGRA8 (FSAreaBuilder silently falls back to flat colour on 16-bit), and
+  parses every Content/Data/Areas/*.json and fails if a material's "texture" names a PNG that does not exist (a typo
+  also falls back silently). Proved: a planted 16-bit T_ZZProbe16.png and a "T_SandRingTypo" JSON edit both failed
+  the test with clear messages (build-20261213-002307, UNIT 12/13); probes removed -> BUILD OK + UNIT 13/13
+  (build-20261213-002343; "5 area materials reference a texture; 8 T_*.png checked").
+- area_refcam extended: object.Cabin_Gable_R / Cabin_Gable_L / Cabin_SidePorch_Roof .textured == 1.
+  tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-002422), VISUAL 63.02.
+- Looked: cabin crop ref | R25 | R26 - the walls changed from horizontal procedural planks to weathered vertical boards
+  with dark gaps and grain, clearly closer to the ref's board siding; still cooler/greyer than the ref's warm brown
+  (lighting/shade, not the texture mean). Roof: barely different at refcam - the dominant stripes are the Roof_Course
+  trim boxes; the new texture adds a fine tab grain instead of a second coarse stripe. gas_basics (cabin in the
+  distance) shows the vertical siding at ground level; proportions/smoke/walk_ring/walk_chase do not frame the cabin
+  and look as before (Manny at scale, ring, posts). No error lines in the run logs.
+- No FSTuning.h change -> no build-log entry. Next: S8 (5) - real CC0 wood on deck / fence / porch (wood_deck,
+  fence_wood, wood_porch), gravel drive (Poly Haven gravel_ground / ambientCG Gravel), chimney fieldstone (rock_wall
+  / ambientCG Rocks), then tree meshes for the sphere crowns.

@@ -148,7 +148,10 @@ MATERIALS = {
     # FSAreaBuilder instances M_FS_Textured and keeps "color" as the MEAN (tint = color / mean(texture)),
     # so this is the calibrated "wood" average plus plank bands/gaps/grain; tiling_cm = world cm per tile
     # (8 planks per tile -> 25 cm siding boards). Own material so the wing-chun dummy keeps flat "wood".
-    "wood_cabin":   {"color": [0.46, 0.38, 0.29], "roughness": 0.85, "texture": "T_Wood", "tiling_cm": 200},
+    # R26 (owner step 2): real CC0 scan replaces procedural T_Wood - Poly Haven dark_planks (weathered grey
+    # boards, 2 m scan) rotated 90 deg so the boards run VERTICAL like the ref board siding (the triplanar maps
+    # image v to world Z on walls). A/B: T_Wood 63.00 -> dark_planks 63.02; weathered_plank_siding @157 63.01.
+    "wood_cabin":   {"color": [0.46, 0.38, 0.29], "roughness": 0.85, "texture": "T_CabinSiding", "tiling_cm": 200},
     # R13 (worst cells): every fence line rendered cool grey (lit rail ~ (150,150,145) vs the ref's
     # warm weathered brown ~ (170,150,110)-(220,200,170)); "wood" is too desaturated for the rails.
     # fence_wood = warmer, slightly lighter than wood_sun so split-rail reads like the reference.
@@ -171,7 +174,9 @@ MATERIALS = {
     "wood_dark":    {"color": [0.057, 0.057, 0.013], "roughness": 0.9},
     # R24 (S8 step 3): roof slopes + side-porch roof take the staggered shingle albedo (same mean colour).
     # A/B tiling: 200 cm (25 cm courses) read busy/aliased at refcam, 62.83; 300 cm (37 cm courses) 62.87.
-    "shingle":      {"color": [0.34, 0.24, 0.17], "roughness": 0.9, "texture": "T_Shingle", "tiling_cm": 300},
+    # R26: ambientCG RoofingTiles015A (CC0 asphalt shingle tabs, 2.9 m) replaces procedural T_Shingle; score
+    # flat (63.02 both) but its fine tab grain no longer fights the Roof_Course strips with a second stripe.
+    "shingle":      {"color": [0.34, 0.24, 0.17], "roughness": 0.9, "texture": "T_RoofShingle", "tiling_cm": 290},
     # R15 (critic: roof reads flat tan vs the ref's weathered brown shingle): the ref slopes carry
     # horizontal shingle courses; a darker warm strip per course reads as the course lines at refcam
     # distance. Same recipe as the R14 deck seams (soft+warm trim gains, hard near-black costs).

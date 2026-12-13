@@ -12,6 +12,12 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "ImageUtils.h"
+#include "Dom/JsonObject.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/Material.h"
@@ -503,12 +509,51 @@ bool FFSTextureTilingTest::RunTest(const FString& Parameters)
 	// Content/Data/gen_textures.py (fix_plan.md S8 step 1) writes seamless 1024x1024 albedo PNGs.
 	// Hard features are phase-shifted off the tile edge, so the wrap seam must be no rougher than the
 	// interior rows/columns; a clipped (non-tiling) generator shows up as a big seam jump instead.
+	// R26: the same checks now cover EVERY Content/Textures/T_*.png (the downloaded CC0 scans too), plus the
+	// 8-bit format FSAreaBuilder's runtime loader requires (a 16-bit PNG silently falls back to flat colour), and
+	// every "texture" an area JSON material names must be one of these files (a typo also falls back silently).
 	using namespace FSTextureTest;
-	for (const TCHAR* Name : { TEXT("T_Wood"), TEXT("T_Shingle"), TEXT("T_Grass"), TEXT("T_Stone") })
+	const FString TexDir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Textures")));
+	TArray<FString> Names = { TEXT("T_Wood"), TEXT("T_Shingle"), TEXT("T_Grass"), TEXT("T_Stone") };   // gen_textures.py outputs
 	{
-		const FString Path = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Textures/"), Name) + TEXT(".png");
+		TArray<FString> Found;
+		IFileManager::Get().FindFiles(Found, *FPaths::Combine(TexDir, TEXT("T_*.png")), true, false);
+		for (const FString& F : Found) { Names.AddUnique(FPaths::GetBaseFilename(F)); }
+	}
+	{
+		const FString AreaDir = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/Areas"));
+		TArray<FString> Areas;
+		IFileManager::Get().FindFiles(Areas, *FPaths::Combine(AreaDir, TEXT("*.json")), true, false);
+		int32 Referenced = 0;
+		for (const FString& A : Areas)
+		{
+			FString Text;
+			TSharedPtr<FJsonObject> Root;
+			const bool bParsed = FFileHelper::LoadFileToString(Text, *FPaths::Combine(AreaDir, A))
+				&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root.IsValid();
+			AddErrorIfFalse(bParsed, FString::Printf(TEXT("area %s did not parse"), *A));
+			const TSharedPtr<FJsonObject>* Mats = nullptr;
+			if (!bParsed || !Root->TryGetObjectField(TEXT("materials"), Mats)) { continue; }
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& M : (*Mats)->Values)
+			{
+				const TSharedPtr<FJsonObject>* MatObj = nullptr;
+				FString Tex;
+				if (!M.Value.IsValid() || !M.Value->TryGetObject(MatObj) || !(*MatObj)->TryGetStringField(TEXT("texture"), Tex)) { continue; }
+				++Referenced;
+				AddErrorIfFalse(Names.Contains(Tex), FString::Printf(TEXT("area %s material '%s' names texture '%s' but %s/%s.png does not exist"), *A, *M.Key, *Tex, *TexDir, *Tex));
+			}
+		}
+		AddInfo(FString::Printf(TEXT("%d area materials reference a texture; %d T_*.png checked"), Referenced, Names.Num()));
+	}
+	for (const FString& NameStr : Names)
+	{
+		const TCHAR* Name = *NameStr;
+		const FString Path = FPaths::Combine(TexDir, NameStr) + TEXT(".png");
 		FImage Img;
 		if (!FImageUtils::LoadImage(*Path, Img)) { AddError(FString::Printf(TEXT("load failed: %s"), *Path)); continue; }
+		AddErrorIfFalse(Img.Format == ERawImageFormat::BGRA8 && Img.NumSlices == 1,
+			FString::Printf(TEXT("%s must be an 8-bit RGB(A) PNG for FSAreaBuilder (format %d) - re-save 16-bit downloads as 8-bit"), Name, static_cast<int32>(Img.Format)));
+		if (Img.Format != ERawImageFormat::BGRA8) { continue; }
 		AddErrorIfFalse(Img.SizeX == 1024 && Img.SizeY == 1024,
 			FString::Printf(TEXT("%s size %dx%d, expected 1024x1024"), Name, Img.SizeX, Img.SizeY));
 		if (Img.SizeX != 1024 || Img.SizeY != 1024) { continue; }

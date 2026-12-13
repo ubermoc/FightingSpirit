@@ -697,6 +697,31 @@
       "op": "==",
       "value": 1,
       "label": "R25 S8: the sand ring renders the CC0 sand_01 scan (T_SandRing)"
+    },
+    {
+      "measure": [
+        "object.Cabin_Gable_R.textured",
+        "object.Cabin_Gable_L.textured",
+        "object.Cabin_SidePorch_Roof.textured"
+      ]
+    },
+    {
+      "check": "object.Cabin_Gable_R.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R26 S8: the chimney-side gable renders the CC0 dark_planks siding (T_CabinSiding, vertical boards)"
+    },
+    {
+      "check": "object.Cabin_Gable_L.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R26 S8: the far gable renders T_CabinSiding"
+    },
+    {
+      "check": "object.Cabin_SidePorch_Roof.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R26 S8: the side-porch roof renders the CC0 RoofingTiles015A shingle (T_RoofShingle)"
     }
   ]
 }
