@@ -594,6 +594,44 @@
       "op": "<=",
       "value": 12,
       "label": "R19: fence rails slim boards (10 cm), not thick slabs"
+    },
+    {
+      "measure": [
+        "screen.Porch_Rail.onscreen",
+        "screen.Porch_Baluster_6.u",
+        "object.Porch_Baluster_6.width",
+        "object.Porch_Rail.height"
+      ]
+    },
+    {
+      "check": "screen.Porch_Rail.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R21: the open porch top rail is on screen (porch front reads, not a closed box)"
+    },
+    {
+      "check": "screen.Porch_Baluster_6.u",
+      "op": ">=",
+      "value": 0.16,
+      "label": "R21: mid baluster on the porch front (gen project u 0.190)"
+    },
+    {
+      "check": "screen.Porch_Baluster_6.u",
+      "op": "<=",
+      "value": 0.22,
+      "label": "Porch_Baluster_6 u <= 0.22"
+    },
+    {
+      "check": "object.Porch_Baluster_6.width",
+      "op": "<=",
+      "value": 10,
+      "label": "R21: balusters are thin posts (5 cm, AABB <= 10) - open rail, not a slab"
+    },
+    {
+      "check": "object.Porch_Rail.height",
+      "op": "<=",
+      "value": 14,
+      "label": "R21: porch rail is a thin top bar (10 cm), replacing the solid 95 cm slab"
     }
   ]
 }

@@ -68,3 +68,12 @@
 - Structurally periodic is not the same as seamless: hard features (plank gaps, shingle notches) landing at phase 0 straddle the tile edge and blow the wrap-seam check (27.4 vs adjacent 0.0) even though the pattern tiles - phase-shift hard features off the edge; and in game modules read loaded pixels via FImage::RawData, because FImageView::GetPixelPointer pulls in ERawImageFormat::GetBytesPerPixel which is IMAGECORE_API but not exported (LNK2019) (R18).
 - The ring border is a shape game, not a colour game: 40 -> 56 same-size pebbles (close-set) plus a ring-only warmer stone mat took the worst cell 0.46 -> 0.41 and global 62.2 -> 62.7; a ring-only material dodges R9's reverted global stone warming (R19).
 - Critic suggestions can contradict the scorer's cell means: when the worst-cell ref/render RGB are near-identical (deltaE <= 6.2, hint 'shapes/layout differ'), fix silhouette/texture, not hue - the critic's 'recolor grass green' would have re-litigated R3 (R19).
+- "Reads as a closed box" from the critic usually means a SOLID SLAB standing in for an open structure:
+  the porch's solid 588x95 rail slab hid the lit floor; a thin top rail + balusters (same footprint)
+  fixed the read and the score (62.7 -> 62.93, R21). Check rails/fences/pergolas for slab-vs-members.
+- cast_shadow:false on a rail-ONLY material (fence_rail = fence_wood albedo + the flag) removed the
+  fence shadow wedge without touching post shadows - material-level flags pass through gen_area.py
+  verbatim, so no engine change is needed for per-member shadow control (extends R12's lever, R21).
+- When a member is redesigned (solid -> open rail), re-pin its proportion check on a surviving dimension:
+  object.<Name>.max_z (top of rail) instead of .height (no longer full-height); max_z/min_z are supported
+  measure keys (FSAreaBuilder).

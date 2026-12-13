@@ -145,6 +145,10 @@ MATERIALS = {
     # warm weathered brown ~ (170,150,110)-(220,200,170)); "wood" is too desaturated for the rails.
     # fence_wood = warmer, slightly lighter than wood_sun so split-rail reads like the reference.
     "fence_wood":   {"color": [0.44, 0.32, 0.2], "roughness": 0.9},
+    # R21 (worst cell bottom-centre-right): the slim rails still threw a long dark shadow wedge across
+    # the near grass while the reference fence casts almost none (hazy high sun). Same warm albedo as
+    # fence_wood but cast_shadow:false - posts keep their small soft shadows, rails stop wedging.
+    "fence_rail":   {"color": [0.44, 0.32, 0.2], "roughness": 0.9, "cast_shadow": False},
     # R7b: deck rendered (90,100,102) vs ref (123,122,118) -> lift toward a light neutral plank grey;
     # R9: still rendered (94,111,124) vs ref (136,134,132) -> the lift was not enough and stayed cool;
     # scale toward the ref's light warm plank (per-channel ratio, capped)
@@ -170,7 +174,9 @@ MATERIALS = {
     # R19 (worst cell bottom-centre-right): the ring border rendered as sparse cool-blue eggs vs the
     # ref's close-set warm pebble band. Dedicated mat a touch warmer than stone_light (R9's global
     # stone warming was reverted; a ring-only mat can warm the band without touching the chimney cap).
-    "stone_ring":   {"color": [0.55, 0.5, 0.4], "roughness": 0.95},
+    # R21: the band still read cool-blue in render (stones ~ (150,155,160) vs ref warm pebbles);
+    # the R19 warming lever (+0.05) gained 62.67 -> 62.70, so lift again along the same direction.
+    "stone_ring":   {"color": [0.6, 0.545, 0.42], "roughness": 0.95},
     "sand":         {"color": [0.72, 0.47, 0.27], "roughness": 1.0},
     "gravel":       {"color": [0.216, 0.2, 0.194], "roughness": 1.0},
     "path_stone":   {"color": [0.4, 0.34, 0.22], "roughness": 0.95},
@@ -366,8 +372,20 @@ def build_cabin():
     for i, yy in enumerate([-CW + 15, -CW * 0.66, -CW * 0.33, -15]):
         cab.box(f"Porch_Post_{i + 1}", 15, yy, 30 + (EAVE - 30) / 2, 24, 24, EAVE - 30, "wood_porch")
     cab.box("Porch_Beam", 15, -CW / 2, EAVE - 8, 18, CW, 16, "wood_porch")
-    cab.box("Porch_Rail", 12, -CW * 0.42, 30 + 95 / 2, 6, 588, 95, "wood_porch")   # 588 x 95 cm: proportion-checked, keep
-    cab.box("Porch_Rail_Side", PD / 2, -6, 30 + 95 / 2, PD - 30, 6, 95, "wood_porch")
+    # R21 (critic #1, worst-adjacent upper-left cell): the solid 588x95 rail slab + solid side panel
+    # made the covered porch read as a closed grey box. The reference porch is OPEN: slim square
+    # posts, a thin top rail at ~95 cm with thin vertical balusters and light showing through, steps
+    # at the front. Replace both slabs with top rail + bottom rail + balusters (decorative: no collide).
+    RAIL_Y0, RAIL_Y1 = -CW * 0.42 - 294.0, -CW * 0.42 + 294.0   # front rail spans 588 cm, as before
+    cab.box("Porch_Rail", 12, -CW * 0.42, 120, 8, 588, 10, "wood_porch")       # top edge 125 = 95 above the 30 cm floor
+    cab.box("Porch_Rail_Bottom", 12, -CW * 0.42, 36, 6, 588, 8, "wood_porch", collide=False)
+    for i in range(11):
+        cab.box(f"Porch_Baluster_{i + 1}", 12, RAIL_Y0 + 20 + i * 54.8, 77.5, 5, 5, 75, "wood_porch", collide=False)
+    # side rail (porch right edge, along the cabin wall): open the same way
+    cab.box("Porch_Rail_Side", PD / 2, -6, 120, PD - 30, 8, 10, "wood_porch")
+    cab.box("Porch_RailSide_Bottom", PD / 2, -6, 36, PD - 30, 6, 8, "wood_porch", collide=False)
+    for i in range(4):
+        cab.box(f"Porch_SideBaluster_{i + 1}", 30 + i * 53.0, -6, 77.5, 5, 5, 75, "wood_porch", collide=False)
     cab.box("Porch_Steps_1", -25, -CW * 0.90, 10, 50, 140, 20, "wood_deck")
     cab.box("Porch_Steps_2", -5, -CW * 0.90, 20, 30, 140, 20, "wood_deck")
     # small covered side porch on the back-right corner (behind the chimney)
@@ -576,8 +594,9 @@ def build_fence_line(prefix, pixels, spacing=250.0, post_h=115.0, rails=(55.0, 1
             continue
         # R19 (worst cell bottom-centre-right): 14x16 rails rendered as pale thick slabs casting a
         # wide dark shadow wedge; the ref rails are slim weathered boards -> 10x10.
+        # R21: slim boards still wedged the near grass with shadow -> fence_rail (cast_shadow:false).
         for ri, z in enumerate(rails):
-            add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, 10, 10), "fence_wood",
+            add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, 10, 10), "fence_rail",
                 (0, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0), name=f"{prefix}_Rail_{si + 1}_{ri + 1}")
 
 

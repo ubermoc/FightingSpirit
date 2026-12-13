@@ -10,7 +10,7 @@
       "measure": [
         "player.height",
         "object.Cabin_Door.height",
-        "object.Porch_Rail.height",
+        "object.Porch_Rail.max_z",
         "object.Fence_Front_Post_1.height",
         "object.HeavyBag.min_z",
         "object.HeavyBag.height",
@@ -42,16 +42,16 @@
       "label": "door <= 215"
     },
     {
-      "check": "object.Porch_Rail.height",
+      "check": "object.Porch_Rail.max_z",
       "op": ">=",
-      "value": 85,
-      "label": "rail >= 85"
+      "value": 115,
+      "label": "R21: porch rail top >= 115 (top rail sits ~95 cm above the 30 cm porch floor)"
     },
     {
-      "check": "object.Porch_Rail.height",
+      "check": "object.Porch_Rail.max_z",
       "op": "<=",
-      "value": 105,
-      "label": "rail <= 105"
+      "value": 135,
+      "label": "R21: porch rail top <= 135 (rail ~95 cm, open post-and-rail design)"
     },
     {
       "check": "object.Fence_Front_Post_1.height",

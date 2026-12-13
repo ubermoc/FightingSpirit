@@ -13,7 +13,8 @@ walls/roof first, then deck, grass; A/B on visual score and critic palette each 
 Also free: tree / bush / rock meshes (replace the sphere trees) and a skybox or HDRI for the hazy morning sky.
 ## Top-10 worst problems (round 17 review, 2026-12-12; most important first, each with a test idea)
 Basis: full suite run 20261212-223221 - 6/6 PASS, VISUAL SCORE 62.2 (best 62.17), build BUILD OK + UNIT 9/9.
-(R19 area: ring band densified + slimmer fence rails, run 20261212-225448 6/6 PASS, VISUAL 62.7.)
+(R19 area: ring band densified + slimmer fence rails, 62.7. R21 area: open porch rail + shadow-free fence
+rails, run 20261212-231359 6/6 PASS, VISUAL 62.93 - new best.)
 All four worst cells say "colour close; shapes/layout differ" with deltaE <= 6.2: the palette is spent and
 the score has plateaued (61.95 -> 62.2 over six area rounds). The remaining delta is silhouette, layout and
 texture - i.e. the S8/S5 path. Closed items from the R11 list: ring shadow bands (R12, cast_shadow:false),
@@ -37,12 +38,21 @@ deck albedo+seams (R14), roof shingle courses (R15), proportions shot (R16), chi
    (the R7/R9 clustering lesson: score can punish a "more ref-like" change).
    (R19 DONE part: ring band 40 -> 56 same-size pebbles (close-set like the ref) + ring-only warmer
    stone_ring mat; fence rails 14x16 -> 10x10 slimmer boards. Cell 0.46 -> 0.41, global 62.2 -> 62.7.
-   REMAINING: post warmth/shade contrast, the residual fence shadow wedge, flat grass texture -> S8.)
+   (R21 DONE part: the residual fence shadow wedge - rails now use a fence_rail mat (fence_wood albedo,
+   cast_shadow:false), the wedge is GONE from the near grass like the ref; stone_ring lifted again
+   [0.55,0.5,0.4] -> [0.6,0.545,0.42]. Cell 0.41 -> 0.40, global 62.7 -> 62.93.
+   REMAINING: post warmth/shade contrast, flat grass texture -> S8.)
 3. upper-left 0.39 (deltaE 1.9 - colour fully done): background crowns are smooth spheres vs the reference's
    soft hazy tree line; the cabin porch still does not read (posts/rail vanish against the shaded cool-grey
    wall) and the chimney is a cold grey slab off the gable (old #7, still open). Test: crop the porch + top
    strip of compare.png; lighten/thicken porch rail or lift wall albedo, break crown silhouettes, warm the
    fieldstone toward the sampled ref stone RGB; A/B.
+   (R21 DONE part: the porch read as a CLOSED GREY BOX because Porch_Rail/Porch_Rail_Side were solid
+   95 cm slabs; replaced with the ref's open structure - thin 10 cm top rail at 95 cm above the porch
+   floor + bottom rail + 11x5 cm front balusters (54.8 cm pitch) + 4 side balusters, all collide=False.
+   The lit porch floor now shows through; proportions re-pinned via object.Porch_Rail.max_z 115..135
+   (measured 125). Cell 0.39 -> 0.39 (silhouette now right; the rest of the cell is tree-line texture).
+   REMAINING: crown silhouettes + chimney warmth -> S8/S5.)
 4. upper-centre-right 0.36: orchard rows read as 4x10 identical lollipop spheres vs the reference's smaller,
    denser, darker fruit trees. Test: crop the orchard band; shrink crowns, darken the orchard foliage
    material, vary spacing; A/B on score.
