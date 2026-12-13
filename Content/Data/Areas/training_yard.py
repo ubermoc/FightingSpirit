@@ -158,13 +158,14 @@ MATERIALS = {
 }
 
 ENV = {
-    # warm low sun from back-left: light travels toward camera-right (yaw 135), 14 deg above horizon
+    # warm sun from back-left: light travels toward camera-right (yaw 135), 32 deg above horizon.
+    # R1: 14 deg + EV 1.5 rendered ~4x too dark with shadows covering the right half (score 28 -> 55 after fix)
     # Units (orchestrator decision, PLAN 3a): sun_intensity = LUX of the UE directional light,
     # exposure_ev = manual EV100. 10 lux @ EV100 1.5 puts a sunlit albedo at ~1:1 on screen
     # (10/pi / (1.2 * 2^1.5) ~= 0.94). Starting point only: the area loop tunes both from real renders.
-    "sun_pitch": -14.0, "sun_yaw": 135.0, "sun_intensity": 10.0, "sun_color": [1.0, 0.90, 0.76],
-    "sky_intensity": 1.0, "fog_density": 0.006, "fog_height_falloff": 0.2, "fog_color": [0.76, 0.78, 0.74],
-    "exposure_ev": 1.5,
+    "sun_pitch": -32.0, "sun_yaw": 135.0, "sun_intensity": 10.0, "sun_color": [1.0, 0.90, 0.76],
+    "sky_intensity": 1.5, "fog_density": 0.006, "fog_height_falloff": 0.2, "fog_color": [0.76, 0.78, 0.74],
+    "exposure_ev": 0.6,
 }
 
 # ----------------------------------------------------------------------------------------------
@@ -513,7 +514,7 @@ def build_garden():
             m = mat_cycle[r % len(mat_cycle)]
             if m == "soil":
                 continue
-            f.box(nxt("Garden_Row"), 0, y, 25, length, 70, 50, m, collide=False)
+            f.box(nxt("Garden_Row"), 0, y, 15, length, 80, 30, m, collide=False)   # 30 cm rows: 50 cm rows shaded each other black
 
 
 def tree(name, base, height, crown, mat="foliage", trunk_ratio=0.35, crown_h=None):
@@ -539,7 +540,7 @@ def build_vegetation():
         for c in range(n):
             t = (c + 0.5 * (r % 2)) * L / (n - 1)
             base = (a[0] + ux * t + vx * r * 600, a[1] + uy * t + vy * r * 600)
-            tree(f"Orchard_Tree_{r * n + c + 1}", base, 340, 270, "foliage", 0.3, 230)
+            tree(f"Orchard_Tree_{r * n + c + 1}", base, 300, 210, "foliage", 0.35, 180)   # smaller crowns: 270 cm crowns shaded the garden
     # weeping willows (height from the picture)
     for n, w in (("Willow_1", 900), ("Willow_2", 900)):
         p = P(n)

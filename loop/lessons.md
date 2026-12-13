@@ -30,3 +30,6 @@
 - PowerShell pipes corrupt binary data; write to a file instead. Write PowerShell helpers as .ps1 files (bash mangles `$`).
 - Re-check `git status` / `git log -3` before trusting remembered file contents; the runner may have reset the tree.
 - Never gate per-frame checks on a narrow time window; resolve on the first frame at/after the start (slow frames jump over windows).
+- Area lighting: ground lux = sun_intensity * sin(sun elevation) and shadows = height / tan(elevation). A 14 deg sun made the yard ~4x too dark with shadows 4x as long; -32 deg pitch + EV100 0.6 matched the reference (score 28 -> 55).
+- Low boxes in rows (garden beds) under a raking sun shade each other black: keep them <= 30 cm or space them out.
+- gen_area: `python tools/gen_area.py Content/Data/Areas/training_yard.py` writes the JSON; running the area .py directly only prints reprojection.

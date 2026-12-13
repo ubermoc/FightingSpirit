@@ -4,6 +4,8 @@
       three-quarter, ~10 m up, ~27 deg down) and every big mass of docs/DESIGN.md in the right part of the frame (cabin
       left-centre, deck right of it, sand ring lower right, pergola + climbing frame right, plum posts + fences + gate
       foreground, gravel drive lower left). Proof: VISUAL SCORE rising, worst_regions shrinking.
+      (R1: 28.25 -> 55.46 by fixing sun/exposure; next worst: upper-right garden shade, top-left trees vs sky,
+      grass too yellow, cabin walls too dark.)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.
