@@ -16,6 +16,7 @@ param(
   [double]$MaxHours = 0,            # 0 = no time limit
   [int]$RoundTimeoutMin = 60,
   [string]$Model = "opus",          # Claude Code model; switches to $FallbackModel (OpenCode) on a usage limit
+  [string]$Effort = "",             # Claude Code effort (low|medium|high|xhigh|max); empty = default
   [string]$FallbackModel = "gufo/Swift-Qwen4-35B-A3B-Q4_K_XL",
   [string]$WorktreeDir = "",
   [switch]$DryRun                   # everything except invoking the agent (simulated no-op agent)
@@ -237,7 +238,7 @@ function Invoke-Agent($round, $job, $msg, $agentLog, $roundDir) {
       $argStr = 'run --model {0} --auto --archived --title "fs loop round {1} {2}" --file "{3}" "Follow the attached instructions exactly, then stop."' -f $script:Model, $round, $job, $promptFile
       $exe = $OpenCode
     } else {
-      $argStr = '/c type "{0}" | "{1}" -p --model {2} --dangerously-skip-permissions --output-format stream-json --verbose' -f $promptFile, $Claude, $script:Model
+      $argStr = '/c type "{0}" | "{1}" -p --model {2}{3} --dangerously-skip-permissions --output-format stream-json --verbose' -f $promptFile, $Claude, $script:Model, $(if ($Effort) { " --effort $Effort" } else { "" })
       $exe = "cmd.exe"
     }
     $proc = Start-Process -FilePath $exe -ArgumentList $argStr -WorkingDirectory $W -RedirectStandardOutput $log -RedirectStandardError ($log + ".err") -PassThru -WindowStyle Hidden
