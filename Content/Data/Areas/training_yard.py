@@ -322,7 +322,12 @@ MESHES = {
 # measured dark tint; registering the key explicitly here makes every mesh_mat(SM_Bush, ..) call
 # a no-op on the intent instead of first-caller-wins. One tint per mesh path is the frozen
 # gen_area contract (obj mat doubles as the mesh path), so the mound beds share it by design.
-MATERIALS[MESHES["bush"]] = {"color": [0.16, 0.2, 0.04], "roughness": 0.9}
+# R62 (top-10 #2): the key also carries "native": true so the builder keeps the mesh's own slot
+# material (/Game/Materials/MI_Bush, assigned by import_nature_pack.py) - the lit leaf cards
+# still read neon paper under the flat BasicShapeMaterial MID (163,162,81 vs ref clumps
+# 138,120,58), and at close range the mesh material is what reads (R35). The JSON tint stays as
+# the mirror/calibration value (FS.Area.ShippedBushTint) and feeds nothing once native is set.
+MATERIALS[MESHES["bush"]] = {"color": [0.16, 0.2, 0.04], "roughness": 0.9, "native": True}
 
 
 def mesh_mat(path, tint):

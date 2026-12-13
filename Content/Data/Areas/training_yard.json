@@ -64,7 +64,7 @@
     "bucket_blue": {"color": [0.05, 0.15, 0.4], "roughness": 0.6},
     "wood_post": {"color": [0.42, 0.3, 0.2], "roughness": 0.85, "cast_shadow": false, "texture": "T_FencePost", "tiling_cm": 200},
     "rope_post": {"color": [0.34, 0.21, 0.1], "roughness": 0.9, "cast_shadow": false},
-    "/Game/Meshes/Nature/SM_Bush": {"color": [0.16, 0.2, 0.04], "roughness": 0.9},
+    "/Game/Meshes/Nature/SM_Bush": {"color": [0.16, 0.2, 0.04], "roughness": 0.9, "native": true},
     "/Game/Meshes/Yard/Arch/SM_SteppingStone_1": {"color": [1, 1, 1], "roughness": 0.85, "native": true},
     "/Game/Meshes/Yard/Arch/SM_SteppingStone_2": {"color": [1, 1, 1], "roughness": 0.85, "native": true},
     "/Game/Meshes/Yard/Arch/SM_SteppingStone_3": {"color": [1, 1, 1], "roughness": 0.85, "native": true},

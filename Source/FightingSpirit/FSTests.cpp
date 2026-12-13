@@ -365,6 +365,11 @@ bool FFSAreaBushTintTest::RunTest(const FString& Parameters)
 	// measured lit-clump / lit-pile ratio ~0.55 per channel -> each channel must stay clearly darker
 	AddErrorIfFalse(Bush->Color.R < Foliage.R * 0.65f && Bush->Color.G < Foliage.G * 0.65f && Bush->Color.B < Foliage.B * 0.65f,
 		FString::Printf(TEXT("SM_Bush tint (%.2f,%.2f,%.2f) not measurably darker than foliage"), Bush->Color.R, Bush->Color.G, Bush->Color.B));
+	// R62 (top-10 #2): even at the R46 tint the lit leaf cards read neon paper under the builder's
+	// flat BasicShapeMaterial MID, so SM_Bush carries its own foliage instance (/Game/Materials/
+	// MI_Bush, assigned by import_nature_pack.py) and this key must stay native: without the flag
+	// ApplyMeshMaterials overwrites the mesh slot and the neon cards come back.
+	AddErrorIfFalse(Bush->bNative, TEXT("SM_Bush key lost native flag: builder would overwrite MI_Bush"));
 	return true;
 }
 

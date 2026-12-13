@@ -17,10 +17,18 @@ photo-likeness list (items 1-7) is fully DONE; the remaining yard work is this l
    "render too bright" hint still wants a patch-sample of the roof front itself.
    Test: patch-sample the three sky bands + roof front ref-vs-render; A/B the ENV skylight tint/intensity (NOT
    the roof tint); look at compare.png upper-left + refcam top band.
-2. NEON SHARD BUSHES (SM_Bush) - still the most jarring object at ground level: bright yellow-green paper-card
-   piles in smoke.png, walk_ring.png, bush_closeup.png, overview.png, proportions.png + refcam right band.
-   Mesh-side leaf-card darkening/desaturating (import script or material slot), not the area tint (R35 lesson).
-   Test: A/B the right band of smoke.png + bush_closeup.png + score.
+2. NEON SHARD BUSHES (SM_Bush) - LANDED R62 (mesh side, per R35): import_nature_pack.py creates
+   /Game/Materials/MI_Bush (M_FS_Foliage parent x white BaseTexture x flat Tint (0.11,0.105,0.02),
+   VertexColorAmount 0, Roughness 0.9) and assigns it to SM_Bush's only slot; the area key for the
+   mesh path carries "native": true (pinned by FS.Area.ShippedBushTint) so ApplyMeshMaterials keeps
+   the mesh slot instead of stamping the flat BasicShapeMaterial MID over the leaf cards. Lit cards
+   (172,173,77) -> (152,136,59) vs ref clumps (138,120,58), hue matched (R/G 1.12 vs 1.15). A darker
+   second pass x(0.80,0.75,0.96) hit the clump sample dead-on but cost -0.43 (64.8 -> 64.37): REVERTED
+   per R7, kept value is the kept A/B winner. Full suite 13/13 (20261213-141309), VISUAL 64.8 vs best
+   65.08 (ratchet -0.28), lawn_fg flat 30.8, proportions green. Test done: A/B smoke.png right band +
+   bush_closeup.png patch + score; the pale flat slab top-left of lawn_fg is pre-existing (round-060
+   sheet identical), not SM_Bush. REMAINDER: none for #2; leaf-card DENSITY (vs the ref's dense lit
+   foliage mass) is the lawn_fg residual and stays open.
 3. HORIZON AT GROUND LEVEL: GROUND-DISC EDGE + MISSING LAYERED HILLS - walk_ring/walk_chase/gas_basics/
    gas_anims/fighters all show the flat plane ending in a hard edge with a dark green band; the refcam far band
    reads a flat pale sheet behind the trees. Owner item 4 remainder ("no ground-disc edge", ridge layers fading

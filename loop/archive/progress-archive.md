@@ -531,3 +531,32 @@
   MIDs, then per-material A/B on cabin walls/roof, deck, grass); top-10 #2 remainder (post warmth/
   shade contrast) and #3 remainder (crown silhouettes) also wait on textures/meshes.
 
+## Round 22 (bugs)
+- Bug round on the R21 base (best 62.93). Exhaustive re-review with fresh eyes: ALL of Source/ (subsystem
+  parse head, ResolveNumber, Tick/step machine, RunStep incl. input/press/hold/camera/shot, StartScenario/
+  FinishScenario/NextScenarioOrExit, area builder parse/build/ISM/prism/env, GAS abilities, attribute
+  clamps, character input/combo/debug numbers, game mode, 12 unit tests), all 6 scenario JSONs, the area
+  JSON, both Python scripts, every screenshot of run 20261212-231359, and the console (only engine noise +
+  the benign GAS GameplayCueNotifyPaths warning). known_red empty; no failing check; no ENGINE error.
+  Ruled out: shot-fallback resolution (never fired in any log; harness viewport == 1280x720 == HighResShot),
+  cross-scenario camera leak as an OBSERVABLE bug (level reload resets the PC - proportions.png verified a
+  player-view shot), boolean-press path (pinned by Attack/Dash/KiCharge in gas_basics/walk_ring/walk_yard).
+- The one genuine code defect found: the camera step takes camera ownership (bAutoManageActiveCameraTarget=
+  false, view target on the spawned ScenarioCamera) and nothing gives it back - StartScenario merely nulled
+  the TObjectPtr, leaving the actor alive and the PC hijacked; only the per-scenario OpenLevel masked it.
+  Fix (Source/ only): UFSScenarioSubsystem::ReleaseCameraOwnership (public static - restores auto camera
+  management, view target back on the pawn, destroys the camera; null-PC safe) called from StartScenario for
+  every scenario; new unit test FS.Scenario.CameraOwnership (bare PC + pawn + camera in FScopedTestWorld,
+  take ownership, release, assert restored).
+- Proof: BUILD OK + UNIT 12/12 (loop/runs/build-20261212-234451); tools\test.ps1 -All 6/6 PASS
+  (loop/runs/20261212-234534), VISUAL 62.93 == best (the fix must not change rendering). Opened all six
+  shots: refcam.png elevated three-quarter - cabin+open porch left, deck centre, sand ring + stones right,
+  pergola/climbing frame right, orchard top-right, fence/gate foreground with Manny at the gate;
+  proportions.png Manny at human scale behind the gate fence, ring/pergola/deck mid; gas_basics.png two
+  mannequins on the plain, one mid-swing on the other; smoke.png Manny running the sand ring, pergola left;
+  walk_ring.png Manny standing on the ring among the posts; walk_chase.png Manny facing the yard with the
+  garden bars and orchard ahead. No scenario added/extended: the fix is ownership hygiene with no observable
+  change (R18 precedent - unit test pins the logic instead). FSTuning.h untouched -> no build-log entry.
+- Next: S8 step (3) - FSAreaBuilder consumes the 4 T_* PNGs via M_FS_Textured MIDs through an area-JSON
+  material->texture field (top-10 #1), then per-material A/B (cabin walls/roof first). No commit (loop policy).
+

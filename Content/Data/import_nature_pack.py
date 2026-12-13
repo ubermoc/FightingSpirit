@@ -6,10 +6,12 @@ One-shot editor-Python asset importer (headless), patterned on make_textured_mat
 
 Source: Quaternius "Ultimate Stylized Nature Pack" (CC0, https://quaternius.com/packs/ultimatestylizednature.html),
 FBX files kept under Content/ThirdParty/QuaterniusStylizedNature/. The pack is untextured in-shader by
-default (flat vertex-colour materials); this script ALSO creates M_TreeLeaves / M_TreeBark material
-instances so FSAreaBuilder's new per-object "mesh" field can tint the crowns with the calibrated
-foliage colours (the pack's own leaf PNGs stay unused - the mean-preserving flat tints match the
-area's calibrated palette better than the scan colours would).
+default (flat vertex-colour materials); the builder tints every slot from the area JSON (the pack's
+own leaf PNGs stay unused - the mean-preserving flat tints match the area's calibrated palette better
+than the scan colours would). R62 exception: SM_Bush carries its OWN native material
+/Game/Materials/MI_Bush (two-sided foliage, flat deep-green tint, VertexColorAmount 0) because the
+builder's flat BasicShapeMaterial MID rendered the lit leaf cards as bright yellow-green paper
+(top-10 #2); the area key is flagged "native": true so the builder keeps the mesh slots.
 
 Imports (FBX -> StaticMesh, no collisions - the builder owns collision, trees are scenery):
   NormalTree_1..3.fbx -> /Game/Meshes/Nature/SM_NormalTree_1..3   (deciduous, ~trunk+round crown)
@@ -98,6 +100,69 @@ for fname, mesh_name in JOBS:
         bb.box_extent.x * 2, bb.box_extent.y * 2, bb.box_extent.z * 2))
 
 note("OK " + str(len(results)) + " meshes")
+
+# -----------------------------------------------------------------------------------------------
+# R62 (top-10 #2, neon shard piles): SM_Bush gets its OWN native leaf material so the builder
+# (area key flagged "native": true) keeps the mesh slot instead of stamping the flat
+# BasicShapeMaterial MID over the leaf cards - at close range the mesh material is what reads
+# (R35 review), and the lit cards rendered (163,162,81) vs the ref's lit clumps (138,120,58).
+# Recipe = the repo's proven flat-foliage one (import_yard_meshes.py FOLIAGE_SLOTS): M_FS_Foliage
+# parent x white BaseTexture x flat Tint, VertexColorAmount 0 (the pack's byte vertex colours are
+# ignored). Tint = R46 bed tint (0.16,0.2,0.04) x the measured pile->ref ratio x(0.69,0.51,0.47)
+# linear per channel: lit cards (172,173,77) -> (152,136,59), hue now matching the ref clumps'
+# (138,120,58) R/G. A second pass x(0.80,0.75,0.96) hit the clump sample dead-on but cost a
+# further -0.43 score (64.8 -> 64.37) -> reverted per R7; this value is the kept A/B winner.
+# All 11 SM_Bush instances share the mesh material by design (one tint per mesh path, frozen
+# gen_area contract).
+# -----------------------------------------------------------------------------------------------
+MATDIR = "/Game/Materials"
+FOLIAGE = MATDIR + "/M_FS_Foliage"
+MI_FULL = MATDIR + "/MI_Bush"
+BUSH_TINT = (0.11, 0.105, 0.02)
+p_fol = unreal.load_asset(FOLIAGE)
+if p_fol is None:
+    fail("parent material missing (run make_yard_materials.py)")
+white = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
+if not eal.does_directory_exist(MATDIR):
+    eal.make_directory(MATDIR)
+if eal.does_asset_exist(MI_FULL):
+    eal.delete_asset(MI_FULL)
+mel = unreal.MaterialEditingLibrary
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+mi = tools.create_asset("MI_Bush", MATDIR, unreal.MaterialInstanceConstant,
+                        unreal.MaterialInstanceConstantFactoryNew())
+if mi is None:
+    fail("MI_Bush create failed " + MI_FULL)
+mel.set_material_instance_parent(mi, p_fol)
+if white:
+    mel.set_material_instance_texture_parameter_value(mi, "BaseTexture", white)
+mel.set_material_instance_scalar_parameter_value(mi, "VertexColorAmount", 0.0)
+mel.set_material_instance_vector_parameter_value(mi, "Tint",
+                                                 unreal.LinearColor(BUSH_TINT[0], BUSH_TINT[1], BUSH_TINT[2], 1.0))
+mel.set_material_instance_scalar_parameter_value(mi, "Roughness", 0.9)
+eal.save_loaded_asset(mi)
+note("MI_Bush parent %s tint %s" % (FOLIAGE, BUSH_TINT))
+bush = eal.load_asset(DST_PACKAGE + "/SM_Bush")
+if bush is None:
+    fail("SM_Bush missing for material assignment")
+mats = list(bush.get_editor_property("static_materials"))
+# The FBX ships one material group, so the re-import already lists a 'Bush_Leaves' slot whose
+# interface is null (import_materials=False): with native=true that section would render the
+# default material, so point EVERY existing slot at MI_Bush; only add a slot if there are none.
+for i, sm in enumerate(mats):
+    sm.set_editor_property("material_interface", mi)
+    mats[i] = sm
+if not mats:
+    new_slot = unreal.StaticMaterial()
+    new_slot.set_editor_property("material_interface", mi)
+    new_slot.set_editor_property("material_slot_name", unreal.Name("bush"))
+    mats.append(new_slot)
+bush.set_editor_property("static_materials", mats)
+eal.save_loaded_asset(bush)
+note("SM_Bush static_materials now %d slot(s): %s" % (
+    len(mats), [(str(s.get_editor_property("material_slot_name")),
+                 str(s.get_editor_property("material_interface").get_name()) if s.get_editor_property("material_interface") else "NULL") for s in mats]))
+
 with open(_OUT, "w") as f:
     f.write("\n".join(LINES))
 unreal.log("[import_nature] OK")

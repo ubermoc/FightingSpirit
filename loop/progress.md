@@ -2,35 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 22 (bugs)
-- Bug round on the R21 base (best 62.93). Exhaustive re-review with fresh eyes: ALL of Source/ (subsystem
-  parse head, ResolveNumber, Tick/step machine, RunStep incl. input/press/hold/camera/shot, StartScenario/
-  FinishScenario/NextScenarioOrExit, area builder parse/build/ISM/prism/env, GAS abilities, attribute
-  clamps, character input/combo/debug numbers, game mode, 12 unit tests), all 6 scenario JSONs, the area
-  JSON, both Python scripts, every screenshot of run 20261212-231359, and the console (only engine noise +
-  the benign GAS GameplayCueNotifyPaths warning). known_red empty; no failing check; no ENGINE error.
-  Ruled out: shot-fallback resolution (never fired in any log; harness viewport == 1280x720 == HighResShot),
-  cross-scenario camera leak as an OBSERVABLE bug (level reload resets the PC - proportions.png verified a
-  player-view shot), boolean-press path (pinned by Attack/Dash/KiCharge in gas_basics/walk_ring/walk_yard).
-- The one genuine code defect found: the camera step takes camera ownership (bAutoManageActiveCameraTarget=
-  false, view target on the spawned ScenarioCamera) and nothing gives it back - StartScenario merely nulled
-  the TObjectPtr, leaving the actor alive and the PC hijacked; only the per-scenario OpenLevel masked it.
-  Fix (Source/ only): UFSScenarioSubsystem::ReleaseCameraOwnership (public static - restores auto camera
-  management, view target back on the pawn, destroys the camera; null-PC safe) called from StartScenario for
-  every scenario; new unit test FS.Scenario.CameraOwnership (bare PC + pawn + camera in FScopedTestWorld,
-  take ownership, release, assert restored).
-- Proof: BUILD OK + UNIT 12/12 (loop/runs/build-20261212-234451); tools\test.ps1 -All 6/6 PASS
-  (loop/runs/20261212-234534), VISUAL 62.93 == best (the fix must not change rendering). Opened all six
-  shots: refcam.png elevated three-quarter - cabin+open porch left, deck centre, sand ring + stones right,
-  pergola/climbing frame right, orchard top-right, fence/gate foreground with Manny at the gate;
-  proportions.png Manny at human scale behind the gate fence, ring/pergola/deck mid; gas_basics.png two
-  mannequins on the plain, one mid-swing on the other; smoke.png Manny running the sand ring, pergola left;
-  walk_ring.png Manny standing on the ring among the posts; walk_chase.png Manny facing the yard with the
-  garden bars and orchard ahead. No scenario added/extended: the fix is ownership hygiene with no observable
-  change (R18 precedent - unit test pins the logic instead). FSTuning.h untouched -> no build-log entry.
-- Next: S8 step (3) - FSAreaBuilder consumes the 4 T_* PNGs via M_FS_Textured MIDs through an area-JSON
-  material->texture field (top-10 #1), then per-material A/B (cabin walls/roof first). No commit (loop policy).
-
 ## Round 23 (review)
 - No game code changed. Build BUILD OK + UNIT 12/12 (loop/runs/build-20261212-234802);
   tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-234823), VISUAL 62.93 == best; known_red empty.
@@ -900,3 +871,25 @@ ock_wall is the owner-note pick.
   pixels, as intended. No FSTuning.h change -> no build-log entry. Nothing committed.
 - Next: top-10 #1 needs a DECOUPLED sky knob (sky+AP luminance factor vs skylight capture, or a sky-only PP
   tint) before rows 0-60 can move; meanwhile #2 neon SM_Bush leaf-card darkening is the best untouched item.
+
+## Round 62 (area) - top-10 #2 neon shard bushes (SM_Bush): mesh-side native foliage material landed.
+- Mechanism (mesh side per R35, NOT the area tint): import_nature_pack.py now creates
+  /Game/Materials/MI_Bush = M_FS_Foliage parent x WhiteSquare BaseTexture x flat Tint (0.11,0.105,0.02),
+  VertexColorAmount 0 (pack byte vertex colours ignored), Roughness 0.9 - the repo's proven flat-foliage
+  recipe - and assigns it to SM_Bush's ONLY static material slot ('Bush_Leaves', whose interface the FBX
+  re-import leaves null: assigning the MI to every existing slot is mandatory or native rendering falls
+  back to the default material). training_yard.py registers the mesh-path key with "native": true so
+  ApplyMeshMaterials (bNative path) keeps the mesh slot instead of stamping the flat BasicShapeMaterial
+  MID; the JSON tint stays as the R46 calibration mirror. FS.Area.ShippedBushTint extended with a bNative
+  assertion (UNIT 28/28, build-20261213-140650).
+- A/B (fixed patch on the pile, bush_closeup): neon (172,173,77) -> (152,136,59); ref lit clumps
+  (138,120,58), hue matched (R/G 1.12 vs 1.15). Second pass x(0.80,0.75,0.96) hit the clump sample
+  dead-on but VISUAL 64.37 (-0.43 vs pass 1) -> REVERTED per R7; kept (0.11,0.105,0.02).
+- PROOF: area_refcam + proportions PASS (20261213-140735), smoke PASS (20261213-140858 / 141126 / 141309);
+  crops lawn_fg 30.8 flat (sheet pixel-identical to round-060 baseline - the pale flat slab top-left is
+  pre-existing, not SM_Bush); worst cells unchanged (0.46/0.43/0.43/0.37). -All 13/13 PASS
+  (20261213-141309), VISUAL 64.8 vs best 65.08 (ratchet -0.28, safe), proportions green (door 203.5, rail
+  140, fence 115.2, bag bottom 90, dummy 222.4, Manny 175.4). known_red empty. No C++ tuning / FSTuning.h
+  change -> no build-log entry. Nothing committed.
+- Next: #1 decoupled sky knob; lawn_fg residual is leaf-card DENSITY (flat tint cards vs the ref's dense
+  lit foliage mass), a mesh-side leaf pass on the same MI/mesh family.
