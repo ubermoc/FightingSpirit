@@ -2,28 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 16 (bugs)
-- Bug round on the R15 base (best 62.17). Exhaustive re-review of ALL of Source/ (subsystem step
-  machine/shot/result path, area builder parse/build/prism, GAS abilities, attribute clamps, character
-  input/combo/debug numbers, game mode, all 9 tests) and all 6 scenario JSONs + check margins of the
-  last run found no functional bug; the only real defect left on the plan was top-10 #10, carried since
-  round 5: proportions is measure-only and emits no screenshot, so the props it pins (door 203, rail 95,
-  fence 115, bag 90/110, ring 650) never get a visual review - a prop could regress invisible or
-  mis-scaled with every check still green. Competing latent candidate checked and ruled out: the
-  FScreenshotRequest shot fallback would capture at viewport res instead of 1280x720, but grep of every
-  run log shows the fallback has never fired, so it stays theoretical.
-- Fix (Content/Data/Scenarios/proportions.json only): final {"shot": "proportions"} step added; the
-  harness black-frame check (test.ps1) now guards the PNG. The spawn view shows the measured props at
-  human scale: gate/fence foreground, sand ring + stones centre, pergola + deck left, striking posts /
-  plum stumps mid, heavy bag bottom-centre. No C++ change -> no new unit test; FSTuning.h untouched ->
-  no build-log entry.
-- Proof: single run loop/runs/20261212-222844 (14/14 checks PASS, proportions.png 992 KB, opened and
-  reviewed); tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-222914), VISUAL SCORE 62.2 (best 62.17,
-  no drop); tools\build.ps1 BUILD OK + UNIT 9/9 (loop/runs/build-20261212-222947). No commit (loop
-  policy).
-- Next: top-10 #5 porch read and #8 pergola open structure (area rounds); S3/S5 crown/hill/orchard
-  texture work.
-
 ## Round 17 (review)
 - No game code changed. tools\build.ps1 BUILD OK + UNIT 9/9 (loop/runs/build-20261212-223201);
   tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-223221), VISUAL SCORE 62.2 (best 62.17, no drop);
@@ -906,3 +884,26 @@ ock_wall is the owner-note pick.
   115.2, bag bottom 85 vs 175.4 Manny). No C++ / FSTuning.h change. Nothing committed.
 - Next: top-10 #1 sky half - the upper bands render ~15% dark/cool vs the photo's pale warm haze (ENV
   skylight/fog, NOT the roof tint).
+
+## Round 56 (area) - top-10 #1 sky half: far-haze albedo lift (fog + hills_mid A/B reverted)
+- BUILD OK + UNIT 27/27 first (build-20261213-114016). owner item 4 (hills+haze) / top-10 #1 sky half.
+- Patch-sampled the R55 refcam vs the photo in 20-row bands (rows 0-180): sky 0-60 renders 0.82-0.87x
+  (dark/cool; only SkyAtmosphere reaches it - C++, deferred), horizon 60-140 0.75-0.98 (B channel worst,
+  left third 0.66), foreground 140-180 ALREADY 1.16-1.19x too bright (worst cells: "render too bright").
+- A/B 1 REVERTED: fog_density 0.012->0.018 lifted rows 60-140 to ~1.0 but pushed the foreground to
+  1.22-1.32 -> 64.65 (-0.42); 0.015 -> 64.97 (-0.10). Height fog cannot separate horizon from foreground.
+- A/B 2 REVERTED: hills_mid ridge albedo (0.42,0.5,0.38) -> (0.52,0.58,0.48) -> 65.02 (-0.06); the dark
+  rows are a tree-band + mid-ridge mix and lifting flattens the R43 layering.
+- KEPT: foliage_far (0.73,0.76,0.73) -> (0.85,0.87,0.84) + hills (0.81,0.82,0.77) -> (0.90,0.91,0.87) -
+  the far ridge albedos toward the photo's pale warm haze. JSON regenerated (gen_area.py). VISUAL solo 65.08
+  (20261213-114537, reproduced 114912 with the new pins), -All 65.06 (20261213-114950) vs best 65.07
+  (drop 0.01, inside the 1.0 ratchet).
+- Crops (tools/crops.py vs R55 worst list): chimney 31.69 -> 40.9 (the pale far backdrop behind the stack
+  now matches the photo), stump_field 34.96 -> 35.7, lawn_fg 29.64 -> 29.7 (tuft geometry, untouched),
+  side_deck 39.0. compare.png opened: the far band reads hazier, no new artefacts; worst cells unchanged
+  (upper-left brightness + layout diffs).
+- area_refcam extended: screen.Hill_1 / screen.Hill_5 onscreen == 1 (the lifted haze layers stay in frame).
+  -All 13/13 PASS (20261213-114950), proportions green (door 203.5, rail 140, fence 115.2, bag bottom 85
+  vs 175.4 Manny). No C++ / FSTuning.h change. Nothing committed.
+- Next: sky band rows 0-60 still ~0.85x dark (SkyAtmosphere tint = C++, review/build round), or worst crop
+  lawn_fg tuft geometry / stump_field wood tone.

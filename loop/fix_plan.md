@@ -1,4 +1,19 @@
 # Fix plan
+## R56 STATUS (area, owner item 4 hills+haze = top-10 #1 sky half): FAR-HAZE ALBEDO LIFT = DONE, sky band remains.
+Patch-sampled R55 refcam vs the photo in 20-row bands (rows 0-180): sky 0-60 renders 0.82-0.87x (dark/cool;
+only SkyAtmosphere reaches it - C++, deferred), horizon 60-140 0.75-0.98 (B channel worst, left 0.66),
+foreground 140-180 ALREADY 1.16-1.19x too bright (worst cells say "render too bright") - so global exposure is
+out. A/B fog_density 0.012->0.018 lifted rows 60-140 to ~1.0 but pushed the foreground to 1.22-1.32 -> 64.65
+(-0.42); 0.015 -> 64.97 (-0.10); both REVERTED (height fog cannot separate horizon from foreground). A/B
+hills_mid lift (0.42,0.5,0.38 -> 0.52,0.58,0.48) -> 65.02, REVERTED (dark rows are tree-band + mid-ridge mix;
+lifting flattens the R43 layering). KEPT: foliage_far (0.73,0.76,0.73) -> (0.85,0.87,0.84) + hills
+(0.81,0.82,0.77) -> (0.90,0.91,0.87). VISUAL solo 65.08 (20261213-114537/114912), -All 65.06 (20261213-114950)
+vs best 65.07 (drop 0.01, inside the ratchet). Crops: chimney 31.69 -> 40.9 (pale far backdrop behind the
+stack now matches), stump_field 34.96 -> 35.7, lawn_fg 29.64 -> 29.7 (tuft geometry, untouched). area_refcam
+extended: Hill_1/Hill_5 onscreen == 1 (lifted haze layers stay in frame). -All 13/13 PASS, proportions green
+(door 203.5, rail 140, fence 115.2, bag bottom 85). No C++ change. Nothing committed. NEXT: sky band rows
+0-60 still ~0.85x dark (SkyAtmosphere tint = C++, review/build round), or worst crop lawn_fg tufts.
+
 ## R55 STATUS (build, top-10 #1 geometry half): ROOF PITCH + CHIMNEY HEIGHT = DONE. owner item 6: 36 deg roof put
 ridge + chimney ~50-75 px above the photo. cabin.py PITCH 36 -> 29 deg (ZR rides the porch beam, ridge 6.2 ->
 5.5 m) and CH_TOP +1.50 -> +1.20 m over the ridge (top 8.0 -> 6.8 m); Blender re-export + UE headless re-import
@@ -58,6 +73,8 @@ blue/cool". Owner photo-likeness list (owner-notes 2026-12-13 10:00) still in fo
    ratio ~1.0 vs the photo (leave it). REMAINDER: sky/upper bands render ~15% dark+cool vs the photo's pale
    warm haze (sky_top_mid ratio 0.82). Test: patch-sample the three sky bands; warm/brighten the ENV skylight
    or fog colour in training_yard.py (not the roof tint), A/B the two upper cells + refcam.
+    R56: fog A/B + hills_mid lift REVERTED (fog lifts the already-bright foreground, -0.42/-0.10); far-mat
+    albedo lift (foliage_far/hills) kept, 65.06 -All / chimney crop +9; sky rows 0-60 (~0.85x) remain (C++).
 2. WEAR PATCHES RENDER PINK (wear_bag.png, lawn_closeup.png): R52's dirt patches read as a pink-purple mottled
    slab under the warm sun, not trodden warm brown - the T_MudLeaves scan blotches plus the tint multiply pink.
    Test: sample patch RGB vs the photo dirt samples ((125,112,89) dummy-ground / (203,171,136) gate-path); swap

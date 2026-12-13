@@ -267,8 +267,8 @@ MATERIALS = {
     # pale haze (237,238,239) -> lift the far mats toward the haze tone.
     # R37 (critic: hazy pale hills): the far mats rendered as a saturated blue-grey slab with a crisp
     # top edge vs the ref's faint warm haze -> pull both toward the fog tone (slightly warm, less blue).
-    "foliage_far":  {"color": [0.73, 0.76, 0.73], "roughness": 1.0},
-    "hills":        {"color": [0.81, 0.82, 0.77], "roughness": 1.0},
+    "foliage_far":  {"color": [0.85, 0.87, 0.84], "roughness": 1.0},
+    "hills":        {"color": [0.9, 0.91, 0.87], "roughness": 1.0},
     # R43 (top-10 #1, critic "layered rolling hills"): the ref horizon band is not one flat pale
     # sheet - above the dark tree line it carries a green-grey MID ridge (ref v66-90 rows read
     # (124-176,136-181,119-172), greener than the pale far ridge tops) in front of the palest

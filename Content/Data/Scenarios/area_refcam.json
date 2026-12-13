@@ -572,6 +572,24 @@
     },
     {
       "measure": [
+        "screen.Hill_1.onscreen",
+        "screen.Hill_5.onscreen"
+      ]
+    },
+    {
+      "check": "screen.Hill_1.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R56: the pale far haze ridge (foliage_far, lifted albedo) is on screen at refcam"
+    },
+    {
+      "check": "screen.Hill_5.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R56: the right-edge far haze ridge stays in frame so the lifted tone covers the right band"
+    },
+    {
+      "measure": [
         "screen.Cabin_Door.u",
         "screen.Cabin_Door.v",
         "screen.Porch_Rail.u",
