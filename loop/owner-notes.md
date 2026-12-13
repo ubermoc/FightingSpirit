@@ -27,6 +27,19 @@ round and copies it into the worktree. Write new notes at the TOP, dated. Agents
      The item-1 research prep must also evaluate AI PBR generators (e.g. Marso from the owner's research video:
      prompt/photo -> full PBR set, in-place retexture, library reuse) against the free CC0 download route on cost,
      licence for commercial use, and fit to the mean-tint pipeline -- evaluation only, adoption needs owner sign-off.
+     Owner-supplied candidate list to evaluate the same way (checked 2026-12-13, verdicts recorded so rounds do not
+     re-litigate): Unreal Canvas (UE 5.9, experimental; Epic supplies no models -- bring-your-own provider keys and
+     CLI agents, so cost/account gate applies) and Unreal Assistant / Unreal MCP production toolsets (incl. texture
+     graphs; our headless editor-python batch import + material wiring already does much of this with the local
+     model). Ludus AI / Layer AI as named could NOT be verified as PBR texture tools (Ludus is a code/Blueprint MCP
+     tool; texture generation found instead: Chord PBR Generator, VELLFORGE on Fab -- all third-party/paid until
+     proven otherwise). NVIDIA RTX Neural Texture Compression: REJECTED for this project/machine -- beta SDK via
+     RTX Kit / the NvRTX engine branch (no standalone plugin confirmed), needs NVIDIA Turing+ tensor cores, and this
+     PC's GPU is an AMD Radeon 8060S; our 1k texture set (392 MB LFS total) has no VRAM problem to solve. Artifact
+     checklist ADOPTED into items 1-3: verify scans are de-lit albedo (no baked shadows/highlights), strict
+     power-of-two sizes (already enforced by FS.Textures.TilingPngs), green-channel (Y) orientation A/B test when
+     the first normal maps land, macro-variation breakup in the master material/RVT (patch shader already has
+     macro_cm), and LOD-bias / max-texture-size tuning inside the item-3 settings audit.
   2. GROUND BRUSH REPLACEMENT: replace the flat 48 km plane + tiling triplanar ground and the sphere hills with
      the modern brush path: evaluate Landscape + Runtime Virtual Textures vs RVT on the existing plane, build the
      first slice (RVT blend of grass/dirt/gravel/path, wear via RVT or deferred decals instead of flat patch
