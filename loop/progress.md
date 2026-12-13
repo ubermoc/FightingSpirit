@@ -2,33 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 21 (area)
-- Critic #1 (porch reads as a closed grey box) + worst-cell leftover (fence shadow wedge), both fixed in
-  Content/Data/Areas/training_yard.py only (generator; JSON regenerated with tools/gen_area.py - the
-  prompt's `python training_yard.py` only prints reprojection, per lessons R1):
-  - Porch_Rail (solid 588x95 slab) + Porch_Rail_Side (solid slab) -> the reference's OPEN structure:
-    10 cm top rail with its top at 125 (95 above the 30 cm porch floor), bottom rail, 11 front +
-    4 side 5 cm balusters (collide=False). Steps untouched.
-  - New fence_rail material (fence_wood albedo + cast_shadow:false) on all fence rails: the long dark
-    wedge the rails threw across the near grass (worst cell) is gone; posts keep their small shadows.
-  - stone_ring warmed again [0.55,0.5,0.4] -> [0.6,0.545,0.42] (same lever that gained in R19).
-- Scenario updates: proportions.json now pins the rail via object.Porch_Rail.max_z 115..135 (measured
-  125) instead of the old solid-member height check; area_refcam.json gained 5 R21 checks (Porch_Rail
-  onscreen, Porch_Baluster_6 u 0.16..0.22 + width <= 10, Porch_Rail.height <= 14 = thin bar not slab).
-- Before/after: VISUAL SCORE 62.7 -> 62.93 (NEW BEST, ratchet safe); worst cells 0.41/0.39/0.35/0.34 ->
-  0.40/0.39/0.35/0.34. Full suite tools\test.ps1 -All 6/6 PASS (run 20261212-231359), BUILD OK +
-  UNIT 11/11 (no C++ change). Reprojection mean 4.3 px unchanged (no anchor moved).
-- Opened compare.png + crops + proportions.png + walk_chase.png: the porch front now shows an open
-  post-and-rail with the lit floor visible through the balusters (was a solid grey wall band); the
-  near-grass fence shadow wedge is gone and the grass reads clean like the reference; Manny walks the
-  yard on clean grass, rails slim at his waist.
-- Deliberately NOT done: critic palette "greener grass / warmer wood" (R17/R19 data: worst cells are
-  deltaE <= 5 shape problems, albedo is spent) and fog lift (global light change, R12 risk) - both left
-  for the S8 texture pass, which is the actual remaining lever.
-- Next: S8 steps 3-4 (FSAreaBuilder material->texture consumption of the 4 T_* PNGs via M_FS_Textured
-  MIDs, then per-material A/B on cabin walls/roof, deck, grass); top-10 #2 remainder (post warmth/
-  shade contrast) and #3 remainder (crown silhouettes) also wait on textures/meshes.
-
 ## Round 22 (bugs)
 - Bug round on the R21 base (best 62.93). Exhaustive re-review with fresh eyes: ALL of Source/ (subsystem
   parse head, ResolveNumber, Tick/step machine, RunStep incl. input/press/hold/camera/shot, StartScenario/
@@ -911,3 +884,19 @@ ock_wall is the owner-note pick.
   entry. Nothing committed.
 - Next: top-10 #1 sky band (C++ SkyAtmosphere/exposure) or #2 neon SM_Bush shard piles; lawn_fg residual is
   shrub MASS texture (flat tint cards vs the ref's dense lit foliage) - a mesh-side leaf-density pass.
+
+## Round 61 (build) - top-10 #1 remainder: SkyAtmosphere C++ levers landed, sky lift measured COUPLED (reverted to neutral).
+- Source: FFSAreaEnv gains sky_luminance (USkyAtmosphereComponent::SkyLuminanceFactor, default white = old
+  behaviour) + sky_multi_scatter (SetMultiScatteringFactor, default 1.0); parsed in FFSAreaDef::Parse, applied in
+  SpawnEnvironment before component registration; FS.Area.ParseJson extended (values + defaults) - UNIT 28/28.
+- A/B (patch-sampled refcam rows vs photo): baseline sky rows 0-60 = 0.82-0.86x, fg rows 140-180 = 1.08-1.12x.
+  [1.6,1.6,1.8]: sky -> 0.87-0.89 BUT fg -> 1.17-1.37, VISUAL 61.5 (-3.6, outside ratchet). [1.25,1.25,1.45] +
+  sky_intensity 1.8: sky 0.85-0.87, fg 1.10-1.22, VISUAL 63.89 (-1.19). Both REVERTED: SkyLuminanceFactor feeds
+  the captured skylight and the tonemapper compresses the linear lift, so a sky-only lift is not reachable with
+  this knob. Final: neutral [1,1,1] + sky 2.0 -> VISUAL 64.92/64.96 (baseline, ratchet safe).
+- -All 13/13 PASS (20261213-132958); proportions green (door 203.5, rail 140, fence 115.2, bag bottom 90, dummy
+  222.4, Manny 175.4). SEEN in compare.png + smoke.png: identical to the round-60 baseline (upper-left 0.46 roof/
+  sky cell, neon SM_Bush piles right, hard-edged shadows, flat pale far sheet) - the neutral fields change no
+  pixels, as intended. No FSTuning.h change -> no build-log entry. Nothing committed.
+- Next: top-10 #1 needs a DECOUPLED sky knob (sky+AP luminance factor vs skylight capture, or a sky-only PP
+  tint) before rows 0-60 can move; meanwhile #2 neon SM_Bush leaf-card darkening is the best untouched item.

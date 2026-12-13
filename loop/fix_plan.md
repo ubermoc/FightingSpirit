@@ -8,9 +8,13 @@ on a "mulch" patch band right of the gate, plus yellow BlackEyedSusan dots on th
 upper-left 0.46 "render too bright", lower-centre-left 0.43, lower-left 0.43, upper-right 0.37. The owner's
 photo-likeness list (items 1-7) is fully DONE; the remaining yard work is this list, then the gameplay gap.
 
-1. SKY / UPPER BAND + CABIN SILHOUETTE (upper-left 0.46) - geometry half DONE (R55 pitch/chimney); REMAINDER:
-   sky rows 0-60 render ~0.85x dark+cool vs the photo's pale warm haze (C++ SkyAtmosphere/exposure, R56) and the
-   cell hint now says "render too bright" over the roof slope - patch-sample both before touching either.
+1. SKY / UPPER BAND + CABIN SILHOUETTE (upper-left 0.46) - geometry half DONE (R55 pitch/chimney); R61 landed the
+   C++ levers (env.sky_luminance = SkyAtmosphere SkyLuminanceFactor, env.sky_multi_scatter) + unit test, but the
+   A/B showed SkyLuminanceFactor is COUPLED to the foreground (it feeds the captured skylight) and the tonemapper
+   compresses the lift: [1.6,1.6,1.8] -> sky 0.85->0.885 but fg 1.17-1.36, score 61.5; [1.25,1.25,1.45]+sky1.8 ->
+   63.89. Neutral [1,1,1] kept (64.92/64.96, baseline). REMAINDER: a sky-band-only lift needs a decoupled knob
+   (e.g. sky-and-aerial-perspective factor vs skylight capture, or a sky-only post-process), and the roof cell
+   "render too bright" hint still wants a patch-sample of the roof front itself.
    Test: patch-sample the three sky bands + roof front ref-vs-render; A/B the ENV skylight tint/intensity (NOT
    the roof tint); look at compare.png upper-left + refcam top band.
 2. NEON SHARD BUSHES (SM_Bush) - still the most jarring object at ground level: bright yellow-green paper-card

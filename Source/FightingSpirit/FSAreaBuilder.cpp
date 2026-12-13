@@ -540,6 +540,8 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 		ReadFloat(E, TEXT("sun_intensity"), Out.Env.SunIntensity);
 		ReadColor(E, TEXT("sun_color"), Out.Env.SunColor);
 		ReadFloat(E, TEXT("sky_intensity"), Out.Env.SkyIntensity);
+		ReadColor(E, TEXT("sky_luminance"), Out.Env.SkyLuminance);
+		ReadFloat(E, TEXT("sky_multi_scatter"), Out.Env.SkyMultiScatter);
 		ReadFloat(E, TEXT("fog_density"), Out.Env.FogDensity);
 		ReadFloat(E, TEXT("fog_height_falloff"), Out.Env.FogHeightFalloff);
 		ReadColor(E, TEXT("fog_color"), Out.Env.FogColor);
@@ -1337,6 +1339,8 @@ void AFSAreaBuilder::SpawnEnvironment(const FFSAreaEnv& Env)
 	if (AActor* Sky = World->SpawnActor<AActor>(AActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, P))
 	{
 		USkyAtmosphereComponent* Atmo = NewObject<USkyAtmosphereComponent>(Sky, TEXT("SkyAtmosphere"));
+		Atmo->SkyLuminanceFactor = Env.SkyLuminance;
+		Atmo->SetMultiScatteringFactor(Env.SkyMultiScatter);
 		Sky->SetRootComponent(Atmo);
 		Atmo->RegisterComponent();
 		Sky->AddInstanceComponent(Atmo);

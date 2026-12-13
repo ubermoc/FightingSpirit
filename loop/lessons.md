@@ -124,3 +124,4 @@
 - Fence-line strip plants: pick pivot pixels on the mulch side of the fence (fence-line v + ~8-15 px); a few
   px on the far side puts every plant BEHIND the rails (they cross in front of the leaves) and the strip
   reads wrong. The mulch band's ground-contact footprint feeds grass_exclusions() for free (R52) (R60).
+- USkyAtmosphereComponent::SkyLuminanceFactor is NOT a sky-only knob: it feeds the real-time skylight capture and the tonemapper compresses the linear lift (R61: 1.6x linear = +0.03 on-screen sky, +0.2 fg, score -3.6); a sky-band lift needs a decoupled control or must pay the fg cost (R61).

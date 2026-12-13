@@ -21,6 +21,11 @@ struct FIGHTINGSPIRIT_API FFSAreaEnv
 	float SunIntensity = 10.f;            // lux (UDirectionalLightComponent::Intensity)
 	FLinearColor SunColor = FLinearColor(1.f, 0.95f, 0.88f);
 	float SkyIntensity = 1.f;             // USkyLightComponent::Intensity (real-time captured atmosphere)
+	// R61 (top-10 #1 sky band, owner addendum A): SkyAtmosphere art-direction knobs. SkyLuminance is
+	// USkyAtmosphereComponent::SkyLuminanceFactor (tints/brightens sky pixels only, NOT aerial perspective;
+	// it does feed the captured skylight). White (engine default) keeps every existing area unchanged.
+	FLinearColor SkyLuminance = FLinearColor::White;
+	float SkyMultiScatter = 1.f;          // USkyAtmosphereComponent::SetMultiScatteringFactor (engine default 1.0)
 	float FogDensity = 0.02f;
 	float FogHeightFalloff = 0.2f;
 	FLinearColor FogColor = FLinearColor(0.75f, 0.8f, 0.85f);

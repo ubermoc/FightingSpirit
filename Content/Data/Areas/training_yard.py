@@ -544,6 +544,12 @@ ENV = {
     # warm haze (ref hills (188,197,200)/(161,173,171), ref sky ~ (237,238,239)); denser pale-warm
     # height fog fades the hills / far tree line into the haze like the reference morning.
     "sky_intensity": 2.0, "fog_density": 0.012, "fog_height_falloff": 0.2, "fog_color": [0.87, 0.85, 0.78],
+    # R61 (top-10 #1 sky band): SkyAtmosphere SkyLuminanceFactor brightens the sky pixels only (NOT aerial
+    # perspective / fog), but it FEEDS the captured skylight, and the tonemapper compresses the linear lift:
+    # A/B [1.6,1.6,1.8]+sky1.8 -> sky 0.85->0.885 but fg 1.17-1.36, score 61.5; [1.25,1.25,1.45]+sky1.8 ->
+    # sky 0.86, fg 1.10-1.22, score 63.89 (-1.19). Sky rows are ~0.85x at ANY cheap lift -> the lever is
+    # coupled to the foreground; keep the field for future rounds and stay neutral here (see progress.md).
+    "sky_luminance": [1.0, 1.0, 1.0],
     "exposure_ev": 0.6,
 }
 

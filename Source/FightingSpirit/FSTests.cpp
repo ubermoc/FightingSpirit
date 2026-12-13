@@ -142,7 +142,7 @@ bool FFSAreaParseTest::RunTest(const FString& Parameters)
 	const FString Json = TEXT(R"JSON({
 	  "name": "unit",
 	  "env": { "sun_pitch": -15, "sun_yaw": 225, "sun_intensity": 6.0, "sun_color": [1.0,0.93,0.82],
-	           "sky_intensity": 1.0, "fog_density": 0.02, "fog_height_falloff": 0.2, "fog_color": [0.75,0.8,0.85],
+	           "sky_intensity": 1.0, "sky_luminance": [1.2,1.15,1.05], "sky_multi_scatter": 2.0, "fog_density": 0.02, "fog_height_falloff": 0.2, "fog_color": [0.75,0.8,0.85],
 	           "exposure_ev": 12.0 },
 	  "materials": { "grass": {"color": [0.25,0.42,0.15], "roughness": 0.9}, "wood": {"color": [0.4,0.3,0.2]} },
 	  "player_start": { "pos": [10,20,0], "yaw": 90 },
@@ -164,6 +164,12 @@ bool FFSAreaParseTest::RunTest(const FString& Parameters)
 	AddErrorIfFalse(Def.Name == TEXT("unit"), TEXT("name"));
 	AddErrorIfFalse(FMath::IsNearlyEqual(Def.Env.SunPitch, -15.f) && FMath::IsNearlyEqual(Def.Env.ExposureEV, 12.f), TEXT("env"));
 	AddErrorIfFalse(Def.Env.FogColor.Equals(FLinearColor(0.75f, 0.8f, 0.85f)), TEXT("fog colour"));
+	// R61: sky atmosphere knobs parse; defaults keep old behaviour (white luminance, multi-scatter 1).
+	AddErrorIfFalse(Def.Env.SkyLuminance.Equals(FLinearColor(1.2f, 1.15f, 1.05f)) && FMath::IsNearlyEqual(Def.Env.SkyMultiScatter, 2.f), TEXT("sky luminance / multi-scatter"));
+	{
+		FFSAreaEnv D;
+		AddErrorIfFalse(D.SkyLuminance.Equals(FLinearColor::White) && FMath::IsNearlyEqual(D.SkyMultiScatter, 1.f), TEXT("sky knob defaults"));
+	}
 	AddErrorIfFalse(Def.Materials.Num() == 2 && FMath::IsNearlyEqual(Def.Materials[TEXT("grass")].Roughness, 0.9f), TEXT("materials"));
 	AddErrorIfFalse(Def.PlayerStartPos.Equals(FVector(10, 20, 0)) && FMath::IsNearlyEqual(Def.PlayerStartYaw, 90.f), TEXT("player_start"));
 	AddErrorIfFalse(Def.Cameras.Contains(TEXT("refcam")) && FMath::IsNearlyEqual(Def.Cameras[TEXT("refcam")].Fov, 55.f)

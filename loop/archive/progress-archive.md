@@ -504,3 +504,30 @@
   M_FS_Textured (BaseTexture/Tint/TileSize/Roughness per the pinned contract); then step (4) A/B on cabin
   walls/roof.
 
+## Round 21 (area)
+- Critic #1 (porch reads as a closed grey box) + worst-cell leftover (fence shadow wedge), both fixed in
+  Content/Data/Areas/training_yard.py only (generator; JSON regenerated with tools/gen_area.py - the
+  prompt's `python training_yard.py` only prints reprojection, per lessons R1):
+  - Porch_Rail (solid 588x95 slab) + Porch_Rail_Side (solid slab) -> the reference's OPEN structure:
+    10 cm top rail with its top at 125 (95 above the 30 cm porch floor), bottom rail, 11 front +
+    4 side 5 cm balusters (collide=False). Steps untouched.
+  - New fence_rail material (fence_wood albedo + cast_shadow:false) on all fence rails: the long dark
+    wedge the rails threw across the near grass (worst cell) is gone; posts keep their small shadows.
+  - stone_ring warmed again [0.55,0.5,0.4] -> [0.6,0.545,0.42] (same lever that gained in R19).
+- Scenario updates: proportions.json now pins the rail via object.Porch_Rail.max_z 115..135 (measured
+  125) instead of the old solid-member height check; area_refcam.json gained 5 R21 checks (Porch_Rail
+  onscreen, Porch_Baluster_6 u 0.16..0.22 + width <= 10, Porch_Rail.height <= 14 = thin bar not slab).
+- Before/after: VISUAL SCORE 62.7 -> 62.93 (NEW BEST, ratchet safe); worst cells 0.41/0.39/0.35/0.34 ->
+  0.40/0.39/0.35/0.34. Full suite tools\test.ps1 -All 6/6 PASS (run 20261212-231359), BUILD OK +
+  UNIT 11/11 (no C++ change). Reprojection mean 4.3 px unchanged (no anchor moved).
+- Opened compare.png + crops + proportions.png + walk_chase.png: the porch front now shows an open
+  post-and-rail with the lit floor visible through the balusters (was a solid grey wall band); the
+  near-grass fence shadow wedge is gone and the grass reads clean like the reference; Manny walks the
+  yard on clean grass, rails slim at his waist.
+- Deliberately NOT done: critic palette "greener grass / warmer wood" (R17/R19 data: worst cells are
+  deltaE <= 5 shape problems, albedo is spent) and fog lift (global light change, R12 risk) - both left
+  for the S8 texture pass, which is the actual remaining lever.
+- Next: S8 steps 3-4 (FSAreaBuilder material->texture consumption of the 4 T_* PNGs via M_FS_Textured
+  MIDs, then per-material A/B on cabin walls/roof, deck, grass); top-10 #2 remainder (post warmth/
+  shade contrast) and #3 remainder (crown silhouettes) also wait on textures/meshes.
+
