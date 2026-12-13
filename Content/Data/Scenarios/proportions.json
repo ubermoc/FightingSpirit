@@ -13,6 +13,7 @@
         "object.Porch_Rail.height",
         "object.Fence_Front_Post_1.height",
         "object.HeavyBag.min_z",
+        "object.HeavyBag.height",
         "object.SandRing.width"
       ]
     },
@@ -75,6 +76,18 @@
       "op": "<=",
       "value": 105,
       "label": "bag bottom <= 105"
+    },
+    {
+      "check": "object.HeavyBag.height",
+      "op": ">=",
+      "value": 100,
+      "label": "bag ~110 cm long (>= 100)"
+    },
+    {
+      "check": "object.HeavyBag.height",
+      "op": "<=",
+      "value": 125,
+      "label": "bag <= 125"
     },
     {
       "check": "object.SandRing.width",

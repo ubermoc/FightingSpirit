@@ -34,3 +34,6 @@
 - Low boxes in rows (garden beds) under a raking sun shade each other black: keep them <= 30 cm or space them out.
 - gen_area: `python tools/gen_area.py Content/Data/Areas/training_yard.py` writes the JSON; running the area .py directly only prints reprojection.
 - Composition checks: `screen.<Name>.u|v` (0..1, top-left origin, after a `camera` step + short wait) gives where a named object lands; UE fov is horizontal, same pinhole as the area .py project(), values agree to 1e-3.
+- Calibrate albedo from compare.png cell means, not from the critic's hex: #5f8f3a grass rendered "too green" vs the reference's olive ground (R >= G); matching the sampled RGB scored 55.5 -> 59.4.
+- Sun elevation trades shadow length against foreground darkness: 18 deg with compensated lux made the near grass shadow-dark (54.4); 25 deg + intensity 14 + sky fill 2.0 kept shadows soft and bright (59.7).
+- Splitting a tall prop into base + shaft (chimney plinth) widens its base without moving the expect() anchor points; reprojection stays at 0 error.

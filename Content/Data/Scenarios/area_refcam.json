@@ -30,7 +30,9 @@
         "screen.Gate.u",
         "screen.Gate.v",
         "screen.PathStone_Start.u",
-        "screen.PathStone_Start.v"
+        "screen.PathStone_Start.v",
+        "screen.Chimney.u",
+        "screen.Chimney.v"
       ]
     },
     {
@@ -200,6 +202,30 @@
       "op": "<=",
       "value": 0.95,
       "label": "PathStone_Start v <= 0.95"
+    },
+    {
+      "check": "screen.Chimney.u",
+      "op": ">=",
+      "value": 0.34,
+      "label": "chimney on the cabin's right gable (px ~511): u >= 0.34"
+    },
+    {
+      "check": "screen.Chimney.u",
+      "op": "<=",
+      "value": 0.42,
+      "label": "Chimney u <= 0.42"
+    },
+    {
+      "check": "screen.Chimney.v",
+      "op": ">=",
+      "value": 0.4,
+      "label": "Chimney v >= 0.4"
+    },
+    {
+      "check": "screen.Chimney.v",
+      "op": "<=",
+      "value": 0.56,
+      "label": "Chimney v <= 0.56"
     }
   ]
 }

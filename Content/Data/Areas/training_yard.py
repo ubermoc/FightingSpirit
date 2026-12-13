@@ -126,16 +126,19 @@ def P(name):
 # loop should re-check them once UE renders exist (the preview has no GI / tonemapper).
 # ----------------------------------------------------------------------------------------------
 MATERIALS = {
-    "grass":        {"color": [0.378, 0.36, 0.043], "roughness": 0.95},
-    "grass_shade":  {"color": [0.07, 0.1, 0.025], "roughness": 0.95},
-    "pasture":      {"color": [0.32, 0.341, 0.063], "roughness": 0.95},
-    "field_far":    {"color": [0.337, 0.298, 0.088], "roughness": 0.95},
-    "wood":         {"color": [0.21, 0.17, 0.12], "roughness": 0.85},
+    # R3: critic palette pass - grass a saturated mid-green (#5f8f3a in linear), cabin walls
+    # weathered grey-brown (#7a6a58 lifted a bit for shadow), roof darker brown shingle (#6b5444),
+    # chimney pale grey fieldstone (#9a968c), deck grey-brown planks.
+    "grass":        {"color": [0.21, 0.21, 0.055], "roughness": 0.95},
+    "grass_shade":  {"color": [0.08, 0.09, 0.02], "roughness": 0.95},
+    "pasture":      {"color": [0.22, 0.22, 0.055], "roughness": 0.95},
+    "field_far":    {"color": [0.25, 0.3, 0.1], "roughness": 0.95},
+    "wood":         {"color": [0.3, 0.26, 0.21], "roughness": 0.85},
     "wood_sun":     {"color": [0.32, 0.2, 0.13], "roughness": 0.85},
-    "wood_deck":    {"color": [0.40, 0.35, 0.29], "roughness": 0.8},
+    "wood_deck":    {"color": [0.32, 0.27, 0.22], "roughness": 0.8},
     "wood_dark":    {"color": [0.057, 0.057, 0.013], "roughness": 0.9},
-    "shingle":      {"color": [0.56, 0.38, 0.26], "roughness": 0.9},
-    "fieldstone":   {"color": [0.15, 0.12, 0.082], "roughness": 0.95},
+    "shingle":      {"color": [0.34, 0.24, 0.17], "roughness": 0.9},
+    "fieldstone":   {"color": [0.3, 0.28, 0.24], "roughness": 0.95},
     "stone_light":  {"color": [0.45, 0.42, 0.37], "roughness": 0.9},
     "sand":         {"color": [0.66, 0.43, 0.23], "roughness": 1.0},
     "gravel":       {"color": [0.337, 0.303, 0.237], "roughness": 1.0},
@@ -143,11 +146,13 @@ MATERIALS = {
     "soil":         {"color": [0.32, 0.21, 0.09], "roughness": 1.0},
     "crop":         {"color": [0.433, 0.511, 0.056], "roughness": 0.9},
     "crop_blue":    {"color": [0.387, 0.411, 0.106], "roughness": 0.9},
-    "foliage_dark": {"color": [0.231, 0.336, 0.114], "roughness": 0.9},
-    "foliage":      {"color": [0.157, 0.205, 0.019], "roughness": 0.9},
+    # R3: far tree lines read as dark green blobs against the reference's pale haze: lift them
+    # toward a grey-green so the aerial fog can fade them further (top-left / upper-right worst regions).
+    "foliage_dark": {"color": [0.24, 0.32, 0.26], "roughness": 0.9},
+    "foliage":      {"color": [0.22, 0.28, 0.06], "roughness": 0.9},
     "willow":       {"color": [0.299, 0.346, 0.04], "roughness": 0.9},
-    "foliage_far":  {"color": [0.252, 0.344, 0.328], "roughness": 1.0},
-    "hills":        {"color": [0.37, 0.44, 0.46], "roughness": 1.0},
+    "foliage_far":  {"color": [0.3, 0.38, 0.38], "roughness": 1.0},
+    "hills":        {"color": [0.42, 0.48, 0.5], "roughness": 1.0},
     "canvas":       {"color": [0.55, 0.47, 0.36], "roughness": 0.8},
     "rope":         {"color": [0.34, 0.21, 0.1], "roughness": 0.9},
     "glass_dark":   {"color": [0.03, 0.03, 0.035], "roughness": 0.3},
@@ -163,8 +168,10 @@ ENV = {
     # Units (orchestrator decision, PLAN 3a): sun_intensity = LUX of the UE directional light,
     # exposure_ev = manual EV100. 10 lux @ EV100 1.5 puts a sunlit albedo at ~1:1 on screen
     # (10/pi / (1.2 * 2^1.5) ~= 0.94). Starting point only: the area loop tunes both from real renders.
-    "sun_pitch": -32.0, "sun_yaw": 135.0, "sun_intensity": 10.0, "sun_color": [1.0, 0.90, 0.76],
-    "sky_intensity": 1.5, "fog_density": 0.006, "fog_height_falloff": 0.2, "fog_color": [0.76, 0.78, 0.74],
+    # R3 (critic): sun lower (~25 deg) behind the yard's left, lights toward camera-right (same yaw),
+    # warmer ~4500 K, more sky fill and light haze so far hills / orchard fade and shadows stay soft.
+    "sun_pitch": -25.0, "sun_yaw": 135.0, "sun_intensity": 14.0, "sun_color": [1.0, 0.93, 0.83],
+    "sky_intensity": 2.0, "fog_density": 0.008, "fog_height_falloff": 0.2, "fog_color": [0.8, 0.81, 0.78],
     "exposure_ev": 0.6,
 }
 
@@ -306,8 +313,10 @@ def build_cabin():
     # chimney: base back-projected from its picked ground pixel (local x~432, y~87 = front face, so the
     # centre is ~60 out of the gable), height from the picked top row 232 -> ~6.1 m, 0.75 m above the ridge
     CHX, CHY, CHH = 430.0, 60.0, 615.0
-    cab.box("Chimney", CHX, CHY, CHH / 2, 130, 90, CHH, "fieldstone")
-    cab.box("Chimney_Cap", CHX, CHY, CHH + 10, 150, 105, 20, "stone_light")
+    # R3 (critic): pale fieldstone column ~20% wider at the base (a plinth + wider shaft)
+    cab.box("Chimney_Base", CHX, CHY, 60, 160, 115, 120, "fieldstone")
+    cab.box("Chimney", CHX, CHY, (CHH + 120) / 2, 135, 95, CHH - 120, "fieldstone")
+    cab.box("Chimney_Cap", CHX, CHY, CHH + 10, 155, 110, 20, "stone_light")
     # flower pots on the porch / deck edge
     for i, (x, y) in enumerate([(40, -CW * 0.95), (PD + BD - 60, 120)]):
         cab.box(f"Porch_Pot_{i + 1}", x, y, 50 if i == 0 else 60, 40, 40, 40, "flowers", shape="cylinder", collide=False)
@@ -353,7 +362,7 @@ def build_training():
     wc.box("WingChunDummy_Foot", 0, 0, 3, 70, 70, 6, "wood_dark")
     expect("WingChunDummy", d)
 
-    # A-frame with the heavy bag: 280 cm tall, beam 300 cm, bag 100 cm tall with its bottom at 90 cm
+    # A-frame with the heavy bag: 280 cm tall, beam 300 cm, bag 110 cm tall with its bottom at 90 cm
     a, b = P("BagFrame_A_L"), P("BagFrame_A_R")
     mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0]
     beam_yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
@@ -365,8 +374,9 @@ def build_training():
         af.box(f"BagFrame_Leg_{i + 1}", x, s * SPREAD / 2, HGT / 2, 14, 14, leg_len, "wood_sun", roll=s * tilt)
     af.box("BagFrame_Beam", 0, 0, HGT - 8, 2 * HALF + 40, 16, 16, "wood_sun")
     af.box("BagFrame_Brace", 0, 0, 40, 2 * HALF, 10, 10, "wood", collide=False)
-    af.box("HeavyBag", 0, 0, 90 + 50, 38, 38, 100, "canvas", shape="cylinder")
-    af.box("HeavyBag_Chain", 0, 0, 230, 3, 3, 80, "metal", shape="cylinder", collide=False)
+    # R3 (critic): bag ~110 cm long, bottom still ~90 cm above ground
+    af.box("HeavyBag", 0, 0, 90 + 55, 40, 40, 110, "canvas", shape="cylinder")
+    af.box("HeavyBag_Chain", 0, 0, 236, 3, 3, 72, "metal", shape="cylinder", collide=False)
     expect("BagFrame_A_L", af.w(-HALF, 0, 0))
     expect("BagFrame_A_R", af.w(HALF, 0, 0))
     expect("HeavyBag_Bottom", af.w(0, 0, 90))
