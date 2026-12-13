@@ -118,6 +118,7 @@ Writes `score.json` `{score 0-100, ssim, color, hist, edges, worst_regions:[{cel
 - [x] Project scaffold, GAS/ProceduralMesh/MCP plugins, Mannequin content, reference image (commit 9100e9b)
 - [x] FSTuning.h, FSTags.h, FSAttributeSet.h/.cpp, FSAbilities.h, FSCharacter.h (WIP, uncompiled)
 - [x] WS-B loop tooling (08ad56d); dry run threw a red-gate round cleanly, main untouched
-- [~] WS-A code written (08ad56d), phase 2 compiling/testing
-- [~] WS-C layout 360 objects (08ad56d), phase 2 preview renderer + iteration
+- [x] WS-A builds, UNIT 7/7, 5/5 rendered scenarios (cbef893)
+- [x] WS-C layout + software preview renderer (7c14f1f); player start fixed (27916a7)
+- [x] Integration: first real loop round kept, visual 28 -> 55, critic 5.0/10 (6e88f22)
 - [ ] AGENTS.md (needs owner consent - protected file), WS-D talents, integration
