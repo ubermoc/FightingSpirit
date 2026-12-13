@@ -1,10 +1,13 @@
 # Fix plan
 ## Top-10 worst problems (round 11 review, 2026-12-12; most important first, each with a test idea)
-1. Pergola slat shadows stripe the sand ring: the 9 Pergola_Slat boxes under the 25 deg sun cast two hard
-   dark bands across the SandRing (refcam + walk_ring), while the reference ring is clean sand. This is the
-   worst scorer cell (bottom-centre-right 0.48, ssim 0.21). The bands are a lighting/geometry interaction,
-   not a palette problem. Test: crop the ring region of compare.png; A/B a sun-yaw nudge or wider slat
-   spacing in the generator; global score must not drop below 61.95 - 1.0 and proportions/walk_ring stay green.
+1. (R12 CORRECTION + FIX) The hard shadow bands on the sand ring (worst scorer cell bottom-centre-right
+   0.48, ssim 0.21) are cast by the three striking posts (StrikePost_1/2/3), NOT the pergola slats as
+   originally attributed - slat shadows land ~300 cm past the ring. Fixed in R12: per-material
+   `cast_shadow` engine flag + wood_post/rope_post materials with `cast_shadow: false`; the ring now
+   renders clean sand with one soft diagonal shadow like the reference (score 61.95 -> 61.89, within
+   floor). The cell still sits at 0.47 - the residual is silhouette/layout (S5 work), not shadow. Test:
+   crop the ring region of compare.png in review; if bands return after any sun/geometry change, check
+   which material lost its cast_shadow:false.
 2. Background tree line and hills are smooth spheres / grey blobs against the reference's soft hazy tree
    line and layered pale hills (upper-left 0.40, ssim 0.27). deltaE is small (3.6) so colour is done; the
    silhouette and the dark grey-green horizon band are the delta (S5 work). Test: crop-compare the top
@@ -91,6 +94,19 @@
       collide=False (like SandRing/PathStone); new walk_ring scenario walks the stone line and pins
       height >= 160 + z <= 94 (red-validated: 157.36/96.86 pre-fix, deterministic; green post-fix).
       Rendering untouched: reprojection mean 4.3 px unchanged, refcam pixels unaffected.)
+      (R12 DONE part: top-10 #1 - the hard shadow bands striping the sand ring. Attribution corrected:
+       back-projection of the band pixels proves the casters are the three StrikePosts, not the pergola
+       slats (slat shadows land ~300 cm past the ring). Data-side levers exhausted first: post pos/height
+       are pinned by reprojection picks + scenario checks, sky fill 2.0 -> 3.0 A/B cost 1.7 (61.95 ->
+       60.26, reverted, comment left in ENV), and a yaw sweep showed every ring-clearing sun yaw is >= 63
+       deg away (a global lighting flip). Landed per-material shadow control instead: FFSAreaMaterial
+       gained cast_shadow (default true, every existing area unchanged), parsed in FSAreaBuilder and
+       applied via SetCastShadow at the ISM / static-mesh / procedural spawn sites; new wood_post /
+       rope_post materials mirror wood_sun / rope albedo+roughness with cast_shadow:false and the posts
+       use them. Refcam crop: the three hard bands are GONE - the ring is clean uniform sand with one
+       soft diagonal shadow, matching the reference's clean ring. Score 61.95 -> 61.89 (floor 60.95 met),
+       worst cell 0.4832 -> 0.47, full suite 6/6 + UNIT 9/9 (loop/runs/20261212-213216). REMAINING:
+       deck plank lines, pergola open structure (top-10 #4/#8), crown/hill/orchard texture (S3/S5).)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.

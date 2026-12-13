@@ -29,6 +29,9 @@ struct FIGHTINGSPIRIT_API FFSAreaMaterial
 {
 	FLinearColor Color = FLinearColor(0.5f, 0.5f, 0.5f);
 	float Roughness = 0.8f;
+	// R12: casters whose hard shadow stripes a surface the reference keeps clean (e.g. the striking posts
+	// banding the sand ring) opt out here; default true keeps every existing area unchanged.
+	bool CastShadow = true;
 };
 
 struct FIGHTINGSPIRIT_API FFSAreaCamera

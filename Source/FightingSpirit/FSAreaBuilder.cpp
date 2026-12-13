@@ -125,6 +125,7 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 			FFSAreaMaterial Mat;
 			ReadColor(*M, TEXT("color"), Mat.Color);
 			ReadFloat(*M, TEXT("roughness"), Mat.Roughness);
+			(*M)->TryGetBoolField(TEXT("cast_shadow"), Mat.CastShadow);
 			Out.Materials.Add(Pair.Key, Mat);
 		}
 	}
@@ -336,6 +337,7 @@ void AFSAreaBuilder::Build(const FFSAreaDef& InDef)
 			ISM->SetupAttachment(Root);
 			ISM->SetStaticMesh(Mesh);
 			ISM->SetMaterial(0, GetMaterial(Obj.Mat));
+			if (const FFSAreaMaterial* MD = Def.Materials.Find(Obj.Mat)) { ISM->SetCastShadow(MD->CastShadow); }
 			SetupCollision(ISM, Obj.bCollide);
 			ISM->RegisterComponent();
 			AddInstanceComponent(ISM);
@@ -397,6 +399,7 @@ UPrimitiveComponent* AFSAreaBuilder::SpawnObject(const FFSAreaObject& Obj)
 	const FVector Scale(Base.X > 1.0 ? Obj.Size.X / Base.X : 1.0, Base.Y > 1.0 ? Obj.Size.Y / Base.Y : 1.0, Base.Z > 1.0 ? Obj.Size.Z / Base.Z : 1.0);
 	Comp->SetWorldTransform(FTransform(Obj.Rot, Obj.Pos - Obj.Rot.RotateVector(B.Origin * Scale), Scale));
 	Comp->SetMaterial(0, GetMaterial(Obj.Mat));
+	if (const FFSAreaMaterial* MD = Def.Materials.Find(Obj.Mat)) { Comp->SetCastShadow(MD->CastShadow); }
 	SetupCollision(Comp, Obj.bCollide);
 	Comp->RegisterComponent();
 	AddInstanceComponent(Comp);
@@ -458,6 +461,7 @@ UPrimitiveComponent* AFSAreaBuilder::SpawnPrism(const FFSAreaObject& Obj)
 	Comp->CreateMeshSection_LinearColor(0, V, T, N, UV, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), Obj.bCollide);
 	Comp->SetWorldTransform(FTransform(Obj.Rot, Obj.Pos, FVector::OneVector));
 	Comp->SetMaterial(0, GetMaterial(Obj.Mat));
+	if (const FFSAreaMaterial* MD = Def.Materials.Find(Obj.Mat)) { Comp->SetCastShadow(MD->CastShadow); }
 	SetupCollision(Comp, Obj.bCollide);
 	Comp->RegisterComponent();
 	AddInstanceComponent(Comp);

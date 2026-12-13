@@ -178,6 +178,12 @@ MATERIALS = {
     "flowers_y":    {"color": [0.7, 0.525, 0.087], "roughness": 0.8},
     "metal":        {"color": [0.2, 0.2, 0.21], "roughness": 0.5},
     "bucket_blue":  {"color": [0.05, 0.15, 0.4], "roughness": 0.6},
+    # R12: the three striking posts throw long hard shadows that stripe the sand ring (worst scorer cell,
+    # bottom-centre-right) while the reference ring is clean sand (its post shadows stay short/soft on the
+    # grass). Same albedo/roughness as wood_sun/rope, but cast_shadow:false so the posts stop banding the
+    # ring. Sun yaw/elevation cannot fix it (any angle that clears the ring flips the whole lighting).
+    "wood_post":    {"color": [0.42, 0.3, 0.2], "roughness": 0.85, "cast_shadow": False},
+    "rope_post":    {"color": [0.34, 0.21, 0.1], "roughness": 0.9, "cast_shadow": False},
 }
 
 ENV = {
@@ -189,6 +195,9 @@ ENV = {
     # R3 (critic): sun lower (~25 deg) behind the yard's left, lights toward camera-right (same yaw),
     # warmer ~4500 K, more sky fill and light haze so far hills / orchard fade and shadows stay soft.
     "sun_pitch": -25.0, "sun_yaw": 135.0, "sun_intensity": 14.0, "sun_color": [1.0, 0.93, 0.83],
+    # R12 A/B (reverted): sky 2.0->3.0 lifted the whole image ("render too bright" x2 cells) and the score
+    # fell 61.95->60.26 while the ring band cell barely moved (0.4832->0.4725). The bands are structural
+    # thin hard lines, not merely over-dark, so ambient fill cannot remove them. Keep 2.0.
     "sky_intensity": 2.0, "fog_density": 0.008, "fog_height_falloff": 0.2, "fog_color": [0.8, 0.81, 0.78],
     "exposure_ev": 0.6,
 }
@@ -405,11 +414,12 @@ def build_training():
 
     # striking posts: 180 / 165 / 150 cm, rope-wrapped middle
     # R9 (critic: 120-180 cm wrapped posts; ref posts read chunky): 24 -> 30 cm shafts, 28 -> 36 wrap
+    # R12: wood_post/rope_post = same look, cast_shadow:false (their hard shadows banded the sand ring)
     for i, hgt in enumerate([180, 165, 150]):
         n = f"StrikePost_{i + 1}"
         p = P(n)
-        add("cylinder", (p[0], p[1], hgt / 2), (30, 30, hgt), "wood_sun", name=n)
-        add("cylinder", (p[0], p[1], hgt * 0.55), (36, 36, hgt * 0.5), "rope", collide=False)
+        add("cylinder", (p[0], p[1], hgt / 2), (30, 30, hgt), "wood_post", name=n)
+        add("cylinder", (p[0], p[1], hgt * 0.55), (36, 36, hgt * 0.5), "rope_post", collide=False)
         expect(n, p)
         expect(n + "_Top", (p[0], p[1], hgt), px=(PICKS[n][0], TOPS[n]))
 
