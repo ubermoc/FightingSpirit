@@ -145,7 +145,7 @@
     "overview": {"pos": [-2888.9, -846.3, 1800], "rot": [-30, 25, 0], "fov": 60}
   },
   "objects": [
-    {"name": "Ground", "shape": "plane", "pos": [20091.5, 666.3, 0], "rot": [0, 0, 0], "size": [600000, 600000, 1], "mat": "pasture", "collide": true},
+    {"name": "Ground", "shape": "plane", "pos": [20091.5, 666.3, 0], "rot": [0, 0, 0], "size": [4800000, 4800000, 1], "mat": "pasture", "collide": true},
     {"name": "Yard_Lawn", "shape": "plane", "pos": [143.3, 276.7, 0.5], "rot": [0, 34, 0], "size": [4400, 3800, 1], "mat": "grass", "collide": false},
     {"name": "Front_Lawn", "shape": "plane", "pos": [-1069.8, -963.5, 0.4], "rot": [0, 34, 0], "size": [2200, 3600, 1], "mat": "grass", "collide": false},
     {"name": "Field_1", "shape": "plane", "pos": [8104.6, -2783.8, 0], "rot": [0, -8, 0], "size": [6000, 2600, 1], "mat": "field_far", "collide": false},

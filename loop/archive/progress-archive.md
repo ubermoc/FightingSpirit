@@ -560,3 +560,27 @@
 - Next: S8 step (3) - FSAreaBuilder consumes the 4 T_* PNGs via M_FS_Textured MIDs through an area-JSON
   material->texture field (top-10 #1), then per-material A/B (cabin walls/roof first). No commit (loop policy).
 
+## Round 23 (review)
+- No game code changed. Build BUILD OK + UNIT 12/12 (loop/runs/build-20261212-234802);
+  tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-234823), VISUAL 62.93 == best; known_red empty.
+  console.txt has no ENGINE errors - only engine noise (TextureGraph serialize warning, MCP-plugin
+  licence note, EditorDataStorageUI widget-registration warnings).
+- Opened all screenshots + compare.png and looked: refcam.png - cabin left with open porch rail
+  (lit floor visible through balusters), grey slab deck centre, sand ring lower-right ringed with
+  close-set pale pebbles, chunky tan strike-posts, pergola/climbing frame right, garden rows mid,
+  orchard lollipop rows upper-right, fence/gate foreground with Manny; proportions.png - Manny at
+  human scale behind the tan gate fence, ring/pergola/deck mid; gas_basics.png - two mannequins on
+  the plain, one mid-swing; smoke.png - Manny running the sand ring, pergola left; walk_ring.png -
+  Manny standing on the ring among the posts; walk_chase.png - Manny facing the yard, garden rows
+  (bright bars on tan soil) and orchard ahead.
+- Score.json: worst cells bottom-centre-right 0.40 (deltaE 4.49), upper-left 0.39 (deltaE 1.96),
+  bottom-centre-left 0.35, lower-centre-right 0.34 - all "colour close; shapes/layout differ":
+  the palette plateau is confirmed; the delta is texture/silhouette/structure (S8).
+- Wrote: fix_plan.md top-10 rewritten (round 23 review, 10 items, S8 steps 3-4 first: FSAreaBuilder
+  consumes the 4 T_* PNGs via the area-JSON material->texture field, then per-material A/B starting
+  with cabin walls/roof); needs-owner.md status line appended (refcam pitch + wing-chun restyle
+  still awaiting owner; convergence sign-off is the owner's/runner's call). lessons.md is 83 lines
+  (< 150 cap) with no stale or duplicate entries after a full pass - left untouched.
+- No FSTuning.h change -> no build-log entry. Next: S8 step (3) - builder texture consumption, then
+  step (4) per-material A/B (cabin walls/roof first). No commit (loop policy).
+

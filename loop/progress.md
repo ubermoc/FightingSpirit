@@ -2,30 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 23 (review)
-- No game code changed. Build BUILD OK + UNIT 12/12 (loop/runs/build-20261212-234802);
-  tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-234823), VISUAL 62.93 == best; known_red empty.
-  console.txt has no ENGINE errors - only engine noise (TextureGraph serialize warning, MCP-plugin
-  licence note, EditorDataStorageUI widget-registration warnings).
-- Opened all screenshots + compare.png and looked: refcam.png - cabin left with open porch rail
-  (lit floor visible through balusters), grey slab deck centre, sand ring lower-right ringed with
-  close-set pale pebbles, chunky tan strike-posts, pergola/climbing frame right, garden rows mid,
-  orchard lollipop rows upper-right, fence/gate foreground with Manny; proportions.png - Manny at
-  human scale behind the tan gate fence, ring/pergola/deck mid; gas_basics.png - two mannequins on
-  the plain, one mid-swing; smoke.png - Manny running the sand ring, pergola left; walk_ring.png -
-  Manny standing on the ring among the posts; walk_chase.png - Manny facing the yard, garden rows
-  (bright bars on tan soil) and orchard ahead.
-- Score.json: worst cells bottom-centre-right 0.40 (deltaE 4.49), upper-left 0.39 (deltaE 1.96),
-  bottom-centre-left 0.35, lower-centre-right 0.34 - all "colour close; shapes/layout differ":
-  the palette plateau is confirmed; the delta is texture/silhouette/structure (S8).
-- Wrote: fix_plan.md top-10 rewritten (round 23 review, 10 items, S8 steps 3-4 first: FSAreaBuilder
-  consumes the 4 T_* PNGs via the area-JSON material->texture field, then per-material A/B starting
-  with cabin walls/roof); needs-owner.md status line appended (refcam pitch + wing-chun restyle
-  still awaiting owner; convergence sign-off is the owner's/runner's call). lessons.md is 83 lines
-  (< 150 cap) with no stale or duplicate entries after a full pass - left untouched.
-- No FSTuning.h change -> no build-log entry. Next: S8 step (3) - builder texture consumption, then
-  step (4) per-material A/B (cabin walls/roof first). No commit (loop policy).
-
 ## Round 24 (build)
 - Owner note 2026-12-13 step (1) / fix_plan S8 step (3): textures are now actually USED. Area-JSON materials
   take optional `texture` (PNG name, validated [A-Za-z0-9_]) + `tiling_cm`; FSAreaBuilder loads
@@ -893,3 +869,27 @@ ock_wall is the owner-note pick.
   change -> no build-log entry. Nothing committed.
 - Next: #1 decoupled sky knob; lawn_fg residual is leaf-card DENSITY (flat tint cards vs the ref's dense
   lit foliage mass), a mesh-side leaf pass on the same MI/mesh family.
+
+## Round 63 (bugs) - top-10 #3 ground half: ground-disc hard edge fixed by plane extension; +-24 km ceiling measured.
+- Bug: the 6 km Ground plane ended in a hard straight edge against the sky with a dark green grazing-angle
+  band in EVERY ground-level shot (walk_ring/walk_chase/gas_*/proportions) - the far hills are metres tall at
+  0.3-2.6 km (sub-pixel), so the disc edge WAS the visible horizon (brief 7/8.7 "no visible ground-disc edge").
+- Fix: training_yard.py build_ground() Ground plane 600000 -> 4800000 (6 km -> 48 km across), so the edge
+  sits far inside the height fog and the ground fades to haze before it ends. Triplanar tiling_cm keeps the
+  texture world-scaled (no stretch). No ridge meshes: refcam rows 5-45 are pure white sky in the ref, so any
+  ridge would print against the sky.
+- Ceiling is MEASURED, not guessed: +-60 km and +-36 km both produced a NEW worse bug - a sharp straight
+  black band on the horizon (walk_ring + refcam; refcam crashed 65.08 -> 57.66/57.89, overview camera black
+  beyond ~100 m) - i.e. past some size between 24 and 36 km the huge plane simply stops rendering. +-12 km
+  and +-24 km render clean; kept +-24 km (largest clean extent; refcam 64.73).
+- Ruled out on the way: material triplanar distance features (make_textured_material.py is distance-agnostic),
+  self-shadowing (cast_shadow:false on pasture left the band unchanged AND scored identically at 24 km -
+  reverted, diff is now plane-only), camera far plane (UE5.9 fixed), hill shadow geometry (16 m max).
+- PROOF: walk_ring extended with regression check object.Ground.width >= 4000000 (guards against a future
+  shrink back to the disc edge); walk_ring + proportions PASS (20261213-145256, door 203.5 / rail 140 /
+  fence 115.2 / bag 90 / dummy 222.4 / Manny 175.4 all unchanged); screenshots opened - hazy flat horizon,
+  no band, no edge. -All 13/13 PASS (20261213-145334), VISUAL 64.73 vs best 65.08 (ratchet-safe, floor
+  62.08). BUILD OK + UNIT 28/28 (build-20261213-145528). known_red empty. No C++ / FSTuning.h change ->
+  no build-log entry. Nothing committed.
+- Next: #1 decoupled sky knob; #3 remainder (ridge layers/valley mist) is only viable as ground-plane haze
+  work - ridge meshes are ruled out of the refcam view by the white-sky rows.

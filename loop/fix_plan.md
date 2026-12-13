@@ -29,11 +29,14 @@ photo-likeness list (items 1-7) is fully DONE; the remaining yard work is this l
    bush_closeup.png patch + score; the pale flat slab top-left of lawn_fg is pre-existing (round-060
    sheet identical), not SM_Bush. REMAINDER: none for #2; leaf-card DENSITY (vs the ref's dense lit
    foliage mass) is the lawn_fg residual and stays open.
-3. HORIZON AT GROUND LEVEL: GROUND-DISC EDGE + MISSING LAYERED HILLS - walk_ring/walk_chase/gas_basics/
-   gas_anims/fighters all show the flat plane ending in a hard edge with a dark green band; the refcam far band
-   reads a flat pale sheet behind the trees. Owner item 4 remainder ("no ground-disc edge", ridge layers fading
-   to #bfc7c2, valley mist). Test: crop the horizon band of walk_chase.png; ridge/mist layers that read from
-   ground level; A/B.
+3. HORIZON AT GROUND LEVEL: GROUND-DISC EDGE - DONE (R63, ground half); MISSING LAYERED HILLS still open.
+   R63 extended the Ground plane 6 km -> 48 km across (24 km radius) so its hard edge + dark grazing-angle band
+   sit inside the height fog (walk_ring regression check object.Ground.width >= 4000000; full suite 13/13,
+   VISUAL 64.73 vs best 65.08, ratchet-safe). Ceiling is measured: >= +-36 km the huge plane stops rendering
+   past a straight boundary (black horizon band, refcam crashed to 57.7); +-24 km is the largest clean size.
+   Ridge layers fading to #bfc7c2 / valley mist remain open BUT are blocked from the refcam view (refcam rows
+   5-45 are pure white sky in the ref - any ridge would print against it); only ground-plane-based haze work
+   is viable there. Test: crop the horizon band of walk_chase.png / walk_ring.png; walk_ring groundextent check.
 4. HARD TRIANGULAR SHADOW WEDGE ON THE SAND RING (overview/smoke/refcam) - the ref ring reads clean and
    sunlit; old #4 never landed. Test: crop the ring in compare.png; try cast_shadow:false on the pergola
    roof/slats (wood_nocast lever) or nudge the pergola; A/B the ring cell + look at walk_ring.

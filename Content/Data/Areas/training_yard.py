@@ -621,7 +621,18 @@ YARD_YAW = 34.0   # cabin, deck, pergola and A-frame all share this axis (measur
 # ----------------------------------------------------------------------------------------------
 def build_ground():
     g = P("SandRing_T")
-    add("plane", (g[0] + 20000, g[1], 0), (600000, 600000, 1), "pasture", name="Ground")
+    # R63 (bugs, top-10 #3 / brief 7+8.7 "no visible ground-disc edge"): the 6 km plane ended in a hard
+    # straight edge against the sky with a dark green grazing-angle band in EVERY ground-level shot
+    # (walk_ring/walk_chase/gas_*/proportions). The far hills are metres tall at 0.3-2.6 km (sub-pixel
+    # from the ground), so the edge WAS the horizon. Extend the pasture to +-24 km so the edge sits far
+    # inside the height fog and the ground fades to haze before it ends; triplanar tiling_cm keeps the
+    # texture world-scaled (no stretch). Refcam rows 5-45 are pure white sky in the ref, so NO ridge
+    # meshes were added (a ground-readable ridge would print against the sky in refcam).
+    # +-24 km is a measured ceiling, not a preference: at +-36/60 km the huge plane stops rendering
+    # past a straight boundary (a sharp black band on the horizon in walk_ring/refcam, overview camera
+    # black beyond ~100 m), while +-12 and +-24 km render clean (refcam 64.70-64.74 vs best 65.08).
+    # Self-shadowing was A/B-tested and ruled out (cast_shadow:false on pasture changed nothing).
+    add("plane", (g[0] + 20000, g[1], 0), (4800000, 4800000, 1), "pasture", name="Ground")
     # mown yard lawn around the training area (slightly greener than the pasture)
     yard = Frame(backproject((800, 560)), YARD_YAW)
     yard.box("Yard_Lawn", 300, 0, 0.5, 4400, 3800, 1, "grass", shape="plane", collide=False)

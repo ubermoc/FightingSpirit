@@ -1,5 +1,6 @@
 { "name": "walk_ring", "area": "training_yard", "timeout": 30, "steps": [
   {"wait": 2.0},
+  {"check": "object.Ground.width", "op": ">=", "value": 4000000, "label": "groundextent"},
   {"input": "Move", "value": [0, 1], "for": 1.5},
   {"check": "player.height", "op": ">=", "value": 160, "label": "walkheight"},
   {"check": "player.loc.z", "op": "<=", "value": 94, "label": "walkz"},
