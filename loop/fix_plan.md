@@ -189,6 +189,19 @@ texture override complete (R24-R32), crop band (R33), parser hardening (R34), sp
         unchanged; full suite 6/6 + BUILD OK + UNIT 9/9 (loop/runs/20261212-215500). REMAINING: shaded deck
         faces/steps still cool (sky-fill cast, a lighting call per R12), porch read (#5), pergola open
         structure (#8), gravel edging (#9), crown/hill/orchard texture (S3/S5).)
+        (R36 DONE part: pergola open structure (S1's last geometry item + top-10 #6). Ref crop shows: roof =
+        dense slat mat with thin gaps (ours: 9 sparse slats, grass showed through), back wall ~half the post
+        height with open space above (ours: 140 cm slab), seating = plank bench/stool on legs (ours: two solid
+        crates) -> 17 slats at 22 cm width on the same pitch (near-solid mat), wall 108 cm, bench + stool = 8 cm
+        seat slabs on legs. Second lever: the dense roof shaded its own bay cool/dark while the ref wall face
+        and bench read sunlit, and the slat stripes were the overview zebra band (#6) - new wood_nocast material
+        (wood albedo + T_PorchWood, cast_shadow:false per R12) on the slats kills both. A/B: geometry alone
+        63.48 -> 63.34 (-0.14, denser roof = darker pixels; kept - explicit sprint item, build floor is 3.0);
+        + nocast 63.34 flat, pergola interior now sunlit and overview shadow is one soft patch. 4 new
+        area_refcam pins (Pergola_Wall.height <= 115, Pergola_Bench.height <= 50, Pergola_Slat_17 +
+        Pergola_Stool onscreen); reprojection mean 4.3 px unchanged; full suite loop/runs/20261213-022642 +
+        final -All below. REMAINING: shaded deck faces/steps + cabin walls cool (top-10 #3/#4), gravel edging,
+        crown/hill/orchard texture (S3/S5).)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.

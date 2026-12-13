@@ -889,6 +889,38 @@
       "label": "R33: left crop band below the tree line (v <= 0.36)"
     },
     {
+      "measure": [
+        "object.Pergola_Wall.height",
+        "object.Pergola_Bench.height",
+        "screen.Pergola_Slat_17.onscreen",
+        "screen.Pergola_Stool.onscreen"
+      ]
+    },
+    {
+      "check": "object.Pergola_Wall.height",
+      "op": "<=",
+      "value": 115,
+      "label": "R36: pergola back wall is half height with open space above it (ref), not a 140 cm slab"
+    },
+    {
+      "check": "object.Pergola_Bench.height",
+      "op": "<=",
+      "value": 50,
+      "label": "R36: the bench is a thin plank seat slab on legs (8 cm), not a 45 cm solid crate"
+    },
+    {
+      "check": "screen.Pergola_Slat_17.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R36: the dense 17-slat roof mat (ref reads solid, not sparse stripes) reaches refcam"
+    },
+    {
+      "check": "screen.Pergola_Stool.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R36: the stool stands on the grass left of the pergola like the ref's small bench"
+    },
+    {
       "camera": "overview"
     },
     {

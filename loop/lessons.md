@@ -144,3 +144,5 @@
 - Required-field validation must reject ABSENT fields, not just wrong-length arrays: ReadVec was silent on missing pos, so objects/spawns/cameras would build at the world origin (R34).
 - SM_Bush leaf cards render as neon yellow-green shard piles at ground level (smoke/walk_ring/proportions) while the ref shrubs read as darker rounded clumps: at close range the mesh leaf material beats the area tint - fix the bush material/tint on the mesh side, not the area colour (R35 review).
 - 'flowers' mound caps read as big pink blobs at ground level although the ref beds read mostly green: keep blossom caps small and the tint green-dominant (R35 review).
+- A dense structure can shade its own bay against the ref: the R36 pergola's new 17-slat mat cast a cool shadow over its wall/bench (ref reads sunlit) - the slats needed cast_shadow:false (wood_nocast), which also erased the overview zebra band (top-10 #6) with score flat.
+- A denser/darker roof silhouette can cost a little score even when the shape is the explicit sprint item (-0.14 for the pergola mat, R36): build rounds keep it under the 3.0 floor, area rounds must A/B and revert per R7.

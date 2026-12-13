@@ -866,3 +866,25 @@ score before/after if any, what is next.
 - Proof: no code/data change, so no scenario added; tools\test.ps1 -All re-run at the end of the round stayed 6/6.
   No FSTuning.h change -> no build-log entry. Nothing committed. Next: top-10 #1 (hills/haze/horizon) as an area
   round, or S9 fighter import per the sprint order.
+
+## Round 36 (build): S1 remainder - pergola open structure (slat mat, half wall, plank bench/stool) + nocast slats.
+- Job: build, first non-DONE SPRINT line = S1. Its remaining geometry item (R8/R12 REMAINING: 'pergola open structure',
+  also top-10 #6 zebra band). Patch-sampled ref vs render first: perg slats/wall/post patches showed the interior in
+  self-cast shadow (ren wall (54,57,54) vs ref (106,78,48)), and crops of both pergolas showed the real shape gap:
+  ref = dense slat roof + ~half-height back wall + plank bench/stool on legs; ours = 9 sparse slats (grass through the
+  gaps), a 140 cm wall slab, two solid crates -> read as a closed shed.
+- Change (training_yard.py + regenerated JSON): 17 slats at 22 cm on the old pitch (near-solid mat), Pergola_Wall
+  140 -> 108 cm, Pergola_Bench/Table crates -> 8 cm seat slabs + legs (Bench_Leg_1/2, Stool + legs); new wood_nocast
+  material (wood albedo, T_PorchWood, cast_shadow:false - R12 lever) on the slats so the roof stops shading its own
+  bay (ref wall/bench read sunlit) - one lever for both the cool interior and the overview zebra band.
+- Screenshots seen: refcam pergola crop - roof now reads as a solid slat mat, open sides, bench/stool on legs, wall
+  sunlit; compare.png - whole-yard composition unchanged, worst cells same four ('colour close; shapes/layout
+  differ'); overview.png - the striped slat-shadow band on the lawn is gone, one soft shadow patch remains.
+- A/B: baseline 63.48; geometry alone 63.34 (-0.14, denser roof = darker pixels; kept - explicit sprint item, build
+  floor 3.0); + nocast 63.34 flat (022642 == 022846, deterministic). Slats' tone matches ref after the change
+  (patch ratio ~1.0/0.93/0.93).
+- Proof: area_refcam +4 pins (Pergola_Wall.height <= 115, Pergola_Bench.height <= 50 -> measured 8,
+  Pergola_Slat_17/Pergola_Stool onscreen == 1); tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-022846),
+  VISUAL 63.34, BUILD OK + UNIT 15/15 (build-20261213-022955); reprojection mean 4.3 px unchanged; no C++ change ->
+  no unit test needed; no FSTuning.h change -> no build-log entry. known_red empty. Nothing committed.
+  Next: S1 remainder = shaded deck faces/steps + cabin walls cool (top-10 #3/#4), then gravel edging.

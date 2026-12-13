@@ -184,6 +184,11 @@ MATERIALS = {
     "deck_seam":    {"color": [0.3, 0.23, 0.16], "roughness": 0.9},
     "wood_porch":   {"color": [0.52, 0.4, 0.28], "roughness": 0.85, "texture": "T_PorchWood", "tiling_cm": 200},
     "wood_dark":    {"color": [0.057, 0.057, 0.013], "roughness": 0.9},
+    # R36 (S1 pergola): the dense slat mat put the pergola interior + back wall in shadow while the
+    # ref's wall face and bench read sun-lit warm; same albedo as "wood" but cast_shadow:false so the
+    # roof stops shading its own bay (also removes the overview zebra band, top-10 #6).
+    "wood_nocast":  {"color": [0.46, 0.38, 0.29], "roughness": 0.85, "cast_shadow": False,
+                     "texture": "T_PorchWood", "tiling_cm": 200},
     # R24 (S8 step 3): roof slopes + side-porch roof take the staggered shingle albedo (same mean colour).
     # A/B tiling: 200 cm (25 cm courses) read busy/aliased at refcam, 62.83; 300 cm (37 cm courses) 62.87.
     # R26: ambientCG RoofingTiles015A (CC0 asphalt shingle tabs, 2.9 m) replaces procedural T_Shingle; score
@@ -616,12 +621,21 @@ def build_pergola():
         expect(f"Pergola_Post_{k}", pg.w(x, y, 0))
     pg.box("Pergola_Beam_1", -DX / 2, 0, HT - 25, 16, DY + 60, 14, "wood")
     pg.box("Pergola_Beam_2", DX / 2, 0, HT - 25, 16, DY + 60, 14, "wood")
-    for i in range(9):
-        y = -DY / 2 - 20 + i * (DY + 40) / 8
-        pg.box(f"Pergola_Slat_{i + 1}", 0, y, HT - 10, DX + 80, 14, 6, "wood", collide=False)
-    pg.box("Pergola_Wall", DX / 2 - 10, 0, 70, 8, DY - 20, 140, "wood")
-    pg.box("Pergola_Bench", -40, -DY / 2 + 60, 22, 45, 120, 45, "wood_sun")
-    pg.box("Pergola_Table", 40, 50, 37, 80, 160, 74, "wood_sun")
+    # R36 (S1 remainder "pergola open structure"): the ref pergola roof is a dense slat mat (thin
+    # gaps), the back wall is ~half the post height with open space above it, and the seating is
+    # plank benches/stools on legs. Ours read as a closed shed: 9 sparse slats (grass showed
+    # through the gaps), a 140 cm wall slab and two solid crates. 17 slats at 27.5 cm pitch
+    # (22 cm wide = near-solid mat), wall 108 cm, bench/stool = seat slab + 2 legs, crate gone.
+    for i in range(17):
+        y = -DY / 2 - 20 + i * (DY + 40) / 16
+        pg.box(f"Pergola_Slat_{i + 1}", 0, y, HT - 10, DX + 80, 22, 6, "wood_nocast", collide=False)
+    pg.box("Pergola_Wall", DX / 2 - 10, 0, 54, 8, DY - 20, 108, "wood")
+    pg.box("Pergola_Bench", -40, -DY / 2 + 60, 42, 45, 120, 8, "wood_sun")
+    pg.box("Pergola_Bench_Leg_1", -40, -DY / 2 + 10, 19, 40, 10, 38, "wood_sun")
+    pg.box("Pergola_Bench_Leg_2", -40, -DY / 2 + 110, 19, 40, 10, 38, "wood_sun")
+    pg.box("Pergola_Stool", -DX / 2 - 60, -DY / 2 + 60, 40, 40, 60, 8, "wood_sun")
+    pg.box("Pergola_Stool_Leg_1", -DX / 2 - 60, -DY / 2 + 35, 18, 34, 8, 36, "wood_sun")
+    pg.box("Pergola_Stool_Leg_2", -DX / 2 - 60, -DY / 2 + 85, 18, 34, 8, 36, "wood_sun")
     for i, (x, y) in enumerate([(-10, DY / 2 - 20), (40, DY / 2 + 10), (110, 60)]):
         pg.box(f"Bucket_{i + 1}", x, y, 17, 32, 32, 34, "bucket_blue" if i == 1 else "wood_sun", shape="cylinder", collide=False)
     # agility / climbing racks beside it
