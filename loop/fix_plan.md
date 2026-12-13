@@ -42,7 +42,12 @@ ref's morning haze, and foliage_dark's B~G teal became olive [0.3,0.38,0.18] lik
 63.17 -> 63.21 (best 63.23 in the A/B run); the critic's 15 deg warm backlight was A/B'd and REVERTED (-1.75,
 long shadows stripe the yard dark even with lux compensation - the R1/R3 sun-elevation lesson holds);
 area_refcam gained Hill_4/Hill_6 onscreen pins + Hill_3 height + a final overview shot (new review angle).
-NEXT = rock meshes for the ring edge, then the sky/hill silhouette (ref sky is whiter than the engine's). Original text: DOWNLOAD real CC0 textures (Poly Haven api.polyhaven.com/files/<id> 1k png diffuse;
+DONE R32 - stone ring edge (the last untextured yard material; S8 apply list now complete: deck, fence/porch
+wood, grass ground, ring, gravel, chimney): CC0 Poly Haven clean_pebbles (2 m scan) -> T_RingPebbles on
+`stone_ring` (RingStone_1-56), tiling 200 cm; score flat 63.23 (== best; the grain is sub-refcam-pixel on 30 cm
+stones - 60 cm tiling A/B'd and identical - it reads at ground level only, R27 lesson); area_refcam pins
+RingStone_1/RingStone_28 textured==1. NEXT = rock meshes for the ring edge (geometry carries the band, not the
+texture), then the sky/hill silhouette (ref sky is whiter than the engine's); then S9 fighters. Original text: DOWNLOAD real CC0 textures (Poly Haven api.polyhaven.com/files/<id> 1k png diffuse;
 ambientCG 1K-JPG) -> Content/Textures/T_<Name>.png 1024 8-bit RGB (the loader rejects 16-bit), log in
 docs/ASSETS.md; A/B each vs the procedural one. Then (5) apply to deck, fence/porch wood, grass ground, stone
 ring edge, gravel drive, chimney (T_Stone - ref chimney is fieldstone, ours flat grey). Seen in R24: ref cabin

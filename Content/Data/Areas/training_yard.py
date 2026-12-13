@@ -204,7 +204,9 @@ MATERIALS = {
     # stone warming was reverted; a ring-only mat can warm the band without touching the chimney cap).
     # R21: the band still read cool-blue in render (stones ~ (150,155,160) vs ref warm pebbles);
     # the R19 warming lever (+0.05) gained 62.67 -> 62.70, so lift again along the same direction.
-    "stone_ring":   {"color": [0.6, 0.545, 0.42], "roughness": 0.95},
+    # R32: CC0 Poly Haven "clean_pebbles" (Charlotte Baglioni, 2 m scan) as T_RingPebbles - the ref band is
+    # close-set pale pebbles; grain + mean-preserving tint keeps the R19/R21 warm calibration.
+    "stone_ring":   {"color": [0.6, 0.545, 0.42], "roughness": 0.95, "texture": "T_RingPebbles", "tiling_cm": 200},
     # R25: CC0 Poly Haven "sand_01" (Rob Tuytel, 1.5 m scan) as T_SandRing - trampled patchy sand like the ref ring.
     "sand":         {"color": [0.72, 0.47, 0.27], "roughness": 1.0, "texture": "T_SandRing", "tiling_cm": 150},
     # R28: CC0 Poly Haven "gravel" (Dimitrios Savva, 2 m scan) as T_GravelDrive - drive gravel grain.

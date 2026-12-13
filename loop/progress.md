@@ -780,3 +780,24 @@ score before/after if any, what is next.
   from the new second angle (cabin, pergola, orchard tree line all read correctly).
 - No FSTuning.h change -> no build-log entry. Nothing committed. Next: rock meshes for the ring edge, then the
   sky/hill silhouette (ref sky is whiter than the engine's).
+
+## Round 32 (build): stone ring edge texture - the S8 apply list is complete
+- Job: build; first not-DONE sprint item under the owner's texture override = S8 step (5)/(3) stone ring edge
+  (deck/fence/porch/grass/gravel/chimney were done R25-R29; stone_ring was the last untextured yard material).
+- Did: downloaded CC0 Poly Haven clean_pebbles (Charlotte Baglioni, 2 m scan; 1k diffuse JPG -> 1024 8-bit RGB
+  PNG, logged in docs/ASSETS.md), pre-checked the TilingPngs seam formula in Python (col 6.2 / row 6.1 vs tol
+  28.3), applied T_RingPebbles tiling 200 cm to stone_ring in training_yard.py, regenerated the JSON.
+  A/B: tiling 60 cm gave a pixel-identical ring crop at refcam - the grain is sub-pixel on 30 cm stones (R27
+  lesson) - so kept the scan-size 200 cm convention. area_refcam extended (contract 3b): RingStone_1 and
+  RingStone_28 textured==1 pins.
+- Proof: tools\build.ps1 BUILD OK / UNIT 14/14 at start; tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-013027),
+  VISUAL 63.21 -> 63.23 (== the R31 A/B best; ratchet floor 62.23 safe); proportions keep passing (door 203,
+  fence post 115, bag bottom 90); reprojection mean 4.3 px unchanged; known_red empty.
+- Screenshots: compare.png - unchanged from R31 (worst cells upper-left 0.48 / upper-centre-right 0.40 /
+  bottom-centre-right 0.39 are roof-brightness and layout, not the ring); refcam ring crop looks the same as
+  before at this distance; walk_ring.png and smoke.png (ground level) - the ring stones now show pebble grain
+  and warm mottling instead of flat blue-grey eggs, closer to the ref band; overview.png / gas_basics.png /
+  proportions.png - no artifacts anywhere, yard intact. Score did not move: kept per the owner-note rule
+  (texture program completeness + ground-level fidelity), not because the picture got measurably closer.
+- No FSTuning.h change -> no build-log entry. Nothing committed. Next: rock meshes for the ring edge (geometry
+  carries the band), then the sky/hill silhouette, then S9 fighters.

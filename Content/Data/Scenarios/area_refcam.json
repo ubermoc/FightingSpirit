@@ -821,6 +821,24 @@
     },
     {
       "measure": [
+        "object.RingStone_1.textured",
+        "object.RingStone_28.textured"
+      ]
+    },
+    {
+      "check": "object.RingStone_1.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R32 S8: the ring pebbles render the CC0 clean_pebbles scan (T_RingPebbles)"
+    },
+    {
+      "check": "object.RingStone_28.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R32 S8: the far side of the ring band shares T_RingPebbles (material stone_ring)"
+    },
+    {
+      "measure": [
         "screen.Hill_4.onscreen",
         "screen.Hill_6.onscreen",
         "object.Hill_3.height"

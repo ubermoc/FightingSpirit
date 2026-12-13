@@ -130,3 +130,10 @@
 - Fog A/B: a THIN pale-warm fog (density 0.012, colour [0.87,0.85,0.78]) lifted the horizon band +0.05; density
   0.03 washed the whole render (59.5) and a darker fog colour at the same density cost -0.2 (R31). Also: the
   dark-teal horizon band was foliage_dark's B~G tint, not fog - olive [0.3,0.38,0.18] fixed the hue (R31).
+
+- Poly Haven 1k JPGs pass FS.Textures.TilingPngs raw: pre-check the seam formula in Python (mean |col0-col1023| and
+  |row0-row1023| vs max(15, 4*max-adjacent)) before running the suite - clean_pebbles scored col 6.2 / row 6.1 vs
+  tol 28.3 (R32).
+- Pebble grain on the 30 cm ring stones vanishes in the mips at refcam distance for ANY tiling (200 vs 60 cm gave
+  identical crops); it only reads at ground level (walk_ring/smoke) - the band's refcam look is geometry work
+  (rock meshes), R27 lesson re-confirmed (R32).
