@@ -2,32 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 24 (build)
-- Owner note 2026-12-13 step (1) / fix_plan S8 step (3): textures are now actually USED. Area-JSON materials
-  take optional `texture` (PNG name, validated [A-Za-z0-9_]) + `tiling_cm`; FSAreaBuilder loads
-  Content/Textures/<Name>.png at runtime into a transient sRGB, wrap-addressed UTexture2D with a full mip chain
-  (box filter in linear light), instances /Game/Materials/M_FS_Textured with BaseTexture/TileSize/Roughness and
-  Tint = color / mean(texture), so the JSON colour stays the calibrated mean. Missing texture or material ->
-  warning + flat colour. New measure key object.<Name>.textured.
-- Fixed M_FS_Textured (Content/Data/make_textured_material.py, regenerated headless): the triplanar weights were
-  Normalize(|N|) (unit length, sum up to 1.41) -> now |N|^4 / sum(|N|^4) (sum 1, one projection dominates).
-  Without this every 34 deg-yawed cabin face would render ~1.39x too bright and break the mean-preserving tint.
-- Area: new wood_cabin (T_Wood, 200 cm tile = 25 cm boards) on Cabin_Body/Gable_R/Gable_L/Gable_Wall_R; shingle
-  gets T_Shingle at 300 cm (A/B: 200 cm 62.83 busy/aliased, 300 cm 62.87).
-- Proof: unit test FS.Area.TexturedMaterials (parse + bad-name/tiling rejection, tint maths, 1024^2 -> 11 mips +
-  sRGB + wrap, builder binds the texture with a mean-preserving tint, missing PNG falls back to flat colour,
-  .textured 1/0). BUILD OK + UNIT 13/13 (loop/runs/build-20261213-000935). area_refcam extended with 4 checks
-  (Cabin_Body, Cabin_Gable_Wall_R, Cabin_Roof_L/R textured == 1; Deck measured 0). tools\test.ps1 -All 6/6 PASS
-  (loop/runs/20261213-001108), VISUAL 62.87 (best 62.93, -0.06; worst cells unchanged 0.40/0.39/0.35/0.34).
-- Looked: refcam/compare.png - the roof now carries brown staggered shingle rows instead of a flat tan slab, and
-  the cabin walls show weathered horizontal plank boards with gaps and grain instead of a flat grey wall; a side-by-side
-  crop vs the R23 render is clearly closer to the reference's weathered cabin. Still off: the ref walls are warm
-  brown VERTICAL boards (ours cool-grey horizontal), and the chimney is a flat grey box vs ref fieldstone.
-  proportions/walk_chase/smoke shots do not frame the cabin and look as before (Manny at scale, ring, posts, garden).
-  No error lines from our code in the log; the only "Error" text is engine self-test noise (UnifiedErrorTest).
-- No FSTuning.h change -> no build-log entry. Next: owner step (2) - download CC0 1k textures (Poly Haven /
-  ambientCG), log in docs/ASSETS.md, A/B vs the procedural ones; then texture deck/fence/grass/ring/gravel/chimney.
-
 ## Round 25 (area)
 - Owner note 2026-12-13 step (2) inside the area job: first REAL CC0 textures. Worst cell (bottom-centre-right,
   delta 0.405) is a flat olive lawn + flat beige sand ring vs the ref's patchy mown grass and trampled sand.
@@ -893,3 +867,32 @@ ock_wall is the owner-note pick.
   no build-log entry. Nothing committed.
 - Next: #1 decoupled sky knob; #3 remainder (ridge layers/valley mist) is only viable as ground-plane haze
   work - ridge meshes are ruled out of the refcam view by the white-sky rows.
+
+## Round 64 (area) 2026-12-13 - deck warm tint (top-10 #7 / owner addendum C): PARTIAL, score FLAT 64.73
+- Owner's 14:25 "LIGHTING IS NEXT" note is BLOCKED: the C++ env fields it needs (sun_source_angle,
+  skylight_intensity, sun_shadow_amount) do not exist yet (grep of Source/: only exposure_ev); R63 was bugs,
+  the prerequisite build round never ran. So this round took the next best item: #7 deck reads cool pale
+  grey vs ref's warm weathered brown (side_deck was also the 2nd-worst crop, 39.03).
+- Measured first: deck-top patch medians (r64-deck2.py, ref 1344x756 vs render 1280x720 @0.9524) ref
+  (107.5,105,102) vs render (98,105,107) -> per-channel ratio (1.097,1.0,0.953). arch_wood_deck tint
+  rotated warm (0.56,0.47,0.38) -> (0.61,0.47,0.36) and PINNED by new unit test FS.Area.ShippedDeckTint
+  (Source/FightingSpirit/FSTests.cpp): asserts the calibrated colour AND R > 1.5xB so a regen can't
+  silently ship the cool tint again. BUILD OK + UNIT 29/29 (build-20261213-150619).
+- But the A/B showed the tint moved the deck ~1/255 on screen (mean abs diff R +1.08, B -0.68 over the deck
+  patch): the deck sits in the cabin's shadow where albedo is nearly clipped out, so the warm ratio cannot
+  bite at refcam distance. Score 64.73 -> 64.76 (flat, +/-0.06 noise).
+- Second attempt (same round, R7 A/B): revived the R14 deck_seam strips (defined-but-unused since the deck
+  became a mesh) because T_DeckPlanks seams minify under ~1 px there. BOTH variants cost: 16 proud 3 cm
+  strips (2.5 cm over the top) zebra'd - lit ridge + cast-shadow band, side_deck 39.0 -> 31.9, score
+  -0.30 (20261213-151008); flush 1 cm strips still read as hard zebra lines, side_deck 35.8, score
+  -0.11 (20261213-151200). Strips REVERTED per R7 (the verdict lives on as a comment in training_yard.py);
+  kept tree = warm tint + pin only, final 64.76/64.73 across two runs = flat vs baseline.
+- Verdict for #7: the deck's cool-grey read is SHADOW/LIGHTING + distance minification, not tint or missing
+  seams - blocked on the owner's lighting build round (owner-notes 14:25 lists the three env fields).
+- PROOF: -Scenario area_refcam,proportions PASS (20261213-151258, VISUAL 64.76); -All 13/13 PASS
+  (20261213-151344, VISUAL 64.73 vs best 65.08, ratchet floor 64.08 - safe); compare.png opened (deck still
+  a pale slab - worst cells unchanged, consistent with the shadow verdict); crops: side_deck 39.0 flat
+  (tint) after strip revert. BUILD OK + UNIT 29/29. known_red empty. No FSTuning.h change -> no build-log
+  entry. Nothing committed.
+- Next: the lighting build round (sun_source_angle, skylight_intensity, sun_shadow_amount C++ env fields +
+  unit pins) is now the unblocked prerequisite for BOTH #7's finish and the owner's LIGHTING IS NEXT note.

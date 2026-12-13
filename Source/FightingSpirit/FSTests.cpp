@@ -374,6 +374,29 @@ bool FFSAreaBushTintTest::RunTest(const FString& Parameters)
 }
 
 // ---------------------------------------------------------------------------
+// R64 (owner addendum C / top-10 #7): the side deck read cool pale grey under the cabin's shadow
+// while the ref deck is warm weathered brown. Patch medians ref (107.5,105,102) vs render
+// (98,105,107) -> per-channel ratio (1.097,1.0,0.953); arch_wood_deck was rotated warm to
+// (0.61,0.47,0.36). Pin it so a regen cannot silently ship the cool tint again.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaDeckTintTest, "FS.Area.ShippedDeckTint", FSTest::Flags)
+bool FFSAreaDeckTintTest::RunTest(const FString& Parameters)
+{
+	FFSAreaDef Yard;
+	FString Error;
+	if (!FFSAreaDef::LoadFromFile(TEXT("training_yard"), Yard, Error)) { AddError(TEXT("training_yard: ") + Error); return true; }
+	const FFSAreaMaterial* Deck = Yard.Materials.Find(TEXT("arch_wood_deck"));
+	AddErrorIfFalse(Deck != nullptr, TEXT("arch_wood_deck key missing from shipped materials"));
+	if (!Deck) { return true; }
+	const FLinearColor Warm(0.61f, 0.47f, 0.36f, 0.f);
+	AddErrorIfFalse(!Deck->Color.Equals(Warm, 0.01f),
+		FString::Printf(TEXT("arch_wood_deck tint (%.2f,%.2f,%.2f) != R64 warm calibration (0.61,0.47,0.36)"), Deck->Color.R, Deck->Color.G, Deck->Color.B));
+	// warm = clearly red-over-blue; the cool-grey regression had B >= R
+	AddErrorIfFalse(Deck->Color.R > Deck->Color.B * 1.5f,
+		FString::Printf(TEXT("arch_wood_deck tint (%.2f,%.2f,%.2f) is not warm (R must exceed 1.5x B)"), Deck->Color.R, Deck->Color.G, Deck->Color.B));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 // S9 step 1 (owner 2026-12-13): Tom Hollow, the swappable test fighter. An area spawn may carry
 // an optional "mesh" skeletal-mesh override; an empty field (or a bad path) keeps Manny the default.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaSpawnMeshTest, "FS.Area.SpawnMesh", FSTest::Flags)

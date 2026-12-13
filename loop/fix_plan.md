@@ -47,8 +47,16 @@ photo-likeness list (items 1-7) is fully DONE; the remaining yard work is this l
 6. GARDEN: PALE GREY-TEAL CABBAGES + PINK/PURPLE FLOWER CAPS BETWEEN ROWS (garden_plot.png, crop_row.png,
    walk_chase.png; upper-right 0.37). Test: crops.py garden_beds + garden_plot.png; warm/green the cabbage
    slot tints (B <= G*0.65), shrink or drop the caps inside vegetable rows.
-7. DECK READS PALE COOL GREY vs the ref's warm brown (gas_props.png, refcam, proportions.png) - old #6 never
-   landed. Test: patch-sample deck-top RGB ref-vs-render; warm the wood_deck tint per-channel; A/B.
+7. DECK READS PALE COOL GREY vs the ref's warm brown (gas_props.png, refcam, proportions.png) - PARTIAL R64:
+   patch medians ref (107.5,105,102) vs render (98,105,107); arch_wood_deck tint rotated warm per-channel
+   (0.56,0.47,0.38) -> (0.61,0.47,0.36), pinned by FS.Area.ShippedDeckTint - but the deck moved ~1/255 on
+   screen (it sits in the cabin's shadow; albedo is nearly clipped out there) so score stayed flat 64.73.
+   Restoring R14 deck_seam plank strips A/B'd WORSE both ways: proud strips zebra'd (lit ridge + cast-shadow
+   band, side_deck 39.0 -> 31.9, score -0.30) and flush 0.7 cm strips still read as hard lines (35.8, -0.11);
+   REVERTED per R7 (kept as a comment in training_yard.py). Verdict: the deck's cool-grey read at refcam is
+   SHADOW/LIGHTING + texture minification, not tint or missing seams - blocked on the owner's lighting round
+   (sun_source_angle / skylight_intensity / shadow C++ fields, see owner-notes 14:25). Next attempt must go
+   through lighting, not the material.
 8. RING EDGE = PALE WHITE PEBBLES (walk_ring.png, proportions.png) - old #8 never landed; swap RingStone_1-56
    to free CC0 rock meshes, keep the measured names. Test: A/B the ring cell + look at walk_ring.
 9. OVERVIEW: LAWN CROSS-HATCH + SLAB-FLAT GRAVEL DRIVE (overview.png) - the 200 cm grass repeat reads as a

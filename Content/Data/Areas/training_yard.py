@@ -378,7 +378,10 @@ ARCH_SLOT_MATS = {
     "wood_siding":     {"color": [0.51, 0.36, 0.24], "roughness": 0.85, "texture": "T_CabinSiding", "tiling_cm": 200},
     "roof_shingle":    {"color": [0.34, 0.24, 0.17], "roughness": 0.9, "texture": "T_RoofShingle", "tiling_cm": 290},
     "stone_chimney":   {"color": [0.53, 0.41, 0.3], "roughness": 0.95, "texture": "T_ChimneyStone", "tiling_cm": 200},
-    "wood_deck":       {"color": [0.56, 0.47, 0.38], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180},
+    # R64 (owner addendum C / top-10 #7): deck-top patch medians ref (107.5,105,102) vs render
+    # (98,105,107) -> per-channel ratio (1.097,1.0,0.953); rotate the tint warm (R up, B down)
+    # by that ratio so the shaded deck reads weathered brown, not cool grey.
+    "wood_deck":       {"color": [0.61, 0.47, 0.36], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180},
     "wood_post":       {"color": [0.6, 0.42, 0.26], "roughness": 0.85, "texture": "T_FencePost", "tiling_cm": 100},
     "wood_fence_post": {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100},
     "wood_rail":       {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100},
@@ -720,6 +723,12 @@ def build_deck(cab_piv):
     # Deck_* picks sit ~2 m further back, which would push the platform into the wing (verify()).
     piv = mesh_point(cab_piv, CABIN_YAW, (*DECK_OFFSET, 0))
     place_mesh("Deck", "SM_SideDeck", piv, CABIN_YAW)
+    # R64 (critic side_deck 3.0 / top-10 #7): tried restoring the R14 deck_seam plank strips on the
+    # mesh deck because the T_DeckPlanks seams minify under ~1 px at refcam (R72). BOTH A/Bs cost:
+    # 2.5 cm proud strips zebra'd (lit ridge + cast-shadow band; side_deck 39.0 -> 31.9, score -0.30)
+    # and flush 0.7 cm strips still read as hard zebra lines (side_deck 35.8, score -0.11). The ref's
+    # seams are low-contrast tone shifts at this distance, not geometry; REVERTED per R7 - the deck's
+    # cool-grey read is shadow/lighting + distance minification, not missing seams.
     place_mesh("Porch_Pot_2", "SM_FlowerPot", mesh_point(piv, CABIN_YAW, (-180, -110, 40)), CABIN_YAW + 15, collide=False)
     place_mesh("Deck_Pot_2", "SM_FlowerPot", mesh_point(piv, CABIN_YAW, (-120, -135, 40)), CABIN_YAW + 50,
                scale=(0.8, 0.8, 0.8), collide=False)

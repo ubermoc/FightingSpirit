@@ -72,7 +72,7 @@
     "arch_wood_siding": {"color": [0.51, 0.36, 0.24], "roughness": 0.85, "texture": "T_CabinSiding", "tiling_cm": 200},
     "arch_roof_shingle": {"color": [0.34, 0.24, 0.17], "roughness": 0.9, "texture": "T_RoofShingle", "tiling_cm": 290},
     "arch_stone_chimney": {"color": [0.53, 0.41, 0.3], "roughness": 0.95, "texture": "T_ChimneyStone", "tiling_cm": 200},
-    "arch_wood_deck": {"color": [0.56, 0.47, 0.38], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180},
+    "arch_wood_deck": {"color": [0.61, 0.47, 0.36], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180},
     "arch_wood_post": {"color": [0.6, 0.42, 0.26], "roughness": 0.85, "texture": "T_FencePost", "tiling_cm": 100},
     "/Game/Meshes/Yard/Arch/SM_Cabin": {"color": [1, 1, 1], "roughness": 0.85, "native": true, "slots": {"wood_siding": "arch_wood_siding", "roof_shingle": "arch_roof_shingle", "stone_chimney": "arch_stone_chimney", "wood_deck": "arch_wood_deck", "wood_post": "arch_wood_post"}},
     "/Game/Meshes/Yard/Arch/SM_Cabin_Door": {"color": [1, 1, 1], "roughness": 0.85, "native": true},
