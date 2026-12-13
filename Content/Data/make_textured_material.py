@@ -5,10 +5,15 @@ One-shot editor-Python asset generator (headless):
   UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=Content/Data/make_textured_material.py ...
 
 Material contract (FSAreaBuilder step (3) will drive these through dynamic instances):
-  BaseTexture  texture-object parameter - the tiling albedo (T_Wood / T_Shingle / T_Grass / T_Stone)
-  Tint         vector parameter, default white - multiplies the texture (area JSON material color)
-  TileSize     scalar parameter, default 200 - world cm covered by one texture tile (world-scale tiling)
-  Roughness    scalar parameter, default 0.85
+  BaseTexture      texture-object parameter - the tiling albedo (T_Wood / T_Shingle / T_Grass / T_Stone)
+  Tint             vector parameter, default white - multiplies the texture (area JSON material color)
+  TileSize         scalar parameter, default 200 - world cm covered by one texture tile (world-scale tiling)
+  Roughness        scalar parameter, default 0.85 - flat roughness fallback
+  NormalTexture    texture-object parameter, default none (R67, owner modernisation item 1) - DX-convention
+                   tangent-space normal sampled with the SAME triplanar UVs as the albedo
+  RoughnessTexture texture-object parameter, default none (R67) - greyscale roughness, same triplanar UVs
+  NormalStrength   scalar parameter, default 0 - 0 = flat normal (0,0,1), 1 = full decoded texture normal
+  RoughnessMix     scalar parameter, default 0 - 0 = flat Roughness scalar, 1 = roughness texture
 
 UVs are world-scale triplanar: AbsoluteWorldPosition / TileSize projected on XY/XZ/YZ and blended by
 the L1-normalised, sharpened (|N|^4) normal-axis weights, so the tile size is constant in the world on every face orientation
@@ -91,6 +96,21 @@ tile.set_editor_property("default_value", 200.0)
 rough = expr(unreal.MaterialExpressionScalarParameter, -400, 800)
 rough.set_editor_property("parameter_name", "Roughness")
 rough.set_editor_property("default_value", 0.85)
+
+# --- PBR maps (R67, owner modernisation item 1): optional normal + roughness ---------------
+nrm_param = expr(unreal.MaterialExpressionTextureObjectParameter, -1200, -600)
+nrm_param.set_editor_property("parameter_name", "NormalTexture")
+
+rgh_param = expr(unreal.MaterialExpressionTextureObjectParameter, -1200, -900)
+rgh_param.set_editor_property("parameter_name", "RoughnessTexture")
+
+nstr = expr(unreal.MaterialExpressionScalarParameter, -1200, 400)
+nstr.set_editor_property("parameter_name", "NormalStrength")
+nstr.set_editor_property("default_value", 0.0)   # flat until the builder binds a map + sets 1
+
+rmix = expr(unreal.MaterialExpressionScalarParameter, -1200, 600)
+rmix.set_editor_property("parameter_name", "RoughnessMix")
+rmix.set_editor_property("default_value", 0.0)   # flat Roughness scalar until a map is bound
 
 # --- world position / TileSize ------------------------------------------------
 world = expr(unreal.MaterialExpressionWorldPosition, -1400, 0)
@@ -176,12 +196,71 @@ tinted = expr(unreal.MaterialExpressionMultiply, 400, 0)
 conn(add2, "", tinted, "a")
 conn(tint, "", tinted, "b")
 
+
+# --- PBR maps: same triplanar UVs/weights, decoded normal + roughness mix (R67) ------------
+def sample_param(tp, uv, x, y):
+    s = expr(unreal.MaterialExpressionTextureSample, x, y)
+    conn(tp, "", s, "tex")
+    conn(uv, "", s, "uv")
+    return s
+
+
+def tri_blend(pairs, x, y):
+    """sum_i sample_i * weight_i (same pattern as the albedo blend above, factored for reuse)."""
+    acc = None
+    for i, (s, w) in enumerate(pairs):
+        mul = expr(unreal.MaterialExpressionMultiply, x + i * 90, y)
+        conn(s, "", mul, "a")
+        conn(w, "", mul, "b")
+        if acc is None:
+            acc = mul
+        else:
+            add = expr(unreal.MaterialExpressionAdd, x + i * 90 + 45, y)
+            conn(acc, "", add, "a")
+            conn(mul, "", add, "b")
+            acc = add
+    return acc
+
+
+n_tex = tri_blend([(sample_param(nrm_param, uv_xy, -500, -650), wz),
+                   (sample_param(nrm_param, uv_xz, -500, -750), wy),
+                   (sample_param(nrm_param, uv_yz, -500, -850), wx)], 100, -650)
+# N = tex * 2 - 1, then lerp(flat (0,0,1), N, NormalStrength), normalised -> MP_NORMAL
+n_two = expr(unreal.MaterialExpressionConstant3Vector, 200, -600)
+n_two.set_editor_property("constant", unreal.LinearColor(2.0, 2.0, 2.0, 1.0))
+n_mul = expr(unreal.MaterialExpressionMultiply, 300, -650)
+conn(n_tex, "", n_mul, "a")
+conn(n_two, "", n_mul, "b")
+n_one = expr(unreal.MaterialExpressionConstant3Vector, 200, -550)
+n_one.set_editor_property("constant", unreal.LinearColor(-1.0, -1.0, -1.0, 0.0))
+n_dec = expr(unreal.MaterialExpressionAdd, 400, -650)
+conn(n_mul, "", n_dec, "a")
+conn(n_one, "", n_dec, "b")
+n_flat = expr(unreal.MaterialExpressionConstant3Vector, 400, -550)
+n_flat.set_editor_property("constant", unreal.LinearColor(0.0, 0.0, 1.0, 0.0))
+n_lerp = expr(unreal.MaterialExpressionLinearInterpolate, 550, -650)
+conn(n_flat, "", n_lerp, "a")
+conn(n_dec, "", n_lerp, "b")
+conn(nstr, "", n_lerp, "alpha")
+n_norm = expr(unreal.MaterialExpressionNormalize, 650, -650)
+conn(n_lerp, "", n_norm, "input")
+
+r_tex = tri_blend([(sample_param(rgh_param, uv_xy, -500, -950), wz),
+                   (sample_param(rgh_param, uv_xz, -500, -1050), wy),
+                   (sample_param(rgh_param, uv_yz, -500, -1150), wx)], 100, -950)
+r_rough = expr(unreal.MaterialExpressionLinearInterpolate, 550, -950)
+conn(rough, "", r_rough, "a")
+conn(r_tex, "", r_rough, "b")
+conn(rmix, "", r_rough, "alpha")
+
 # --- outputs --------------------------------------------------------------------
 if not mel.connect_material_property(tinted, "", unreal.MaterialProperty.MP_BASE_COLOR):
     fail("BaseColor connection rejected")
-if not mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS):
+if not mel.connect_material_property(r_rough, "", unreal.MaterialProperty.MP_ROUGHNESS):
     fail("Roughness connection rejected")
-note("graph: 4 parameters, triplanar world-scale UVs, BaseColor+Roughness connected")
+if not mel.connect_material_property(n_norm, "", unreal.MaterialProperty.MP_NORMAL):
+    fail("Normal connection rejected")
+note("graph: 6 parameters, triplanar world-scale UVs, BaseColor+Roughness+Normal connected")
 
 saved = eal.save_loaded_asset(mat)
 note("saved=%s" % saved)
@@ -195,7 +274,9 @@ tparams = mel.get_texture_parameter_names(mat)
 note("vector params: %s" % vparams)
 note("scalar params: %s" % sparams)
 note("texture params: %s" % tparams)
-for want, got in (("Tint", vparams), ("TileSize", sparams), ("Roughness", sparams), ("BaseTexture", tparams)):
+for want, got in (("Tint", vparams), ("TileSize", sparams), ("Roughness", sparams), ("BaseTexture", tparams),
+                  ("NormalStrength", sparams), ("RoughnessMix", sparams),
+                  ("NormalTexture", tparams), ("RoughnessTexture", tparams)):
     if want not in [str(g) for g in got]:
         fail("parameter %s missing (got %s)" % (want, got))
 

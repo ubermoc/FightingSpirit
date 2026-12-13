@@ -56,6 +56,11 @@ struct FIGHTINGSPIRIT_API FFSAreaMaterial
 	// so swapping a flat colour for a texture keeps the calibrated average and only adds variation.
 	FString Texture;
 	float TilingCm = 200.f;               // world cm covered by one texture tile (M_FS_Textured TileSize)
+	// R67 (owner modernisation item 1): optional PBR maps for the SAME scan as Texture, loaded sRGB-off.
+	// NormalTexture = DX-convention tangent normal; RoughnessTexture = greyscale roughness. Both are sampled
+	// with the albedo's triplanar UVs; absent = flat fallback (NormalStrength/RoughnessMix stay 0).
+	FString NormalTexture;
+	FString RoughnessTexture;
 
 	// Visuals overhaul (owner 2026-12-13): optional parent shader. "" = flat / M_FS_Textured (above);
 	// "ground" = M_FS_Ground (non-tiling lawn: two-scale texture blend x macro noise colour ramp);
@@ -252,10 +257,11 @@ public:
 	/** Tint that makes mean(texture) * Tint == TargetMean per channel (linear); white when the mean is ~black. */
 	static FLinearColor TextureTint(const FLinearColor& TargetMean, const FLinearColor& TextureMeanLinear);
 	/**
-	 * Loads a tiling albedo PNG as a transient sRGB UTexture2D with a full box-filtered mip chain (wrap
-	 * addressing) and returns its mean linear colour. nullptr when the file is missing or unreadable.
+	 * Loads a tiling PNG as a transient UTexture2D with a full box-filtered mip chain (wrap addressing)
+	 * and returns its mean colour. bLinear loads normal/roughness maps (SRGB off, mips averaged in raw
+	 * bytes); the default false is the sRGB albedo path. nullptr when the file is missing or unreadable.
 	 */
-	static UTexture2D* LoadTilingTexture(const FString& Name, UObject* Outer, FLinearColor& OutMeanLinear);
+	static UTexture2D* LoadTilingTexture(const FString& Name, UObject* Outer, FLinearColor& OutMeanLinear, bool bLinear = false);
 
 	void Build(const FFSAreaDef& Def);
 
@@ -277,8 +283,8 @@ private:
 	UMaterialInstanceDynamic* MakeTexturedMaterial(const FString& MatName, const FFSAreaMaterial& M);
 	/** MID of a shader parent (ground/patch/foliage); nullptr when the parent asset is missing. */
 	UMaterialInstanceDynamic* MakeShaderMaterial(const FString& MatName, const FFSAreaMaterial& M);
-	/** Cached runtime PNG texture (Content/Textures/<Name>.png) + its linear mean. */
-	UTexture2D* GetTexture(const FString& Name, FLinearColor& OutMean);
+	/** Cached runtime PNG texture (Content/Textures/<Name>.png) + its mean colour (bLinear: raw, sRGB off). */
+	UTexture2D* GetTexture(const FString& Name, FLinearColor& OutMean, bool bLinear = false);
 	/** Applies native / slot / single-material policy to a mesh component's slots. */
 	void ApplyMeshMaterials(UMeshComponent* Comp, UStaticMesh* Mesh, const FString& MatKey, const TMap<FString, FString>* ExtraSlots, bool bForceNative, bool bAllowNative = true);
 	void SpawnScatter(const FFSScatter& S);

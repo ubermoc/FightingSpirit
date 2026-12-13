@@ -1,4 +1,12 @@
 # Fix plan
+## Owner modernisation (2026-12-13, loop/owner-notes.md top) - applies from the first round after R66.
+1. PBR TEXTURES (normal + roughness, same CC0 packs) - DONE (round 67): M_FS_Textured grew optional
+   NormalTexture/RoughnessTexture + NormalStrength/RoughnessMix (flat fallback when absent, unit-tested);
+   builder loads them sRGB-off; T_CabinSiding_NM/_R + T_DeckPlanks_NM/_R (dark_planks + weathered_brown_planks,
+   1k, DX normals, cabin rotated 90 deg to match the albedo) bound on arch_wood_siding + arch_wood_deck.
+   Score 65.19 (best 65.08). Remaining: extend the same pattern to the other textured slots as the packs allow.
+2. (rest of the owner's modernisation list unchanged - see owner-notes.md.)
+
 ## Top-10 worst problems (round 65 review, 2026-12-13; most important first, each with a test idea)
 Basis: round 65 (review) - full suite loop/runs/20261213-152311 - 13/13 PASS, VISUAL 64.73 (best 65.08, -0.35,
 ratchet safe), BUILD OK + UNIT 29/29 (build-20261213-152154), known_red empty, console clean (only editor-plugin

@@ -656,3 +656,26 @@
   fence_wood, wood_porch), gravel drive (Poly Haven gravel_ground / ambientCG Gravel), chimney fieldstone (rock_wall
   / ambientCG Rocks), then tree meshes for the sphere crowns.
 
+## Round 27 (area)
+- Owner note 2026-12-13 (textures are the job) -> S8 step (5), aimed at the worst cell bottom-centre-right (near
+  fence + posts + deck edge). Downloaded with curl (no login), logged in docs/ASSETS.md: Poly Haven
+  weathered_brown_planks (1.8 m) -> T_DeckPlanks; old_planks_02 (2 m) -> T_FencePost (vertical grain) and T_FenceRail
+  (rotated 90 deg so the grain runs along the rails). training_yard.py only: wood_deck (Deck, steps, Porch_Floor),
+  fence_wood (posts), fence_rail (rails), wood_post (striking posts) get texture + tiling_cm; colours unchanged.
+- A/B (area_refcam): baseline 63.02 -> raw-colour deck scan 63.03, BUT the deck top rendered as a blotchy blue-brown
+  camouflage (the scan's grey/brown stains split under the warm mean-preserving tint) -> grey luminance 63.02 (still
+  mottled) -> grey + high-pass (48 px blur removed) 63.02: clean warm-grey weathered boards with fine grain. Kept the
+  high-pass one: the 0.01 is noise and the picture is clearly closer. Final 63.02 (== best). Worst cells unchanged
+  (bottom-centre-right 0.40, upper-left 0.39, bottom-centre-left 0.35, upper-centre-right 0.34).
+- Proof: area_refcam + 5 checks (Deck, Porch_Floor, Fence_Front_Post_1, Fence_Front_Rail_1_1, StrikePost_1
+  textured == 1), all PASS. tools\build.ps1 BUILD OK + UNIT 13/13 (TilingPngs now checks 11 PNGs incl. the 3 new
+  ones); tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-003034), VISUAL 63.02; proportions unchanged (door 203,
+  rail 125, fence post 115, bag bottom 90, Manny 175.5).
+- Looked: refcam deck zoom ref | R26 | R27 - deck went from flat grey with seam strips to grain-textured grey wood;
+  the ref's fine board lines still only come from the Deck_Plank seam strips (2 px texture seams vanish in the mips
+  at refcam distance). Fence at refcam: barely different (rails are 2-4 px). Ground level (proportions, walk_ring):
+  rails show weathered grain along their length, posts and striking-post tops show vertical grain and knots - a clear
+  step up from flat tan boxes. smoke/gas_basics/walk_chase look as before; no error lines.
+- Next: S8 (5) rest - gravel drive (Poly Haven `gravel`/`gravel_floor`, pale warm), chimney fieldstone, porch/pergola
+  wood + foot-post stumps (`wood_porch`/`wood_sun`/`wood`), then tree meshes for the sphere crowns.
+

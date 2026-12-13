@@ -375,13 +375,18 @@ ARCH_GRASS_EXCLUDE = ("SM_Cabin", "SM_SideDeck", "SM_Pergola", "SM_SteppingStone
 # cool grey in the skylit shade ((56,62,61) gable vs ref (61,55,47); chimney (65,73,75) vs (81,76,66);
 # rail/gate (67,67,59) vs (96,77,56)) -> warmer, lighter tints; the deck read too white -> mid value.
 ARCH_SLOT_MATS = {
-    "wood_siding":     {"color": [0.51, 0.36, 0.24], "roughness": 0.85, "texture": "T_CabinSiding", "tiling_cm": 200},
+    # R67 (owner modernisation item 1): the SAME pack's matching nor_dx + rough maps (rotated 90 deg like
+    # the albedo, 2k -> 1024 8-bit, sRGB off) give the siding grain relief + wear roughness; A/B target.
+    "wood_siding":     {"color": [0.51, 0.36, 0.24], "roughness": 0.85, "texture": "T_CabinSiding", "tiling_cm": 200,
+                        "normal_texture": "T_CabinSiding_NM", "roughness_texture": "T_CabinSiding_R"},
     "roof_shingle":    {"color": [0.34, 0.24, 0.17], "roughness": 0.9, "texture": "T_RoofShingle", "tiling_cm": 290},
     "stone_chimney":   {"color": [0.53, 0.41, 0.3], "roughness": 0.95, "texture": "T_ChimneyStone", "tiling_cm": 200},
     # R64 (owner addendum C / top-10 #7): deck-top patch medians ref (107.5,105,102) vs render
     # (98,105,107) -> per-channel ratio (1.097,1.0,0.953); rotate the tint warm (R up, B down)
     # by that ratio so the shaded deck reads weathered brown, not cool grey.
-    "wood_deck":       {"color": [0.61, 0.47, 0.36], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180},
+    # R67: same pack's nor_dx + rough maps (NO rotation - the albedo's grey/high-pass is colour-only).
+    "wood_deck":       {"color": [0.61, 0.47, 0.36], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180,
+                        "normal_texture": "T_DeckPlanks_NM", "roughness_texture": "T_DeckPlanks_R"},
     "wood_post":       {"color": [0.6, 0.42, 0.26], "roughness": 0.85, "texture": "T_FencePost", "tiling_cm": 100},
     "wood_fence_post": {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100},
     "wood_rail":       {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100},

@@ -978,9 +978,15 @@ bool FFSTextureTilingTest::RunTest(const FString& Parameters)
 			{
 				const TSharedPtr<FJsonObject>* MatObj = nullptr;
 				FString Tex;
-				if (!M.Value.IsValid() || !M.Value->TryGetObject(MatObj) || !(*MatObj)->TryGetStringField(TEXT("texture"), Tex)) { continue; }
-				++Referenced;
-				AddErrorIfFalse(Names.Contains(Tex), FString::Printf(TEXT("area %s material '%s' names texture '%s' but %s/%s.png does not exist"), *A, *M.Key, *Tex, *TexDir, *Tex));
+				if (!M.Value.IsValid() || !M.Value->TryGetObject(MatObj)) { continue; }
+				// R67: normal_texture / roughness_texture name the same T_*.png pool as "texture".
+				for (const TCHAR* Field : { TEXT("texture"), TEXT("normal_texture"), TEXT("roughness_texture") })
+				{
+					if ((*MatObj)->TryGetStringField(Field, Tex))
+					{
+						if (FCString::Stricmp(TEXT("texture"), Field) == 0) { ++Referenced; }						AddErrorIfFalse(Names.Contains(Tex), FString::Printf(TEXT("area %s material '%s' names %s '%s' but %s/%s.png does not exist"), *A, *M.Key, Field, *Tex, *TexDir, *Tex));
+					}
+				}
 			}
 		}
 		AddInfo(FString::Printf(TEXT("%d area materials reference a texture; %d T_*.png checked"), Referenced, Names.Num()));
@@ -1126,6 +1132,12 @@ bool FFSTexturedMaterialTest::RunTest(const FString& Parameters)
 	AddErrorIfFalse(Vectors.Contains(TEXT("Tint")), TEXT("no vector parameter 'Tint'"));
 	AddErrorIfFalse(Scalars.Contains(TEXT("TileSize")) && Scalars.Contains(TEXT("Roughness")), TEXT("missing scalar 'TileSize'/'Roughness'"));
 	AddErrorIfFalse(Textures.Contains(TEXT("BaseTexture")), TEXT("no texture parameter 'BaseTexture'"));
+	// R67 (owner modernisation item 1): optional PBR maps - NormalTexture/RoughnessTexture sampled with the
+	// albedo's triplanar UVs; NormalStrength/RoughnessMix scalar the flat fallbacks (default 0).
+	AddErrorIfFalse(Textures.Contains(TEXT("NormalTexture")) && Textures.Contains(TEXT("RoughnessTexture")),
+		TEXT("missing texture parameter 'NormalTexture'/'RoughnessTexture' (rerun make_textured_material.py)"));
+	AddErrorIfFalse(Scalars.Contains(TEXT("NormalStrength")) && Scalars.Contains(TEXT("RoughnessMix")),
+		TEXT("missing scalar 'NormalStrength'/'RoughnessMix'"));
 
 	// The step-(3) contract: a dynamic instance can bind all three parameter kinds and read the scalars back.
 	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Mat, GetTransientPackage());
@@ -1134,6 +1146,8 @@ bool FFSTexturedMaterialTest::RunTest(const FString& Parameters)
 	MID->SetVectorParameterValue(TEXT("Tint"), FLinearColor(0.4f, 0.3f, 0.2f, 1.f));
 	MID->SetScalarParameterValue(TEXT("TileSize"), 150.f);
 	MID->SetScalarParameterValue(TEXT("Roughness"), 0.7f);
+	MID->SetScalarParameterValue(TEXT("NormalStrength"), 1.f);
+	MID->SetScalarParameterValue(TEXT("RoughnessMix"), 1.f);
 	FLinearColor Tint;
 	AddErrorIfFalse(MID->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("Tint")), Tint)
 		&& FMath::IsNearlyEqual(Tint.R, 0.4f) && FMath::IsNearlyEqual(Tint.G, 0.3f), TEXT("Tint did not round-trip"));
@@ -1142,7 +1156,12 @@ bool FFSTexturedMaterialTest::RunTest(const FString& Parameters)
 		&& FMath::IsNearlyEqual(TileSize, 150.f), TEXT("TileSize did not round-trip"));
 	AddErrorIfFalse(MID->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Roughness")), Roughness)
 		&& FMath::IsNearlyEqual(Roughness, 0.7f), TEXT("Roughness did not round-trip"));
-	AddInfo(TEXT("M_FS_Textured: BaseTexture/Tint/TileSize/Roughness contract OK"));
+	float NStr = 0.f, RMix = 0.f;
+	AddErrorIfFalse(MID->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("NormalStrength")), NStr)
+		&& FMath::IsNearlyEqual(NStr, 1.f, 1e-6f), TEXT("NormalStrength did not round-trip"));
+	AddErrorIfFalse(MID->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("RoughnessMix")), RMix)
+		&& FMath::IsNearlyEqual(RMix, 1.f, 1e-6f), TEXT("RoughnessMix did not round-trip"));
+	AddInfo(TEXT("M_FS_Textured: BaseTexture/Tint/TileSize/Roughness + Normal/Roughness maps contract OK"));
 	return true;
 }
 
@@ -1157,21 +1176,33 @@ bool FFSAreaTexturedMaterialTest::RunTest(const FString& Parameters)
 	FString Error;
 	const FString Json = TEXT(R"JSON({ "name": "tex",
 	  "materials": { "siding": {"color": [0.30,0.20,0.10], "roughness": 0.8, "texture": "T_Wood", "tiling_cm": 150},
+	                 "pbr":    {"color": [0.46,0.38,0.29], "roughness": 0.85, "texture": "T_CabinSiding",
+	                            "normal_texture": "T_CabinSiding_NM", "roughness_texture": "T_CabinSiding_R", "tiling_cm": 200},
 	                 "ghost":  {"color": [0.20,0.40,0.60], "texture": "T_DoesNotExist"},
 	                 "plain":  {"color": [0.5,0.5,0.5]} },
 	  "objects": [
 	    { "name": "Wall", "shape": "cube", "pos": [0,0,100], "size": [400,20,200], "mat": "siding" },
+	    { "name": "Pbr", "shape": "cube", "pos": [300,0,50], "size": [100,100,100], "mat": "pbr" },
 	    { "name": "Ghost", "shape": "cube", "pos": [600,0,50], "size": [100,100,100], "mat": "ghost" },
 	    { "name": "Plain", "shape": "cube", "pos": [900,0,50], "size": [100,100,100], "mat": "plain" }
 	  ] })JSON");
 	if (!FFSAreaDef::Parse(Json, Def, Error)) { AddError(TEXT("parse failed: ") + Error); return true; }
 	AddErrorIfFalse(Def.Materials[TEXT("siding")].Texture == TEXT("T_Wood") && FMath::IsNearlyEqual(Def.Materials[TEXT("siding")].TilingCm, 150.f),
 		TEXT("texture / tiling_cm parsed"));
+	AddErrorIfFalse(Def.Materials[TEXT("pbr")].NormalTexture == TEXT("T_CabinSiding_NM")
+		&& Def.Materials[TEXT("pbr")].RoughnessTexture == TEXT("T_CabinSiding_R"),
+		TEXT("normal_texture / roughness_texture parsed"));
+	AddErrorIfFalse(Def.Materials[TEXT("siding")].NormalTexture.IsEmpty() && Def.Materials[TEXT("plain")].RoughnessTexture.IsEmpty(),
+		TEXT("untextured material keeps flat PBR fallbacks"));
 	AddErrorIfFalse(Def.Materials[TEXT("plain")].Texture.IsEmpty() && FMath::IsNearlyEqual(Def.Materials[TEXT("plain")].TilingCm, 200.f),
 		TEXT("untextured material keeps defaults"));
 	FFSAreaDef Bad;
 	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"materials":{"m":{"color":[1,1,1],"texture":"../../secret"}}})"), Bad, Error), TEXT("path-like texture name rejected"));
 	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"materials":{"m":{"color":[1,1,1],"texture":"T_Wood","tiling_cm":0}}})"), Bad, Error), TEXT("tiling_cm 0 rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"materials":{"m":{"color":[1,1,1],"normal_texture":"T_CabinSiding_NM"}}})"), Bad, Error),
+		TEXT("normal_texture without texture rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"materials":{"m":{"color":[1,1,1],"texture":"T_Wood","normal_texture":"../evil"}}})"), Bad, Error),
+		TEXT("path-like normal_texture rejected"));
 
 	// Tint maths: mean(texture) * tint == target colour; a black texture is left white.
 	const FLinearColor T = AFSAreaBuilder::TextureTint(FLinearColor(0.3f, 0.2f, 0.1f), FLinearColor(0.6f, 0.4f, 0.05f));
@@ -1191,6 +1222,17 @@ bool FFSAreaTexturedMaterialTest::RunTest(const FString& Parameters)
 	}
 	FLinearColor Unused;
 	AddErrorIfFalse(AFSAreaBuilder::LoadTilingTexture(TEXT("T_DoesNotExist"), GetTransientPackage(), Unused) == nullptr, TEXT("missing PNG -> nullptr"));
+
+	// R67: bLinear load of a real normal map - sRGB OFF, mean in raw bytes (a DX normal averages blue-high).
+	FLinearColor NMean;
+	UTexture2D* NTex = AFSAreaBuilder::LoadTilingTexture(TEXT("T_CabinSiding_NM"), GetTransientPackage(), NMean, /*bLinear=*/true);
+	AddErrorIfFalse(NTex != nullptr, TEXT("T_CabinSiding_NM loads"));
+	if (NTex)
+	{
+		AddErrorIfFalse(!NTex->SRGB && NTex->GetNumMips() == 11, TEXT("normal map: sRGB off, full mip chain"));
+		AddErrorIfFalse(NMean.B > 0.85f && NMean.B > NMean.R && NMean.R > 0.2f,
+			FString::Printf(TEXT("normal mean %s (blue-high raw bytes)"), *NMean.ToString()));
+	}
 
 	// Builder: textured MID on the wall, flat fallback on the ghost, untouched flat material on the plain box.
 	FSTest::FScopedTestWorld TW;
@@ -1218,6 +1260,32 @@ bool FFSAreaTexturedMaterialTest::RunTest(const FString& Parameters)
 		const bool bTint = Wall->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("Tint")), Tint);
 		AddErrorIfFalse(bTint && Tex && FMath::IsNearlyEqual(Tint.R * Mean.R, 0.3f, 1e-3f) && FMath::IsNearlyEqual(Tint.G * Mean.G, 0.2f, 1e-3f)
 			&& FMath::IsNearlyEqual(Tint.B * Mean.B, 0.1f, 1e-3f), FString::Printf(TEXT("Wall tint %s keeps the mean"), *Tint.ToString()));
+	}
+	// R67: the pbr material binds both maps and flips the mix scalars; the mapless siding keeps the flat fallback.
+	UMaterialInstanceDynamic* Pbr = MidOf(TEXT("Pbr"));
+	AddErrorIfFalse(Pbr && Pbr->Parent && Pbr->Parent->GetPathName() == TexturedParent, TEXT("Pbr parent is M_FS_Textured"));
+	if (Pbr)
+	{
+		UTexture* NBound = nullptr;
+		AddErrorIfFalse(Pbr->GetTextureParameterValue(FHashedMaterialParameterInfo(TEXT("NormalTexture")), NBound) && NBound
+			&& NBound == B->FindLoadedTexture(TEXT("T_CabinSiding_NM")), TEXT("Pbr NormalTexture bound to the loaded PNG"));
+		UTexture* RBound = nullptr;
+		AddErrorIfFalse(Pbr->GetTextureParameterValue(FHashedMaterialParameterInfo(TEXT("RoughnessTexture")), RBound) && RBound
+			&& RBound == B->FindLoadedTexture(TEXT("T_CabinSiding_R")), TEXT("Pbr RoughnessTexture bound to the loaded PNG"));
+		float NS = 0.f, RM = 0.f;
+		AddErrorIfFalse(Pbr->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("NormalStrength")), NS) && FMath::IsNearlyEqual(NS, 1.f, 1e-6f),
+			TEXT("Pbr NormalStrength = 1"));
+		AddErrorIfFalse(Pbr->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("RoughnessMix")), RM) && FMath::IsNearlyEqual(RM, 1.f, 1e-6f),
+			TEXT("Pbr RoughnessMix = 1"));
+	}
+	if (Wall)
+	{
+		// Unset texture params fall back to the engine DefaultTexture placeholder, so the flat-fallback
+		// check is "siding resolves to the placeholder, never to a loaded PBR map".
+		UTexture* WBound = nullptr;
+		Wall->GetTextureParameterValue(FHashedMaterialParameterInfo(TEXT("NormalTexture")), WBound);
+		AddErrorIfFalse(WBound != B->FindLoadedTexture(TEXT("T_CabinSiding_NM")),
+			TEXT("flat fallback: siding must not resolve NormalTexture to a PBR map"));
 	}
 	double WallTex = -1, GhostTex = -1;
 	AddErrorIfFalse(B->GetObjectNumber(TEXT("Wall"), TEXT("textured"), WallTex) && WallTex == 1.0

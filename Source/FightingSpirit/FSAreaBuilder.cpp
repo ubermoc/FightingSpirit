@@ -129,7 +129,15 @@ namespace
 		}
 		M->TryGetStringField(TEXT("texture2"), Mat.Texture2);
 		M->TryGetStringField(TEXT("macro_texture"), Mat.MacroTexture);
-		for (const FString* T : { &Mat.Texture2, &Mat.MacroTexture })
+		// R67 (owner modernisation item 1): optional PBR maps for the albedo scan (M_FS_Textured only).
+		M->TryGetStringField(TEXT("normal_texture"), Mat.NormalTexture);
+		M->TryGetStringField(TEXT("roughness_texture"), Mat.RoughnessTexture);
+		if ((!Mat.NormalTexture.IsEmpty() || !Mat.RoughnessTexture.IsEmpty()) && Mat.Texture.IsEmpty())
+		{
+			Err = FString::Printf(TEXT("%s normal_texture/roughness_texture need a 'texture' (M_FS_Textured path)"), *Ctx);
+			return false;
+		}
+		for (const FString* T : { &Mat.Texture2, &Mat.MacroTexture, &Mat.NormalTexture, &Mat.RoughnessTexture })
 		{
 			if (!T->IsEmpty() && AFSAreaBuilder::TextureFilePath(*T).IsEmpty())
 			{
@@ -788,7 +796,7 @@ FLinearColor AFSAreaBuilder::TextureTint(const FLinearColor& TargetMean, const F
 	return FLinearColor(Ch(TargetMean.R, TextureMeanLinear.R), Ch(TargetMean.G, TextureMeanLinear.G), Ch(TargetMean.B, TextureMeanLinear.B), 1.f);
 }
 
-UTexture2D* AFSAreaBuilder::LoadTilingTexture(const FString& Name, UObject* Outer, FLinearColor& OutMeanLinear)
+UTexture2D* AFSAreaBuilder::LoadTilingTexture(const FString& Name, UObject* Outer, FLinearColor& OutMeanLinear, bool bLinear)
 {
 	OutMeanLinear = FLinearColor::Black;
 	const FString Path = TextureFilePath(Name);
@@ -805,13 +813,18 @@ UTexture2D* AFSAreaBuilder::LoadTilingTexture(const FString& Name, UObject* Oute
 	}
 
 	// Linear working copy: the mean and the box-filtered mips are computed in linear light (averaging sRGB
-	// bytes would darken every mip and shift the distant colour away from the calibrated mean).
+	// bytes would darken every mip and shift the distant colour away from the calibrated mean). bLinear
+	// (normal/roughness maps, R67) skips the sRGB decode: their bytes are already data, not colour.
+	auto ToLinear = [bLinear](const FColor& C)
+	{
+		return bLinear ? FLinearColor(C.R / 255.f, C.G / 255.f, C.B / 255.f, 1.f) : FLinearColor(C);
+	};
 	int32 W = Img.SizeX, H = Img.SizeY;
 	const FColor* Src = reinterpret_cast<const FColor*>(Img.RawData.GetData());
 	TArray<FLinearColor> Lin;
 	Lin.SetNumUninitialized(W * H);
 	FLinearColor Sum = FLinearColor(0.f, 0.f, 0.f, 0.f);
-	for (int32 i = 0; i < W * H; ++i) { Lin[i] = FLinearColor(Src[i]); Sum += Lin[i]; }
+	for (int32 i = 0; i < W * H; ++i) { Lin[i] = ToLinear(Src[i]); Sum += Lin[i]; }
 	OutMeanLinear = Sum / static_cast<float>(W * H);
 	OutMeanLinear.A = 1.f;
 
@@ -833,6 +846,16 @@ UTexture2D* AFSAreaBuilder::LoadTilingTexture(const FString& Name, UObject* Oute
 		FMemory::Memcpy(Dst, Data, static_cast<int64>(MW) * MH * sizeof(FColor));
 		Mip->BulkData.Unlock();
 	};
+	// mip bytes: albedo path re-encodes linear -> sRGB; bLinear keeps raw bytes (no colour encoding)
+	auto ToMipByte = [bLinear](const FLinearColor& C)
+	{
+		if (bLinear)
+		{
+			auto Ch = [](float V) { return static_cast<uint8>(FMath::Clamp(V * 255.f + 0.5f, 0.f, 255.f)); };
+			return FColor(Ch(C.R), Ch(C.G), Ch(C.B), 255);
+		}
+		return C.ToFColor(true);
+	};
 	AddMip(W, H, Src);
 	TArray<FColor> Bytes;
 	while (W > 1 || H > 1)
@@ -849,7 +872,7 @@ UTexture2D* AFSAreaBuilder::LoadTilingTexture(const FString& Name, UObject* Oute
 				const int32 y0 = FMath::Min(2 * y, H - 1), y1 = FMath::Min(2 * y + 1, H - 1);
 				const FLinearColor C = (Lin[y0 * W + x0] + Lin[y0 * W + x1] + Lin[y1 * W + x0] + Lin[y1 * W + x1]) * 0.25f;
 				Next[y * NW + x] = C;
-				Bytes[y * NW + x] = C.ToFColor(true);
+				Bytes[y * NW + x] = ToMipByte(C);
 			}
 		}
 		AddMip(NW, NH, Bytes.GetData());
@@ -858,7 +881,7 @@ UTexture2D* AFSAreaBuilder::LoadTilingTexture(const FString& Name, UObject* Oute
 		H = NH;
 	}
 
-	Tex->SRGB = true;
+	Tex->SRGB = !bLinear;
 	Tex->AddressX = TA_Wrap;
 	Tex->AddressY = TA_Wrap;
 	Tex->Filter = TF_Trilinear;
@@ -887,8 +910,30 @@ UMaterialInstanceDynamic* AFSAreaBuilder::MakeTexturedMaterial(const FString& Ma
 	MID->SetVectorParameterValue(TEXT("Tint"), Tint);
 	MID->SetScalarParameterValue(TEXT("TileSize"), M.TilingCm);
 	MID->SetScalarParameterValue(TEXT("Roughness"), M.Roughness);
-	UE_LOG(LogFSArea, Log, TEXT("Material '%s': texture %s tile %.0f cm, tint (%.3f, %.3f, %.3f) for mean (%.3f, %.3f, %.3f)"),
-		*MatName, *M.Texture, M.TilingCm, Tint.R, Tint.G, Tint.B, M.Color.R, M.Color.G, M.Color.B);
+	// R67 (owner modernisation item 1): optional PBR maps for the same scan. The strength/mix scalars are
+	// the flat fallbacks: unbound maps leave them at the material default 0 (flat normal / scalar roughness).
+	FLinearColor Mean2;
+	if (!M.NormalTexture.IsEmpty())
+	{
+		if (UTexture2D* NTex = GetTexture(M.NormalTexture, Mean2, /*bLinear=*/true))
+		{
+			MID->SetTextureParameterValue(TEXT("NormalTexture"), NTex);
+			MID->SetScalarParameterValue(TEXT("NormalStrength"), 1.f);
+		}
+	}
+	FLinearColor Mean3;
+	if (!M.RoughnessTexture.IsEmpty())
+	{
+		if (UTexture2D* RTex = GetTexture(M.RoughnessTexture, Mean3, /*bLinear=*/true))
+		{
+			MID->SetTextureParameterValue(TEXT("RoughnessTexture"), RTex);
+			MID->SetScalarParameterValue(TEXT("RoughnessMix"), 1.f);
+		}
+	}
+	UE_LOG(LogFSArea, Log, TEXT("Material '%s': texture %s%s%s tile %.0f cm, tint (%.3f, %.3f, %.3f) for mean (%.3f, %.3f, %.3f)"),
+		*MatName, *M.Texture, M.NormalTexture.IsEmpty() ? TEXT("") : TEXT(" +normal"),
+		M.RoughnessTexture.IsEmpty() ? TEXT("") : TEXT(" +rough"),
+		M.TilingCm, Tint.R, Tint.G, Tint.B, M.Color.R, M.Color.G, M.Color.B);
 	return MID;
 }
 
@@ -932,7 +977,7 @@ UMaterialInterface* AFSAreaBuilder::GetMaterial(const FString& MatName)
 	return MID;
 }
 
-UTexture2D* AFSAreaBuilder::GetTexture(const FString& Name, FLinearColor& OutMean)
+UTexture2D* AFSAreaBuilder::GetTexture(const FString& Name, FLinearColor& OutMean, bool bLinear)
 {
 	OutMean = FLinearColor::Black;
 	if (Name.IsEmpty()) { return nullptr; }
@@ -941,7 +986,7 @@ UTexture2D* AFSAreaBuilder::GetTexture(const FString& Name, FLinearColor& OutMea
 		OutMean = TextureMeans.FindRef(Name);
 		return Cached->Get();
 	}
-	UTexture2D* Tex = LoadTilingTexture(Name, this, OutMean);
+	UTexture2D* Tex = LoadTilingTexture(Name, this, OutMean, bLinear);
 	if (!Tex) { return nullptr; }
 	TextureCache.Add(Name, Tex);
 	TextureMeans.Add(Name, OutMean);

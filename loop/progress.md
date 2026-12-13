@@ -2,29 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 27 (area)
-- Owner note 2026-12-13 (textures are the job) -> S8 step (5), aimed at the worst cell bottom-centre-right (near
-  fence + posts + deck edge). Downloaded with curl (no login), logged in docs/ASSETS.md: Poly Haven
-  weathered_brown_planks (1.8 m) -> T_DeckPlanks; old_planks_02 (2 m) -> T_FencePost (vertical grain) and T_FenceRail
-  (rotated 90 deg so the grain runs along the rails). training_yard.py only: wood_deck (Deck, steps, Porch_Floor),
-  fence_wood (posts), fence_rail (rails), wood_post (striking posts) get texture + tiling_cm; colours unchanged.
-- A/B (area_refcam): baseline 63.02 -> raw-colour deck scan 63.03, BUT the deck top rendered as a blotchy blue-brown
-  camouflage (the scan's grey/brown stains split under the warm mean-preserving tint) -> grey luminance 63.02 (still
-  mottled) -> grey + high-pass (48 px blur removed) 63.02: clean warm-grey weathered boards with fine grain. Kept the
-  high-pass one: the 0.01 is noise and the picture is clearly closer. Final 63.02 (== best). Worst cells unchanged
-  (bottom-centre-right 0.40, upper-left 0.39, bottom-centre-left 0.35, upper-centre-right 0.34).
-- Proof: area_refcam + 5 checks (Deck, Porch_Floor, Fence_Front_Post_1, Fence_Front_Rail_1_1, StrikePost_1
-  textured == 1), all PASS. tools\build.ps1 BUILD OK + UNIT 13/13 (TilingPngs now checks 11 PNGs incl. the 3 new
-  ones); tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-003034), VISUAL 63.02; proportions unchanged (door 203,
-  rail 125, fence post 115, bag bottom 90, Manny 175.5).
-- Looked: refcam deck zoom ref | R26 | R27 - deck went from flat grey with seam strips to grain-textured grey wood;
-  the ref's fine board lines still only come from the Deck_Plank seam strips (2 px texture seams vanish in the mips
-  at refcam distance). Fence at refcam: barely different (rails are 2-4 px). Ground level (proportions, walk_ring):
-  rails show weathered grain along their length, posts and striking-post tops show vertical grain and knots - a clear
-  step up from flat tan boxes. smoke/gas_basics/walk_chase look as before; no error lines.
-- Next: S8 (5) rest - gravel drive (Poly Haven `gravel`/`gravel_floor`, pale warm), chimney fieldstone, porch/pergola
-  wood + foot-post stumps (`wood_porch`/`wood_sun`/`wood`), then tree meshes for the sphere crowns.
-
 ## Round 28 (bugs -> textures per owner note)
 - Job label was "bugs", but owner note 2026-12-13 says textures override round rotation regardless of label, and no
   known_red scenario / ENGINE error / failing check existed (suite 6/6, console clean). Continued S8 step (5):
@@ -894,3 +871,31 @@ ock_wall is the owner-note pick.
 - Gotcha (lessons.md): FMath::IsNearlyEqual(V, 0.7) with default tolerance returned false for V=0.699999988
   (diff 1.2e-8, tol 1e-4) inside the automation test; explicit 1e-6 tolerances added + comment pinning why.
 - -All 13/13 PASS (20261213-155352), VISUAL 65.08 = best kept (65.09/65.08 across runs = noise band), baseline 64.76 -> +0.32; known_red empty, proportions + gas + scatter measures green. Nothing committed - runner commits on loop.
+
+## Round 67 (build) - PBR textures: normal + roughness maps on M_FS_Textured (owner modernisation item 1).
+- Maps (docs/ASSETS.md, 2 new rows): Poly Haven dark_planks + weathered_brown_planks nor_dx + rough @2k ->
+  1024 8-bit RGB PNG (Content/Textures/T_CabinSiding_NM/_R.png, T_DeckPlanks_NM/_R.png). Cabin maps rotated
+  90 deg CCW to match the T_CabinSiding albedo rotation (verified by MAD 1.41 vs 30.3/27.4 for other
+  directions); deck maps NOT rotated (albedo's grey/high-pass is colour-only). nor_dx = UE convention, no flip.
+- Generator (Content/Data/make_textured_material.py): +4 params - NormalTexture/RoughnessTexture (texture,
+  default none), NormalStrength/RoughnessMix (scalar, default 0 = flat); same triplanar UVs as albedo;
+  N = tex*2-1, lerp((0,0,1), N, NormalStrength), normalize -> MP_NORMAL; rough = lerp(Roughness, texR,
+  RoughnessMix) -> MP_ROUGHNESS. /Game/Materials/M_FS_Textured regenerated headless (6 params, 3 outputs).
+- C++ (FSAreaBuilder): FFSAreaMaterial.NormalTexture/RoughnessTexture; JSON fields normal_texture/
+  roughness_texture (plain-name validated, require 'texture'); LoadTilingTexture(..., bLinear=false) loads
+  normal/rough maps with SRGB off, mean + mips in raw bytes; MakeTexturedMaterial binds both maps and sets
+  the mix scalars to 1 (unbound = flat fallback, tint contract untouched - tint still albedo-mean only).
+- Tests: FS.Assets.TexturedMaterial pins the 4 new params + MID round-trip; FS.Textures.TilingPngs checks
+  the new JSON fields name real PNGs; FS.Area.TexturedMaterials parses both fields, rejects normal_texture
+  without texture / path-like names, loads T_CabinSiding_NM bLinear (sRGB off, 11 mips, blue-high mean),
+  and the builder binds both maps with mix=1 while siding keeps the flat fallback. Gotcha: an unset texture
+  param resolves to the engine DefaultTexture placeholder, not null. BUILD OK + UNIT 29/29 (build-20261213-162743).
+- Area: ARCH_SLOT_MATS wood_siding + wood_deck gained the maps - that is where cabin/deck actually render
+  (top-level wood_cabin/wood_deck are unreferenced definitions; a first attempt there bound nothing visible).
+  wood_siding shares T_CabinSiding, rotated maps apply as-is.
+- Proof: BUILD OK; -Scenario area_refcam,proportions PASS (20261213-163203) VISUAL 65.19 vs best 65.08 (+0.11,
+  ratchet safe); log shows 'arch_wood_siding ... +normal +rough' / 'arch_wood_deck ... +normal +rough';
+  crops side_deck sheet opened: deck reads planked/worn like the ref instead of flat grain (crop metric 38.5
+  vs 38.8 = noise). -All 13/13 PASS (20261213-163259), VISUAL 65.19, known_red empty, nothing committed.
+- Research angle (round mod 6 = 1, Epic 5.9 docs): nothing new beyond the R30 FBXNIM note - MP_NORMAL +
+  tangent-space DX normals via transient UTexture2D is the documented path; no engine-side change needed.
