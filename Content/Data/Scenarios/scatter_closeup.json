@@ -1,0 +1,76 @@
+{
+  "name": "scatter_closeup",
+  "area": "training_yard",
+  "timeout": 40,
+  "steps": [
+    {
+      "wait": 3.0
+    },
+    {
+      "measure": [
+        "object.Lawn_Yard.instances",
+        "object.Lawn_Front.instances",
+        "object.Crop_Lettuce_Demo.instances"
+      ]
+    },
+    {
+      "check": "object.Lawn_Yard.instances",
+      "op": ">=",
+      "value": 60000,
+      "label": "visuals overhaul: the yard lawn carries real 3-D grass tufts (~70/m2 scatter, not a flat texture)"
+    },
+    {
+      "check": "object.Lawn_Yard.instances",
+      "op": "<=",
+      "value": 200000,
+      "label": "lawn scatter stays inside the instance budget"
+    },
+    {
+      "check": "object.Lawn_Front.instances",
+      "op": ">=",
+      "value": 10000,
+      "label": "the front lawn (gate side) is scattered too"
+    },
+    {
+      "check": "object.Crop_Lettuce_Demo.instances",
+      "op": ">=",
+      "value": 12,
+      "label": "the crop-row demo places one row of lettuce plants (rows scatter)"
+    },
+    {
+      "camera": {
+        "pos": [-760, -420, 45],
+        "rot": [-14, 40, 0],
+        "fov": 60
+      }
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "lawn_closeup"
+    },
+    {
+      "camera": {
+        "pos": [1900, -380, 90],
+        "rot": [-10, 25, 0],
+        "fov": 55
+      }
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "crop_row"
+    },
+    {
+      "camera": "refcam"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "refcam_scatter"
+    }
+  ]
+}

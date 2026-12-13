@@ -885,6 +885,72 @@ def build_hills():
     # tree line starts v78-80, while our two leftmost tree-line crowns (tops v55/v60) darkened v55-77.
 
 
+
+# ----------------------------------------------------------------------------------------------
+# Visuals overhaul (owner 2026-12-13): instanced grass scatter (FSAreaBuilder top-level "scatter").
+# ----------------------------------------------------------------------------------------------
+# Owner complaint #1: "grass reads as a flat texture on the floor". The mown lawn planes keep their
+# calibrated textured albedo, and real 3-D short-lawn tufts (scripts/blender/vegetation/
+# build_lawn_tufts.py, 30 cm clumps of 4-9 cm blades, vertex-coloured dark base -> light tips)
+# plus a few MegaKit clover / short-grass clumps are scattered over them, ~70 per m2 (~5x tuft
+# coverage). Exclusions are DERIVED from the generated objects (anything standing on the ground
+# with a footprint >= 0.1 m2: cabin, deck, ring, drive, path stones, garden beds, pergola ...)
+# so the grass never pokes through floors and follows future layout edits automatically.
+# Budget: ~150-200k instances total (FSAreaBuilder caps 400k); no shadows (perf) and a 60 m cull
+# so the refcam (~20-60 m from the lawn) still sees the blades.
+# ONE crop-row demo (lettuce, native Quaternius Crops colours) on Garden_Bed_1 between rows 1-2.
+# The integration pass places the rest (meadow edges, flower strips, crop beds).
+LAWN_MESHES = ["/Game/Meshes/Vegetation/SM_LawnTuft_A", "/Game/Meshes/Vegetation/SM_LawnTuft_B",
+               "/Game/Meshes/Vegetation/SM_Clover_1", "/Game/Meshes/Vegetation/SM_Grass_Common_Short"]
+LAWN_WEIGHTS = [0.47, 0.41, 0.05, 0.07]
+LAWN_DENSITY = 70.0        # tufts per m2
+LAWN_CULL = 6000           # cm
+NO_GRASS_SKIP = ("Ground", "Yard_Lawn", "Front_Lawn")
+NO_GRASS_PREFIX = ("Field_", "Hill_")
+
+
+def _rect_region(o, margin=0.0):
+    t = "ellipse" if o["shape"] in ("cylinder", "sphere", "cone") else "rect"
+    return {"type": t, "center": [round(o["pos"][0], 1), round(o["pos"][1], 1)],
+            "size": [round(o["size"][0] + 2 * margin, 1), round(o["size"][1] + 2 * margin, 1)],
+            "yaw": round(o["rot"][1], 1)}
+
+
+def grass_exclusions():
+    """Ground-contact footprints (bottom <= 25 cm, footprint >= 0.1 m2) from the generated objects."""
+    ex = []
+    for o in OBJ:
+        n = o.get("name", "")
+        if n in NO_GRASS_SKIP or n.startswith(NO_GRASS_PREFIX) or o["mat"].startswith("/Game/"):
+            continue
+        if abs(o["rot"][0]) > 1 or abs(o["rot"][2]) > 1:
+            continue                                   # tilted boards (roof slopes, braces)
+        bottom = o["pos"][2] - o["size"][2] / 2
+        if bottom > 25 or o["size"][0] * o["size"][1] < 1000:
+            continue
+        ex.append(_rect_region(o, margin=8.0))
+    return ex
+
+
+def build_scatter():
+    by = {o.get("name"): o for o in OBJ if o.get("name")}
+    ex = grass_exclusions()
+    yard, front = by["Yard_Lawn"], by["Front_Lawn"]
+    common = {"meshes": LAWN_MESHES, "weights": LAWN_WEIGHTS, "density": LAWN_DENSITY, "height": [4.5, 10.0],
+              "scale_z_jitter": 0.25, "tilt_max": 8, "z_offset": 0.0, "tint_jitter": 0.12, "dry_jitter": 0.3,
+              "cull_distance": [LAWN_CULL - 1500, LAWN_CULL], "cast_shadow": False}
+    lawn_yard = {"name": "Lawn_Yard", **common, "seed": 101, "region": _rect_region(yard), "exclude": ex}
+    lawn_front = {"name": "Lawn_Front", **common, "seed": 202, "region": _rect_region(front),
+                  "exclude": ex + [_rect_region(yard)]}
+    bed = by["Garden_Bed_1"]
+    f = Frame(bed["pos"], bed["rot"][1])
+    half = (bed["size"][0] - 120) / 2 - 20
+    crops = {"name": "Crop_Lettuce_Demo", "meshes": ["/Game/Meshes/Crops/SM_Lettuce_3", "/Game/Meshes/Crops/SM_Lettuce_4"],
+             "weights": [0.6, 0.4], "rows": {"start": r1(f.w(-half, -150))[:2], "end": r1(f.w(half, -150))[:2],
+                                             "count": 1, "spacing": 100, "step": 42, "jitter": 4},
+             "height": [24, 34], "tilt_max": 4, "seed": 303, "tint_jitter": 0.08, "cull_distance": 12000}
+    return [lawn_yard, lawn_front, crops]
+
 def build():
     OBJ.clear()
     EXPECT.clear()
@@ -916,6 +982,7 @@ def build():
             "overview": {"pos": r1((ring_c[0] - 2600, ring_c[1] - 1400, 1800)), "rot": [-30.0, 25.0, 0.0], "fov": 60.0},
         },
         "objects": OBJ,
+        "scatter": build_scatter(),
         # R9 (critic: "remove the two stray humanoid mannequins"; the reference sand ring is empty):
         # the GAS target dummy moves out of the ring to the open field left-behind of the cabin,
         # OUTSIDE the refcam horizontal fov (yaw from the camera ~ -76 deg vs the 25.5 deg half-fov),

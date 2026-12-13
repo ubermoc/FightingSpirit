@@ -3,6 +3,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -15,6 +16,8 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "ImageUtils.h"
+#include "Math/RandomStream.h"
+#include "Math/Box2D.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "GameFramework/PlayerStart.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -71,6 +74,424 @@ namespace
 	{
 		return S == TEXT("cube") || S == TEXT("cylinder") || S == TEXT("sphere") || S == TEXT("cone")
 			|| S == TEXT("plane") || S == TEXT("prism");
+	}
+
+	// ----- visuals overhaul: material extras, scatter -------------------------------------------
+
+	bool ReadVec2(const TSharedPtr<FJsonValue>& V, FVector2D& Out)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+		if (!V.IsValid() || !V->TryGetArray(Arr) || Arr->Num() != 2) { return false; }
+		Out = FVector2D((*Arr)[0]->AsNumber(), (*Arr)[1]->AsNumber());
+		return true;
+	}
+
+	bool ReadVec2Field(const TSharedPtr<FJsonObject>& Obj, const TCHAR* Field, FVector2D& Out)
+	{
+		return Obj->HasField(Field) && ReadVec2(Obj->TryGetField(Field), Out);
+	}
+
+	/** A number or a [min,max] pair. Returns false when absent; Err set when malformed. */
+	bool ReadRange(const TSharedPtr<FJsonObject>& Obj, const TCHAR* Field, FVector2D& Out, FString& Err, const FString& Ctx)
+	{
+		const TSharedPtr<FJsonValue> V = Obj->TryGetField(Field);
+		if (!V.IsValid()) { return false; }
+		double N;
+		if (V->TryGetNumber(N)) { Out = FVector2D(N, N); return true; }
+		if (ReadVec2(V, Out)) { if (Out.X > Out.Y) { Swap(Out.X, Out.Y); } return true; }
+		Err = FString::Printf(TEXT("%s.%s must be a number or [min,max]"), *Ctx, Field);
+		return false;
+	}
+
+	bool ReadStringMap(const TSharedPtr<FJsonObject>& Obj, const TCHAR* Field, TMap<FString, FString>& Out, FString& Err, const FString& Ctx)
+	{
+		const TSharedPtr<FJsonObject>* M = nullptr;
+		if (!Obj->HasField(Field)) { return true; }
+		if (!Obj->TryGetObjectField(Field, M)) { Err = FString::Printf(TEXT("%s.%s must be an object"), *Ctx, Field); return false; }
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& P : (*M)->Values)
+		{
+			FString S;
+			if (!P.Value.IsValid() || P.Value->Type != EJson::String || !P.Value->TryGetString(S)) { Err = FString::Printf(TEXT("%s.%s.%s must be a string"), *Ctx, Field, *P.Key); return false; }
+			Out.Add(P.Key, S);
+		}
+		return true;
+	}
+
+	bool ParseMaterialExtras(const TSharedPtr<FJsonObject>& M, const FString& Key, FFSAreaMaterial& Mat, FString& Err)
+	{
+		const FString Ctx = TEXT("materials.") + Key;
+		M->TryGetStringField(TEXT("shader"), Mat.Shader);
+		Mat.Shader = Mat.Shader.ToLower();
+		if (!Mat.Shader.IsEmpty() && !AFSAreaBuilder::ShaderMaterialPath(Mat.Shader))
+		{
+			Err = FString::Printf(TEXT("%s.shader '%s' must be ground|patch|foliage"), *Ctx, *Mat.Shader);
+			return false;
+		}
+		M->TryGetStringField(TEXT("texture2"), Mat.Texture2);
+		M->TryGetStringField(TEXT("macro_texture"), Mat.MacroTexture);
+		for (const FString* T : { &Mat.Texture2, &Mat.MacroTexture })
+		{
+			if (!T->IsEmpty() && AFSAreaBuilder::TextureFilePath(*T).IsEmpty())
+			{
+				Err = FString::Printf(TEXT("%s texture '%s' must be a plain name like T_Wood"), *Ctx, **T);
+				return false;
+			}
+		}
+		ReadFloat(M, TEXT("tiling2_cm"), Mat.Tiling2Cm);
+		ReadFloat(M, TEXT("detail_blend"), Mat.DetailBlend);
+		ReadFloat(M, TEXT("macro_cm"), Mat.MacroCm);
+		ReadFloat(M, TEXT("edge_softness"), Mat.EdgeSoftness);
+		if (Mat.Tiling2Cm <= 1.f || Mat.MacroCm <= 1.f)
+		{
+			Err = Ctx + TEXT(": tiling2_cm and macro_cm must be > 1 cm");
+			return false;
+		}
+		const TSharedPtr<FJsonObject>* Colors = nullptr;
+		if (M->TryGetObjectField(TEXT("colors"), Colors))
+		{
+			ReadColor(*Colors, TEXT("sun"), Mat.ColorSun);
+			ReadColor(*Colors, TEXT("mid"), Mat.ColorMid);
+			ReadColor(*Colors, TEXT("dark"), Mat.ColorDark);
+		}
+		M->TryGetBoolField(TEXT("native"), Mat.bNative);
+		return ReadStringMap(M, TEXT("slots"), Mat.Slots, Err, Ctx);
+	}
+
+	bool ParseRegion(const TSharedPtr<FJsonObject>& R, const FString& Ctx, FFSScatterRegion& Out, FString& Err)
+	{
+		if (!R->TryGetStringField(TEXT("type"), Out.Type)) { Err = Ctx + TEXT(" missing type"); return false; }
+		Out.Type = Out.Type.ToLower();
+		ReadFloat(R, TEXT("yaw"), Out.Yaw);
+		ReadFloat(R, TEXT("width"), Out.Width);
+		if (Out.Type == TEXT("rect") || Out.Type == TEXT("ellipse"))
+		{
+			if (!ReadVec2Field(R, TEXT("center"), Out.Center) || !ReadVec2Field(R, TEXT("size"), Out.Size))
+			{
+				Err = Ctx + TEXT(" (rect/ellipse) needs center [x,y] and size [w,h]");
+				return false;
+			}
+			if (Out.Size.X <= 0.0 || Out.Size.Y <= 0.0) { Err = Ctx + TEXT(".size must be > 0"); return false; }
+			return true;
+		}
+		if (Out.Type == TEXT("polygon") || Out.Type == TEXT("line"))
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Pts = nullptr;
+			if (R->TryGetArrayField(TEXT("points"), Pts))
+			{
+				for (const TSharedPtr<FJsonValue>& P : *Pts)
+				{
+					FVector2D V;
+					if (!ReadVec2(P, V)) { Err = Ctx + TEXT(".points must be [[x,y],...]"); return false; }
+					Out.Points.Add(V);
+				}
+			}
+			const int32 Need = Out.Type == TEXT("polygon") ? 3 : 2;
+			if (Out.Points.Num() < Need) { Err = FString::Printf(TEXT("%s (%s) needs >= %d points"), *Ctx, *Out.Type, Need); return false; }
+			if (Out.Type == TEXT("line") && Out.Width <= 0.f) { Err = Ctx + TEXT(".width must be > 0"); return false; }
+			return true;
+		}
+		if (Out.Type == TEXT("rows"))
+		{
+			if (!ReadVec2Field(R, TEXT("start"), Out.Start) || !ReadVec2Field(R, TEXT("end"), Out.End))
+			{
+				Err = Ctx + TEXT(" (rows) needs start [x,y] and end [x,y]");
+				return false;
+			}
+			R->TryGetNumberField(TEXT("count"), Out.Count);
+			ReadFloat(R, TEXT("spacing"), Out.Spacing);
+			ReadFloat(R, TEXT("step"), Out.Step);
+			ReadFloat(R, TEXT("jitter"), Out.Jitter);
+			if (Out.Count < 1 || Out.Step <= 1.f || FVector2D::Distance(Out.Start, Out.End) < 1.0)
+			{
+				Err = Ctx + TEXT(" (rows) needs count >= 1, step > 1 cm and start != end");
+				return false;
+			}
+			return true;
+		}
+		Err = FString::Printf(TEXT("%s unknown region type '%s' (rect|ellipse|polygon|line|rows)"), *Ctx, *Out.Type);
+		return false;
+	}
+
+	bool ParseScatter(const TSharedPtr<FJsonObject>& S, const FString& Ctx, FFSScatter& Out, FString& Err)
+	{
+		S->TryGetStringField(TEXT("name"), Out.Name);
+		const TArray<TSharedPtr<FJsonValue>>* Meshes = nullptr;
+		if (S->TryGetArrayField(TEXT("meshes"), Meshes))
+		{
+			for (const TSharedPtr<FJsonValue>& V : *Meshes)
+			{
+				FString P;
+				if (V->Type != EJson::String || !V->TryGetString(P) || !P.StartsWith(TEXT("/"))) { Err = Ctx + TEXT(".meshes must be asset paths (\"/Game/...\")"); return false; }
+				Out.Meshes.Add(P);
+			}
+		}
+		if (Out.Meshes.Num() == 0) { Err = Ctx + TEXT(" needs a non-empty meshes array"); return false; }
+		const TArray<TSharedPtr<FJsonValue>>* Weights = nullptr;
+		if (S->TryGetArrayField(TEXT("weights"), Weights))
+		{
+			for (const TSharedPtr<FJsonValue>& V : *Weights) { Out.Weights.Add(FMath::Max(0.f, (float)V->AsNumber())); }
+			if (Out.Weights.Num() != Out.Meshes.Num()) { Err = Ctx + TEXT(".weights must match meshes"); return false; }
+		}
+		// region: "region" object, or a top-level "rows" object as shorthand for {"type":"rows",...}
+		const TSharedPtr<FJsonObject>* R = nullptr;
+		if (S->TryGetObjectField(TEXT("region"), R))
+		{
+			if (!ParseRegion(*R, Ctx + TEXT(".region"), Out.Region, Err)) { return false; }
+		}
+		else if (S->TryGetObjectField(TEXT("rows"), R))
+		{
+			TSharedPtr<FJsonObject> Copy = MakeShared<FJsonObject>(**R);
+			Copy->SetStringField(TEXT("type"), TEXT("rows"));
+			if (!ParseRegion(Copy, Ctx + TEXT(".rows"), Out.Region, Err)) { return false; }
+		}
+		else { Err = Ctx + TEXT(" needs a region (or rows)"); return false; }
+
+		const TArray<TSharedPtr<FJsonValue>>* Excl = nullptr;
+		if (S->TryGetArrayField(TEXT("exclude"), Excl))
+		{
+			for (int32 i = 0; i < Excl->Num(); ++i)
+			{
+				const TSharedPtr<FJsonObject>* E = nullptr;
+				const FString ECtx = FString::Printf(TEXT("%s.exclude[%d]"), *Ctx, i);
+				if (!(*Excl)[i]->TryGetObject(E)) { Err = ECtx + TEXT(" must be an object"); return false; }
+				FFSScatterRegion Ex;
+				if (!ParseRegion(*E, ECtx, Ex, Err)) { return false; }
+				if (Ex.Type == TEXT("rows")) { Err = ECtx + TEXT(" cannot be rows"); return false; }
+				Out.Exclude.Add(Ex);
+			}
+		}
+		ReadFloat(S, TEXT("density"), Out.Density);
+		S->TryGetNumberField(TEXT("count"), Out.Count);
+		if (Out.Region.Type != TEXT("rows") && Out.Density <= 0.f && Out.Count <= 0)
+		{
+			Err = Ctx + TEXT(" needs density (per m2) > 0 or count > 0");
+			return false;
+		}
+		if (!ReadRange(S, TEXT("scale"), Out.Scale, Err, Ctx) && !Err.IsEmpty()) { return false; }
+		if (!ReadRange(S, TEXT("height"), Out.Height, Err, Ctx) && !Err.IsEmpty()) { return false; }
+		if (Out.Scale.X <= 0.0) { Err = Ctx + TEXT(".scale must be > 0"); return false; }
+		FVector2D Cull = FVector2D::ZeroVector;
+		if (ReadRange(S, TEXT("cull_distance"), Cull, Err, Ctx))
+		{
+			// a single number = end distance; instances fade from 80% of it (no popping at the edge)
+			Out.CullEnd = Cull.Y;
+			Out.CullStart = Cull.X == Cull.Y ? Cull.Y * 0.8 : Cull.X;
+		}
+		else if (!Err.IsEmpty()) { return false; }
+		ReadFloat(S, TEXT("scale_z_jitter"), Out.ScaleZJitter);
+		S->TryGetBoolField(TEXT("yaw_random"), Out.bYawRandom);
+		ReadFloat(S, TEXT("tilt_max"), Out.TiltMax);
+		ReadFloat(S, TEXT("z_offset"), Out.ZOffset);
+		S->TryGetBoolField(TEXT("align_to_ground"), Out.bAlignToGround);
+		S->TryGetNumberField(TEXT("seed"), Out.Seed);
+		ReadFloat(S, TEXT("tint_jitter"), Out.TintJitter);
+		ReadFloat(S, TEXT("dry_jitter"), Out.DryJitter);
+		S->TryGetBoolField(TEXT("cast_shadow"), Out.bCastShadow);
+		S->TryGetStringField(TEXT("mat"), Out.Mat);
+		return ReadStringMap(S, TEXT("slots"), Out.Slots, Err, Ctx);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Scatter placement (pure, deterministic)
+// ---------------------------------------------------------------------------
+
+namespace
+{
+	FVector2D Rotate2D(const FVector2D& V, float Deg)
+	{
+		const double R = FMath::DegreesToRadians((double)Deg);
+		const double C = FMath::Cos(R), S = FMath::Sin(R);
+		return FVector2D(V.X * C - V.Y * S, V.X * S + V.Y * C);
+	}
+
+	double PolylineLength(const TArray<FVector2D>& P)
+	{
+		double L = 0.0;
+		for (int32 i = 1; i < P.Num(); ++i) { L += FVector2D::Distance(P[i - 1], P[i]); }
+		return L;
+	}
+
+	double SegmentDistance(const FVector2D& P, const FVector2D& A, const FVector2D& B)
+	{
+		const FVector2D AB = B - A;
+		const double Len2 = AB.SizeSquared();
+		const double T = Len2 > 0.0 ? FMath::Clamp(FVector2D::DotProduct(P - A, AB) / Len2, 0.0, 1.0) : 0.0;
+		return FVector2D::Distance(P, A + AB * T);
+	}
+}
+
+double FFSScatterRegion::Area() const
+{
+	if (Type == TEXT("rect")) { return Size.X * Size.Y; }
+	if (Type == TEXT("ellipse")) { return PI * Size.X * Size.Y * 0.25; }
+	if (Type == TEXT("polygon"))
+	{
+		double A = 0.0;
+		for (int32 i = 0, j = Points.Num() - 1; i < Points.Num(); j = i++) { A += Points[j].X * Points[i].Y - Points[i].X * Points[j].Y; }
+		return FMath::Abs(A) * 0.5;
+	}
+	if (Type == TEXT("line")) { return PolylineLength(Points) * Width; }
+	return 0.0;
+}
+
+bool FFSScatterRegion::Contains(const FVector2D& P) const
+{
+	if (Type == TEXT("rect") || Type == TEXT("ellipse"))
+	{
+		const FVector2D L = Rotate2D(P - Center, -Yaw);
+		const double HX = Size.X * 0.5, HY = Size.Y * 0.5;
+		if (Type == TEXT("rect")) { return FMath::Abs(L.X) <= HX && FMath::Abs(L.Y) <= HY; }
+		return FMath::Square(L.X / HX) + FMath::Square(L.Y / HY) <= 1.0;
+	}
+	if (Type == TEXT("polygon"))
+	{
+		bool bIn = false;   // even-odd ray cast
+		for (int32 i = 0, j = Points.Num() - 1; i < Points.Num(); j = i++)
+		{
+			const FVector2D& A = Points[i];
+			const FVector2D& B = Points[j];
+			if ((A.Y > P.Y) != (B.Y > P.Y) && P.X < (B.X - A.X) * (P.Y - A.Y) / (B.Y - A.Y) + A.X) { bIn = !bIn; }
+		}
+		return bIn;
+	}
+	if (Type == TEXT("line"))
+	{
+		for (int32 i = 1; i < Points.Num(); ++i)
+		{
+			if (SegmentDistance(P, Points[i - 1], Points[i]) <= Width * 0.5) { return true; }
+		}
+		return false;
+	}
+	return false;
+}
+
+FBox2D FFSScatterRegion::Bounds() const
+{
+	FBox2D B(ForceInit);
+	if (Type == TEXT("rect") || Type == TEXT("ellipse"))
+	{
+		const FVector2D H = Size * 0.5;
+		for (const FVector2D& C : { FVector2D(-H.X, -H.Y), FVector2D(H.X, -H.Y), FVector2D(H.X, H.Y), FVector2D(-H.X, H.Y) })
+		{
+			B += Center + Rotate2D(C, Yaw);
+		}
+		return B;
+	}
+	if (Type == TEXT("rows"))
+	{
+		const FVector2D D = (End - Start).GetSafeNormal();
+		const FVector2D N(-D.Y, D.X);
+		const FVector2D Off = N * (Spacing * FMath::Max(0, Count - 1));
+		for (const FVector2D& C : { Start, End, Start + Off, End + Off }) { B += C; }
+		return B.ExpandBy(Jitter);
+	}
+	for (const FVector2D& P : Points) { B += P; }
+	return Type == TEXT("line") ? B.ExpandBy(Width * 0.5) : B;
+}
+
+int32 FFSScatterPlacer::TargetCount(const FFSScatter& S)
+{
+	int64 N = 0;
+	if (S.Region.Type == TEXT("rows"))
+	{
+		const double Len = FVector2D::Distance(S.Region.Start, S.Region.End);
+		N = (int64)S.Region.Count * ((int64)FMath::FloorToInt(Len / S.Region.Step) + 1);
+	}
+	else if (S.Count > 0) { N = S.Count; }
+	else { N = FMath::RoundToInt64((double)S.Density * S.Region.Area() / 10000.0); }
+	return (int32)FMath::Clamp<int64>(N, 0, FFSScatter::MaxInstancesPerEntry);
+}
+
+void FFSScatterPlacer::Place(const FFSScatter& S, TArray<FFSScatterInstance>& Out)
+{
+	Out.Reset();
+	const int32 N = TargetCount(S);
+	if (N <= 0 || S.Meshes.Num() == 0) { return; }
+	FRandomStream Rng(S.Seed);
+	float WeightSum = 0.f;
+	for (int32 i = 0; i < S.Meshes.Num(); ++i) { WeightSum += S.Weights.IsValidIndex(i) ? S.Weights[i] : 1.f; }
+
+	// Every candidate draws ALL of its random attributes before the inside/exclusion test, so adding an
+	// exclusion zone only removes instances: the survivors keep identical positions, rotations and sizes.
+	auto Emit = [&](const FVector2D& P, const FVector2D& Jit)
+	{
+		FFSScatterInstance I;
+		const FVector2D Pos = P + Jit;
+		I.Rotation.Yaw = S.bYawRandom ? Rng.FRandRange(0.f, 360.f) : 0.f;
+		I.Rotation.Pitch = Rng.FRandRange(-1.f, 1.f) * S.TiltMax;
+		I.Rotation.Roll = Rng.FRandRange(-1.f, 1.f) * S.TiltMax;
+		I.ScaleT = Rng.FRand();
+		I.ZStretch = 1.f + Rng.FRandRange(-1.f, 1.f) * S.ScaleZJitter;
+		I.Tint = Rng.FRandRange(-1.f, 1.f) * S.TintJitter;
+		I.Dry = Rng.FRand() * S.DryJitter;
+		float Pick = Rng.FRand() * WeightSum;
+		I.MeshIndex = S.Meshes.Num() - 1;
+		for (int32 m = 0; m < S.Meshes.Num(); ++m)
+		{
+			Pick -= S.Weights.IsValidIndex(m) ? S.Weights[m] : 1.f;
+			if (Pick < 0.f) { I.MeshIndex = m; break; }
+		}
+		I.Location = FVector(Pos.X, Pos.Y, S.ZOffset);
+		if (S.Region.Type != TEXT("rows") && S.Region.Type != TEXT("line") && !S.Region.Contains(Pos)) { return; }
+		for (const FFSScatterRegion& E : S.Exclude) { if (E.Contains(Pos)) { return; } }
+		if (Out.Num() < FFSScatter::MaxInstancesPerEntry) { Out.Add(I); }
+	};
+
+	const FFSScatterRegion& R = S.Region;
+	if (R.Type == TEXT("rows"))
+	{
+		const FVector2D D = (R.End - R.Start).GetSafeNormal();
+		const FVector2D Nrm(-D.Y, D.X);
+		const double Len = FVector2D::Distance(R.Start, R.End);
+		const int32 PerRow = FMath::FloorToInt(Len / R.Step) + 1;
+		for (int32 Row = 0; Row < R.Count; ++Row)
+		{
+			for (int32 k = 0; k < PerRow; ++k)
+			{
+				const FVector2D P = R.Start + D * (k * (double)R.Step) + Nrm * (Row * (double)R.Spacing);
+				const FVector2D Jit(Rng.FRandRange(-1.f, 1.f) * R.Jitter, Rng.FRandRange(-1.f, 1.f) * R.Jitter);
+				Emit(P, Jit);
+			}
+		}
+		return;
+	}
+	if (R.Type == TEXT("line"))
+	{
+		const double Len = PolylineLength(R.Points);
+		for (int32 i = 0; i < N; ++i)
+		{
+			double At = (i + Rng.FRand()) / N * Len;
+			const float Lateral = Rng.FRandRange(-0.5f, 0.5f) * R.Width;
+			for (int32 s = 1; s < R.Points.Num(); ++s)
+			{
+				const double SegLen = FVector2D::Distance(R.Points[s - 1], R.Points[s]);
+				if (At <= SegLen || s == R.Points.Num() - 1)
+				{
+					const FVector2D D = (R.Points[s] - R.Points[s - 1]).GetSafeNormal();
+					const FVector2D P = R.Points[s - 1] + D * FMath::Min(At, SegLen);
+					Emit(P, FVector2D(-D.Y, D.X) * Lateral);
+					break;
+				}
+				At -= SegLen;
+			}
+		}
+		return;
+	}
+	// rect / ellipse / polygon: stratified jittered grid over the bounds, cell = sqrt(area / N),
+	// so coverage is even (no clumped holes) while every point is still randomised in its cell.
+	const FBox2D B = R.Bounds();
+	const double Cell = FMath::Sqrt(R.Area() / N);
+	if (Cell <= 0.0) { return; }
+	const int32 NX = FMath::Max(1, FMath::CeilToInt(B.GetSize().X / Cell));
+	const int32 NY = FMath::Max(1, FMath::CeilToInt(B.GetSize().Y / Cell));
+	for (int32 y = 0; y < NY; ++y)
+	{
+		for (int32 x = 0; x < NX; ++x)
+		{
+			const FVector2D P = B.Min + FVector2D((x + Rng.FRand()) * Cell, (y + Rng.FRand()) * Cell);
+			Emit(P, FVector2D::ZeroVector);
+		}
 	}
 }
 
@@ -152,6 +573,7 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 				OutError = FString::Printf(TEXT("materials.%s.tiling_cm must be > 1 cm"), *Pair.Key);
 				return false;
 			}
+			if (!ParseMaterialExtras(*M, Pair.Key, Mat, OutError)) { return false; }
 			Out.Materials.Add(Pair.Key, Mat);
 		}
 	}
@@ -230,6 +652,21 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 			Out.Spawns.Add(Spawn);
 		}
 	}
+
+	const TArray<TSharedPtr<FJsonValue>>* Scatter = nullptr;
+	if (Root->TryGetArrayField(TEXT("scatter"), Scatter))
+	{
+		for (int32 i = 0; i < Scatter->Num(); ++i)
+		{
+			const TSharedPtr<FJsonObject>* S = nullptr;
+			const FString Ctx = FString::Printf(TEXT("scatter[%d]"), i);
+			if (!(*Scatter)[i]->TryGetObject(S)) { OutError = Ctx + TEXT(" must be an object"); return false; }
+			FFSScatter Entry;
+			if (!ParseScatter(*S, Ctx, Entry, OutError)) { return false; }
+			if (Entry.Name.IsEmpty()) { Entry.Name = FString::Printf(TEXT("Scatter_%d"), i); }
+			Out.Scatter.Add(Entry);
+		}
+	}
 	return true;
 }
 
@@ -302,6 +739,14 @@ UTexture2D* AFSAreaBuilder::FindLoadedTexture(const FString& Name) const
 }
 
 const TCHAR* AFSAreaBuilder::TexturedMaterialPath() { return TEXT("/Game/Materials/M_FS_Textured.M_FS_Textured"); }
+
+const TCHAR* AFSAreaBuilder::ShaderMaterialPath(const FString& Shader)
+{
+	if (Shader == TEXT("ground")) { return TEXT("/Game/Materials/M_FS_Ground.M_FS_Ground"); }
+	if (Shader == TEXT("patch")) { return TEXT("/Game/Materials/M_FS_Patch.M_FS_Patch"); }
+	if (Shader == TEXT("foliage")) { return TEXT("/Game/Materials/M_FS_Foliage.M_FS_Foliage"); }
+	return nullptr;
+}
 
 FString AFSAreaBuilder::TextureFilePath(const FString& Name)
 {
@@ -408,17 +853,10 @@ UMaterialInstanceDynamic* AFSAreaBuilder::MakeTexturedMaterial(const FString& Ma
 		UE_LOG(LogFSArea, Warning, TEXT("%s missing (run Content/Data/make_textured_material.py); '%s' falls back to flat colour"), TexturedMaterialPath(), *MatName);
 		return nullptr;
 	}
-	TObjectPtr<UTexture2D>* Cached = TextureCache.Find(M.Texture);
-	UTexture2D* Tex = Cached ? Cached->Get() : nullptr;
-	if (!Tex)
-	{
-		FLinearColor Mean;
-		Tex = LoadTilingTexture(M.Texture, this, Mean);
-		if (!Tex) { return nullptr; }
-		TextureCache.Add(M.Texture, Tex);
-		TextureMeans.Add(M.Texture, Mean);
-	}
-	const FLinearColor Tint = TextureTint(M.Color, TextureMeans.FindRef(M.Texture));
+	FLinearColor Mean;
+	UTexture2D* Tex = GetTexture(M.Texture, Mean);
+	if (!Tex) { return nullptr; }
+	const FLinearColor Tint = TextureTint(M.Color, Mean);
 	// R30: mat may carry an asset path ("/Game/..."); '/' is not safe inside an object name.
 	FString SafeName = MatName;
 	SafeName.ReplaceCharInline(TEXT('/'), TEXT('_'));
@@ -446,6 +884,14 @@ UMaterialInterface* AFSAreaBuilder::GetMaterial(const FString& MatName)
 	if (const FFSAreaMaterial* Found = Def.Materials.Find(MatName)) { Def_ = *Found; }
 	else if (!MatName.IsEmpty()) { UE_LOG(LogFSArea, Warning, TEXT("Unknown material '%s', using grey"), *MatName); }
 
+	if (!Def_.Shader.IsEmpty())
+	{
+		if (UMaterialInstanceDynamic* Shaded = MakeShaderMaterial(MatName, Def_))
+		{
+			MaterialCache.Add(MatName, Shaded);
+			return Shaded;
+		}
+	}
 	if (!Def_.Texture.IsEmpty())
 	{
 		if (UMaterialInstanceDynamic* Textured = MakeTexturedMaterial(MatName, Def_))
@@ -462,6 +908,184 @@ UMaterialInterface* AFSAreaBuilder::GetMaterial(const FString& MatName)
 	MID->SetScalarParameterValue(TEXT("Roughness"), Def_.Roughness); // no-op if the parent lacks the parameter
 	MaterialCache.Add(MatName, MID);
 	return MID;
+}
+
+UTexture2D* AFSAreaBuilder::GetTexture(const FString& Name, FLinearColor& OutMean)
+{
+	OutMean = FLinearColor::Black;
+	if (Name.IsEmpty()) { return nullptr; }
+	if (TObjectPtr<UTexture2D>* Cached = TextureCache.Find(Name))
+	{
+		OutMean = TextureMeans.FindRef(Name);
+		return Cached->Get();
+	}
+	UTexture2D* Tex = LoadTilingTexture(Name, this, OutMean);
+	if (!Tex) { return nullptr; }
+	TextureCache.Add(Name, Tex);
+	TextureMeans.Add(Name, OutMean);
+	return Tex;
+}
+
+UMaterialInstanceDynamic* AFSAreaBuilder::MakeShaderMaterial(const FString& MatName, const FFSAreaMaterial& M)
+{
+	const TCHAR* ParentPath = ShaderMaterialPath(M.Shader);
+	UMaterialInterface* Parent = ParentPath ? LoadObject<UMaterialInterface>(nullptr, ParentPath) : nullptr;
+	if (!Parent)
+	{
+		UE_LOG(LogFSArea, Warning, TEXT("Shader '%s' parent %s missing (run Content/Data/make_yard_materials.py); '%s' falls back"),
+			*M.Shader, ParentPath ? ParentPath : TEXT("?"), *MatName);
+		return nullptr;
+	}
+	FString SafeName = MatName;
+	SafeName.ReplaceCharInline(TEXT('/'), TEXT('_'));
+	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Parent, this, FName(*(TEXT("MIDS_") + SafeName)));
+	// Shared contract of M_FS_Ground / M_FS_Patch / M_FS_Foliage (make_yard_materials.py): unknown
+	// parameters are no-ops on a parent that lacks them.
+	FLinearColor Mean;
+	FLinearColor Tint = M.Color;
+	if (UTexture2D* Tex = GetTexture(M.Texture, Mean))
+	{
+		MID->SetTextureParameterValue(TEXT("BaseTexture"), Tex);
+		Tint = TextureTint(M.Color, Mean);
+	}
+	FLinearColor Mean2 = Mean;
+	if (UTexture2D* Tex2 = GetTexture(M.Texture2, Mean2)) { MID->SetTextureParameterValue(TEXT("DetailTexture"), Tex2); }
+	else if (UTexture2D* Same = FindLoadedTexture(M.Texture)) { MID->SetTextureParameterValue(TEXT("DetailTexture"), Same); Mean2 = Mean; }
+	// ground: the blended texture only modulates the macro colour ramp, normalised by its mean luminance
+	auto Lum = [](const FLinearColor& C) { return 0.2126f * C.R + 0.7152f * C.G + 0.0722f * C.B; };
+	const float DetailMean = FMath::Lerp(Lum(Mean), Lum(Mean2), FMath::Clamp(M.DetailBlend, 0.f, 1.f));
+	MID->SetScalarParameterValue(TEXT("DetailMean"), DetailMean > 1e-3f ? DetailMean : 1.f);
+	FLinearColor MeanM;
+	const FString Macro = M.MacroTexture.IsEmpty() ? FString(TEXT("T_LawnMacro")) : M.MacroTexture;
+	if (UTexture2D* TexM = GetTexture(Macro, MeanM)) { MID->SetTextureParameterValue(TEXT("MacroTexture"), TexM); }
+	MID->SetVectorParameterValue(TEXT("Tint"), Tint);
+	MID->SetVectorParameterValue(TEXT("Color"), M.Color);
+	MID->SetVectorParameterValue(TEXT("ColorSun"), M.ColorSun);
+	MID->SetVectorParameterValue(TEXT("ColorMid"), M.ColorMid);
+	MID->SetVectorParameterValue(TEXT("ColorDark"), M.ColorDark);
+	MID->SetScalarParameterValue(TEXT("TileSize"), M.TilingCm);
+	MID->SetScalarParameterValue(TEXT("Tile2Size"), M.Tiling2Cm);
+	MID->SetScalarParameterValue(TEXT("DetailBlend"), M.DetailBlend);
+	MID->SetScalarParameterValue(TEXT("MacroSize"), M.MacroCm);
+	MID->SetScalarParameterValue(TEXT("EdgeSoftness"), M.EdgeSoftness);
+	MID->SetScalarParameterValue(TEXT("Roughness"), M.Roughness);
+	UE_LOG(LogFSArea, Log, TEXT("Material '%s': shader %s texture '%s' detail '%s' macro '%s'"), *MatName, *M.Shader, *M.Texture, *M.Texture2, *Macro);
+	return MID;
+}
+
+void AFSAreaBuilder::ApplyMeshMaterials(UMeshComponent* Comp, UStaticMesh* Mesh, const FString& MatKey, const TMap<FString, FString>* ExtraSlots, bool bForceNative, bool bAllowNative)
+{
+	if (!Comp || !Mesh) { return; }
+	const FFSAreaMaterial* MD = Def.Materials.Find(MatKey);
+	const bool bNative = bAllowNative && (bForceNative || (MD && MD->bNative));
+	if (!bNative)
+	{
+		// R30: content meshes carry multiple material slots (NormalTree = bark + leaves); the per-object
+		// calibrated tint applies to every slot (leaves left on WorldGridMaterial rendered black).
+		UMaterialInterface* Mat = GetMaterial(MatKey);
+		const int32 NumSlots = FMath::Max(Mesh->GetStaticMaterials().Num(), Mesh->GetNumSections(0));
+		for (int32 Slot = 0; Slot < NumSlots; ++Slot) { Comp->SetMaterial(Slot, Mat); }
+	}
+	TMap<FString, FString> Slots;
+	if (MD) { Slots.Append(MD->Slots); }
+	if (ExtraSlots) { Slots.Append(*ExtraSlots); }
+	for (const TPair<FString, FString>& P : Slots)
+	{
+		const int32 Index = Mesh->GetMaterialIndex(FName(*P.Key));
+		if (Index == INDEX_NONE)
+		{
+			UE_LOG(LogFSArea, Warning, TEXT("Mesh %s has no material slot '%s' (slots override ignored)"), *Mesh->GetName(), *P.Key);
+			continue;
+		}
+		Comp->SetMaterial(Index, GetMaterial(P.Value));
+	}
+}
+
+void AFSAreaBuilder::SpawnScatter(const FFSScatter& S)
+{
+	TArray<FFSScatterInstance> Placed;
+	FFSScatterPlacer::Place(S, Placed);
+	const int32 Budget = MaxScatterInstancesTotal - TotalScatterInstances;
+	if (Placed.Num() > Budget)
+	{
+		UE_LOG(LogFSArea, Warning, TEXT("Scatter '%s': %d instances over the global budget, truncated to %d"), *S.Name, Placed.Num(), FMath::Max(0, Budget));
+		Placed.SetNum(FMath::Max(0, Budget));
+	}
+	ScatterCounts.FindOrAdd(S.Name) += 0;
+	if (Placed.Num() == 0) { return; }
+
+	UWorld* World = GetWorld();
+	struct FMeshBucket
+	{
+		UStaticMesh* Mesh = nullptr;
+		UHierarchicalInstancedStaticMeshComponent* Comp = nullptr;
+		TArray<FTransform> Xf;
+		TArray<float> Custom;
+	};
+	TArray<FMeshBucket> Buckets;
+	Buckets.SetNum(S.Meshes.Num());
+	for (int32 m = 0; m < S.Meshes.Num(); ++m)
+	{
+		Buckets[m].Mesh = LoadObject<UStaticMesh>(nullptr, *S.Meshes[m]);
+		if (!Buckets[m].Mesh) { UE_LOG(LogFSArea, Warning, TEXT("Scatter '%s': mesh '%s' missing; its instances are skipped"), *S.Name, *S.Meshes[m]); }
+	}
+
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(FSScatterGround), /*bTraceComplex=*/false);
+	for (const FFSScatterInstance& I : Placed)
+	{
+		FMeshBucket& Bk = Buckets[I.MeshIndex];
+		if (!Bk.Mesh) { continue; }
+		const FBoxSphereBounds B = Bk.Mesh->GetBounds();
+		float Uniform = FMath::Lerp((float)S.Scale.X, (float)S.Scale.Y, I.ScaleT);
+		if (S.Height.Y > 0.0)
+		{
+			const float MeshH = FMath::Max(1.f, (float)B.BoxExtent.Z * 2.f);
+			Uniform = FMath::Lerp((float)S.Height.X, (float)S.Height.Y, I.ScaleT) / MeshH;
+		}
+		const FVector Scale(Uniform, Uniform, Uniform * I.ZStretch);
+		FVector Loc = I.Location;
+		if (S.bAlignToGround && World)
+		{
+			FHitResult Hit;
+			const FVector From(Loc.X, Loc.Y, 5000.0), To(Loc.X, Loc.Y, -5000.0);
+			if (World->LineTraceSingleByChannel(Hit, From, To, ECC_WorldStatic, Q)) { Loc.Z += Hit.ImpactPoint.Z; }
+		}
+		// the mesh's lowest point sits on the ground (pivot-independent); z_offset sinks/raises it
+		Loc.Z -= (B.Origin.Z - B.BoxExtent.Z) * Scale.Z;
+		Bk.Xf.Add(FTransform(I.Rotation, Loc, Scale));
+		Bk.Custom.Add(I.Tint);
+		Bk.Custom.Add(I.Dry);
+	}
+
+	int32 Added = 0;
+	for (int32 m = 0; m < Buckets.Num(); ++m)
+	{
+		FMeshBucket& Bk = Buckets[m];
+		if (!Bk.Mesh || Bk.Xf.Num() == 0) { continue; }
+		UHierarchicalInstancedStaticMeshComponent* H = NewObject<UHierarchicalInstancedStaticMeshComponent>(this, FName(*FString::Printf(TEXT("Scatter_%s_%d"), *S.Name, m)));
+		H->SetMobility(EComponentMobility::Static);
+		H->SetupAttachment(Root);
+		H->SetStaticMesh(Bk.Mesh);
+		H->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		H->SetCanEverAffectNavigation(false);
+		H->SetCastShadow(S.bCastShadow);
+		if (S.CullEnd > 0.f) { H->SetCullDistances((int32)S.CullStart, (int32)S.CullEnd); }
+		H->NumCustomDataFloats = 2;
+		ApplyMeshMaterials(H, Bk.Mesh, S.Mat, &S.Slots, S.Mat.IsEmpty());
+		H->RegisterComponent();
+		AddInstanceComponent(H);
+		H->AddInstances(Bk.Xf, /*bShouldReturnIndices=*/false, /*bWorldSpace=*/true);
+		const int32 N = H->GetInstanceCount();
+		for (int32 i = 0; i < N && 2 * i + 1 < Bk.Custom.Num(); ++i)
+		{
+			H->SetCustomData(i, TArrayView<const float>(&Bk.Custom[2 * i], 2), /*bMarkRenderStateDirty=*/false);
+		}
+		H->MarkRenderStateDirty();
+		Added += N;
+	}
+	ScatterCounts.FindOrAdd(S.Name) += Added;
+	TotalScatterInstances += Added;
+	UE_LOG(LogFSArea, Display, TEXT("Scatter '%s': %d instances (%d candidates, %d meshes)"), *S.Name, Added, FFSScatterPlacer::TargetCount(S), S.Meshes.Num());
 }
 
 void AFSAreaBuilder::SetupCollision(UPrimitiveComponent* Comp, bool bCollide) const
@@ -524,6 +1148,10 @@ void AFSAreaBuilder::Build(const FFSAreaDef& InDef)
 		ISM->AddInstance(FTransform(Obj.Rot, Loc, Scale), /*bWorldSpace=*/true);
 		++ObjectCount;
 	}
+
+	// Visuals overhaul: instanced scatter (grass tufts, crop rows, ...) after the geometry so
+	// align_to_ground traces hit the ground/lawn colliders.
+	for (const FFSScatter& S : Def.Scatter) { SpawnScatter(S); }
 
 	// S6 (owner 2026-12-13): gas_target objects become GAS training props - an invisible hit proxy
 	// at the object centre that the LightAttack sweep damages; the named visual is linked for the
@@ -611,10 +1239,9 @@ UPrimitiveComponent* AFSAreaBuilder::SpawnObject(const FFSAreaObject& Obj)
 	const FVector Base = B.BoxExtent * 2.0;
 	const FVector Scale(Base.X > 1.0 ? Obj.Size.X / Base.X : 1.0, Base.Y > 1.0 ? Obj.Size.Y / Base.Y : 1.0, Base.Z > 1.0 ? Obj.Size.Z / Base.Z : 1.0);
 	Comp->SetWorldTransform(FTransform(Obj.Rot, Obj.Pos - Obj.Rot.RotateVector(B.Origin * Scale), Scale));
-	// R30: content meshes carry multiple material slots (NormalTree = bark + leaves); the per-object
-	// calibrated tint applies to every slot (leaves left on WorldGridMaterial rendered black).
-	UMaterialInterface* ObjMat = GetMaterial(Obj.Mat);
-	for (int32 Slot = 0; Slot < Mesh->GetNumSections(0); ++Slot) { Comp->SetMaterial(Slot, ObjMat); }
+	// Native / slot / single-tint material policy (native only for content meshes, not BasicShapes).
+	const bool bContentMesh = !Obj.Mesh.IsEmpty() && !Mesh->GetPathName().StartsWith(TEXT("/Engine/"));
+	ApplyMeshMaterials(Comp, Mesh, Obj.Mat, nullptr, /*bForceNative=*/false, /*bAllowNative=*/bContentMesh);
 	if (const FFSAreaMaterial* MD = Def.Materials.Find(Obj.Mat)) { Comp->SetCastShadow(MD->CastShadow); }
 	SetupCollision(Comp, Obj.bCollide);
 	Comp->RegisterComponent();
@@ -777,6 +1404,11 @@ AActor* AFSAreaBuilder::FindNamedActor(const FString& Name) const
 
 bool AFSAreaBuilder::GetObjectNumber(const FString& Name, const FString& Key, double& Out) const
 {
+	if (Key == TEXT("instances") && ScatterCounts.Contains(Name))
+	{
+		Out = ScatterCounts.FindRef(Name);   // scatter entry: instances actually placed
+		return true;
+	}
 	const UPrimitiveComponent* Comp = FindObject(Name);
 	if (!Comp) { return false; }
 	const FBox Box = Comp->Bounds.GetBox();

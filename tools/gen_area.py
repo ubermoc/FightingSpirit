@@ -18,7 +18,8 @@ SHAPES = {"cube", "cylinder", "sphere", "cone", "plane", "prism"}
 ENV_NUM = ["sun_pitch", "sun_yaw", "sun_intensity", "sky_intensity", "fog_density", "fog_height_falloff", "exposure_ev"]
 ENV_COL = ["sun_color", "fog_color"]
 OBJ_KEYS = ["name", "shape", "pos", "rot", "size", "mat", "collide"]
-TOP_KEYS = ["name", "env", "materials", "player_start", "cameras", "objects", "spawns"]
+TOP_KEYS = ["name", "env", "materials", "player_start", "cameras", "objects", "spawns", "scatter"]
+SCATTER_REGIONS = {"rect", "ellipse", "polygon", "line", "rows"}
 
 
 def is_num(v):
@@ -142,6 +143,25 @@ def validate(a):
         names.add(s["name"])
         if not is_vec(s.get("pos")) or not is_num(s.get("yaw", 0)):
             E.append(f"spawns[{i}] needs pos[3] and yaw")
+    # visuals overhaul (owner-approved): optional instanced "scatter" entries, passed through after a
+    # shape check; FSAreaBuilder's parser is the full authority (FS.Area.ScatterPlacement).
+    scatter = a.get("scatter", [])
+    if not isinstance(scatter, list):
+        E.append("scatter must be a list")
+        scatter = []
+    for i, sc in enumerate(scatter):
+        tag = f"scatter[{i}]"
+        if not isinstance(sc, dict):
+            E.append(f"{tag} not a dict")
+            continue
+        ms = sc.get("meshes")
+        if not isinstance(ms, list) or not ms or not all(isinstance(m, str) and m.startswith("/") for m in ms):
+            E.append(f"{tag}: meshes must be a non-empty list of asset paths")
+        reg = sc.get("region") if "region" in sc else ({**sc["rows"], "type": "rows"} if isinstance(sc.get("rows"), dict) else None)
+        if not isinstance(reg, dict) or reg.get("type") not in SCATTER_REGIONS:
+            E.append(f"{tag}: needs region.type in {sorted(SCATTER_REGIONS)} (or rows)")
+        elif reg["type"] != "rows" and not (is_num(sc.get("density")) and sc["density"] > 0) and not (is_num(sc.get("count")) and sc["count"] > 0):
+            E.append(f"{tag}: needs density > 0 or count > 0")
     env_order = ["sun_pitch", "sun_yaw", "sun_intensity", "sun_color", "sky_intensity", "fog_density",
                  "fog_height_falloff", "fog_color", "exposure_ev"]
     if isinstance(env, dict):
@@ -149,6 +169,8 @@ def validate(a):
     out = {"name": name, "env": env,
            "materials": mats, "player_start": ps, "cameras": cams, "objects": norm_objs,
            "spawns": [{"class": s["class"], "name": s["name"], "pos": s["pos"], "yaw": s.get("yaw", 0)} for s in spawns if isinstance(s, dict) and "class" in s and "name" in s]}
+    if scatter:
+        out["scatter"] = scatter
     return out, E
 
 
@@ -195,6 +217,11 @@ def dumps(area):
     L.append('  "spawns": [')
     for i, s in enumerate(a["spawns"]):
         L.append("    " + c(s) + ("," if i < len(a["spawns"]) - 1 else ""))
+    if a.get("scatter"):
+        L.append("  ],")
+        L.append('  "scatter": [')
+        for i, sc in enumerate(a["scatter"]):
+            L.append("    " + c(sc) + ("," if i < len(a["scatter"]) - 1 else ""))
     L.append("  ]")
     L.append("}")
     return "\n".join(L) + "\n"

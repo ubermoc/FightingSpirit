@@ -561,6 +561,8 @@ bool UFSScenarioSubsystem::ResolveNumber(const FString& Key, double& Out, FStrin
 		if (!Rest.FindLastChar('.', Dot)) { OutError = TEXT("expected object.<Name>.<key>"); return false; }
 		const FString Name = Rest.Left(Dot);
 		AFSAreaBuilder* B = GetBuilder();
+		const FString ObjKey = Rest.RightChop(Dot + 1);
+		if (B && ObjKey == TEXT("instances") && B->GetObjectNumber(Name, ObjKey, Out)) { return true; }   // scatter entry
 		if (!B || !B->FindObject(Name)) { OutError = FString::Printf(TEXT("object '%s' not found (only named objects are measurable)"), *Name); return false; }
 		if (!B->GetObjectNumber(Name, Rest.RightChop(Dot + 1), Out)) { OutError = FString::Printf(TEXT("unknown object key '%s'"), *Rest.RightChop(Dot + 1)); return false; }
 		return true;

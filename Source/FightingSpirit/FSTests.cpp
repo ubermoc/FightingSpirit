@@ -11,6 +11,7 @@
 #include "Animation/Skeleton.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/World.h"
 #include "ImageUtils.h"
 #include "Dom/JsonObject.h"
@@ -1149,6 +1150,199 @@ bool FFSPropTargetTest::RunTest(const FString&)
 		FString::Printf(TEXT("prop health %g after a %g-damage swing (want %g)"), V, FSTuning::LightDamage, 400.0 - FSTuning::LightDamage));
 	AddErrorIfFalse(Prop->GetDebugNumber(TEXT("hits_taken"), V) && FMath::IsNearlyEqual(V, 1.0), TEXT("prop counts the hit"));
 	AddErrorIfFalse(Prop->GetDebugNumber(TEXT("attr.MaxHealth"), V) && FMath::IsNearlyEqual(V, FSTuning::MaxHealth), TEXT("prop max health untouched"));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// Visuals overhaul (owner 2026-12-13): data-driven instanced scatter (grass, crop rows). Placement is
+// pure and deterministic; exclusion zones only ever REMOVE candidates (survivors are bit-identical).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSScatterPlacementTest, "FS.Area.ScatterPlacement", FSTest::Flags)
+bool FFSScatterPlacementTest::RunTest(const FString&)
+{
+	auto ParseOne = [this](const FString& ScatterJson, FFSScatter& Out, FString& Err) -> bool
+	{
+		FFSAreaDef D;
+		const bool bOk = FFSAreaDef::Parse(TEXT("{\"scatter\":[") + ScatterJson + TEXT("]}"), D, Err);
+		if (bOk && D.Scatter.Num() == 1) { Out = D.Scatter[0]; }
+		return bOk && D.Scatter.Num() == 1;
+	};
+	FFSScatter Rect, RectEx, Ell, Rows;
+	FString Err;
+	const FString RectJson = TEXT("{\"name\":\"lawn\",\"meshes\":[\"/Game/A\",\"/Game/B\"],\"weights\":[3,1],\"region\":{\"type\":\"rect\",\"center\":[100,-50],\"size\":[1000,600],\"yaw\":20},\"density\":40,\"height\":[5,9],\"seed\":7,\"tint_jitter\":0.1,\"cull_distance\":3000}");
+	AddErrorIfFalse(ParseOne(RectJson, Rect, Err), TEXT("rect scatter parses: ") + Err);
+	AddErrorIfFalse(ParseOne(RectJson.LeftChop(1) + TEXT(",\"exclude\":[{\"type\":\"ellipse\",\"center\":[100,-50],\"size\":[300,200]},{\"type\":\"polygon\",\"points\":[[-400,-300],[-200,-300],[-300,0]]}]}"), RectEx, Err), TEXT("exclude parses: ") + Err);
+	AddErrorIfFalse(ParseOne(TEXT("{\"meshes\":[\"/Game/A\"],\"region\":{\"type\":\"ellipse\",\"center\":[0,0],\"size\":[800,400]},\"density\":25}"), Ell, Err), TEXT("ellipse parses: ") + Err);
+	AddErrorIfFalse(ParseOne(TEXT("{\"name\":\"crops\",\"meshes\":[\"/Game/C\"],\"rows\":{\"start\":[0,0],\"end\":[300,0],\"count\":3,\"spacing\":60,\"step\":30,\"jitter\":4}}"), Rows, Err), TEXT("rows parse: ") + Err);
+	AddErrorIfFalse(Rect.CullEnd == 3000.f && FMath::IsNearlyEqual(Rect.CullStart, 2400.f) && Rect.Height.Y == 9.0 && Rect.Weights.Num() == 2, TEXT("rect fields (cull 2400..3000, height, weights)"));
+
+	// determinism
+	TArray<FFSScatterInstance> A, A2, AEx, E, R;
+	FFSScatterPlacer::Place(Rect, A);
+	FFSScatterPlacer::Place(Rect, A2);
+	bool bSame = A.Num() == A2.Num();
+	for (int32 i = 0; bSame && i < A.Num(); ++i) { bSame = A[i].Location == A2[i].Location && A[i].Rotation == A2[i].Rotation && A[i].MeshIndex == A2[i].MeshIndex; }
+	AddErrorIfFalse(bSame && A.Num() > 0, TEXT("same entry + seed -> identical instances"));
+	// count ~ density x area (rect 60 m2 x 40 = 2400), all inside the rotated rect
+	const int32 Want = FFSScatterPlacer::TargetCount(Rect);
+	AddErrorIfFalse(Want == 2400, FString::Printf(TEXT("rect target %d (want 2400)"), Want));
+	AddErrorIfFalse(FMath::Abs(A.Num() - Want) <= Want / 10, FString::Printf(TEXT("rect placed %d ~ %d"), A.Num(), Want));
+	int32 Outside = 0, MeshA = 0;
+	for (const FFSScatterInstance& I : A) { Outside += Rect.Region.Contains(FVector2D(I.Location)) ? 0 : 1; MeshA += I.MeshIndex == 0 ? 1 : 0; }
+	AddErrorIfFalse(Outside == 0, FString::Printf(TEXT("%d instances outside the rect"), Outside));
+	AddErrorIfFalse(MeshA > A.Num() * 0.65 && MeshA < A.Num() * 0.85, FString::Printf(TEXT("weights 3:1 -> mesh 0 share %.2f"), (double)MeshA / FMath::Max(1, A.Num())));
+	FFSScatter Seed2 = Rect; Seed2.Seed = 8;
+	TArray<FFSScatterInstance> S2;
+	FFSScatterPlacer::Place(Seed2, S2);
+	AddErrorIfFalse(S2.Num() > 0 && (S2[0].Location != A[0].Location), TEXT("another seed -> another layout"));
+	// exclusion = exact subset
+	FFSScatterPlacer::Place(RectEx, AEx);
+	int32 j = 0, Matched = 0;
+	bool bSubset = true;
+	for (const FFSScatterInstance& I : AEx)
+	{
+		while (j < A.Num() && A[j].Location != I.Location) { ++j; }
+		if (j >= A.Num() || A[j].Rotation != I.Rotation || A[j].ScaleT != I.ScaleT) { bSubset = false; break; }
+		++Matched; ++j;
+	}
+	int32 Removed = 0;
+	for (const FFSScatterInstance& I : A) { for (const FFSScatterRegion& X : RectEx.Exclude) { if (X.Contains(FVector2D(I.Location))) { ++Removed; break; } } }
+	AddErrorIfFalse(bSubset && AEx.Num() == A.Num() - Removed && Removed > 0,
+		FString::Printf(TEXT("exclusion subset: %d kept of %d, %d excluded"), AEx.Num(), A.Num(), Removed));
+	// ellipse: pi*8*4/4 m2 x 25 ~ 628
+	FFSScatterPlacer::Place(Ell, E);
+	AddErrorIfFalse(FMath::Abs(E.Num() - 628) <= 63, FString::Printf(TEXT("ellipse placed %d ~ 628"), E.Num()));
+	// rows: 3 rows x (300/30 + 1) = 33, rows 60 cm apart
+	FFSScatterPlacer::Place(Rows, R);
+	AddErrorIfFalse(R.Num() == 33 && FFSScatterPlacer::TargetCount(Rows) == 33, FString::Printf(TEXT("rows placed %d (want 33)"), R.Num()));
+	if (R.Num() == 33) { AddErrorIfFalse(FMath::Abs(R[22].Location.Y - 120.0) <= 4.01 && FMath::Abs(R[0].Location.X) <= 4.01, TEXT("row 2 at +120 cm, jitter <= 4")); }
+
+	// rejects
+	const TCHAR* Bad[] = {
+		TEXT("{\"region\":{\"type\":\"rect\",\"center\":[0,0],\"size\":[10,10]},\"density\":1}"),                              // no meshes
+		TEXT("{\"meshes\":[\"SM_X\"],\"region\":{\"type\":\"rect\",\"center\":[0,0],\"size\":[10,10]},\"density\":1}"),          // not a path
+		TEXT("{\"meshes\":[\"/Game/A\"],\"region\":{\"type\":\"blob\"},\"density\":1}"),                                         // bad region
+		TEXT("{\"meshes\":[\"/Game/A\"],\"region\":{\"type\":\"rect\",\"center\":[0,0],\"size\":[10,10]}}"),                     // no density/count
+		TEXT("{\"meshes\":[\"/Game/A\"],\"region\":{\"type\":\"polygon\",\"points\":[[0,0],[1,1]]},\"density\":1}"),             // 2-pt polygon
+		TEXT("{\"meshes\":[\"/Game/A\"],\"weights\":[1,2],\"region\":{\"type\":\"rect\",\"center\":[0,0],\"size\":[10,10]},\"density\":1}"),
+		TEXT("{\"meshes\":[\"/Game/A\"],\"rows\":{\"start\":[0,0],\"end\":[0,0],\"count\":2,\"step\":30}}"),
+	};
+	for (const TCHAR* B : Bad)
+	{
+		FFSScatter Tmp;
+		FString E2;
+		AddErrorIfFalse(!ParseOne(B, Tmp, E2) && !E2.IsEmpty(), FString::Printf(TEXT("rejects %s"), B));
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// Visuals overhaul: material extras parse (shader / native / slots) and a mesh with native=true keeps
+// its imported slot materials while slots{} overrides a named slot.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaNativeMaterialsTest, "FS.Area.NativeMaterials", FSTest::Flags)
+bool FFSAreaNativeMaterialsTest::RunTest(const FString&)
+{
+	FFSAreaDef Def;
+	FString Err;
+	const bool bOk = FFSAreaDef::Parse(TEXT(R"JSON({ "materials": {
+	  "lawn": {"color":[0.2,0.3,0.1], "shader":"ground", "texture":"T_GrassLawn", "texture2":"T_Grass", "tiling2_cm":53, "detail_blend":0.3,
+	           "macro_texture":"T_LawnMacro", "macro_cm":1800, "colors":{"sun":[0.3,0.4,0.1],"mid":[0.2,0.3,0.05],"dark":[0.1,0.15,0.03]}},
+	  "/Game/X/SM_Y": {"native": true, "slots": {"Roof": "lawn"}} } })JSON"), Def, Err);
+	AddErrorIfFalse(bOk, TEXT("extras parse: ") + Err);
+	if (bOk)
+	{
+		const FFSAreaMaterial& L = Def.Materials[TEXT("lawn")];
+		AddErrorIfFalse(L.Shader == TEXT("ground") && L.Texture2 == TEXT("T_Grass") && L.Tiling2Cm == 53.f && L.DetailBlend == 0.3f
+			&& L.MacroTexture == TEXT("T_LawnMacro") && L.MacroCm == 1800.f && FMath::IsNearlyEqual(L.ColorSun.G, 0.4f), TEXT("ground fields"));
+		const FFSAreaMaterial& N = Def.Materials[TEXT("/Game/X/SM_Y")];
+		AddErrorIfFalse(N.bNative && N.Slots.FindRef(TEXT("Roof")) == TEXT("lawn"), TEXT("native + slots"));
+	}
+	FFSAreaDef Tmp;
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT("{\"materials\":{\"a\":{\"shader\":\"chrome\"}}}"), Tmp, Err), TEXT("unknown shader rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT("{\"materials\":{\"a\":{\"texture2\":\"../x\"}}}"), Tmp, Err), TEXT("path texture2 rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT("{\"materials\":{\"a\":{\"slots\":{\"s\":3}}}}"), Tmp, Err), TEXT("non-string slot rejected"));
+	for (const TCHAR* Sh : { TEXT("ground"), TEXT("patch"), TEXT("foliage") }) { AddErrorIfFalse(AFSAreaBuilder::ShaderMaterialPath(Sh) != nullptr, Sh); }
+
+	// Build: native keeps the mesh's own slot materials; slots{} overrides by slot name.
+	const FString MeshPath = TEXT("/Game/Meshes/Nature/SM_Bush");
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *MeshPath);
+	AddErrorIfFalse(Mesh != nullptr && Mesh->GetStaticMaterials().Num() > 0, TEXT("SM_Bush with material slots"));
+	if (!Mesh || Mesh->GetStaticMaterials().Num() == 0) { return true; }
+	const int32 Last = Mesh->GetStaticMaterials().Num() - 1;
+	const FString SlotName = Mesh->GetStaticMaterials()[Last].MaterialSlotName.ToString();
+	const FString Json = FString::Printf(TEXT(R"JSON({ "materials": {
+	  "red": {"color":[0.8,0.1,0.1]},
+	  "/Game/Meshes/Nature/SM_Bush": {"color":[0.2,0.4,0.15], "native": true, "slots": {"%s": "red"}} },
+	  "objects": [ { "name": "Nat", "shape": "sphere", "pos": [0,0,50], "size": [100,100,80], "mat": "/Game/Meshes/Nature/SM_Bush", "collide": false } ] })JSON"), *SlotName);
+	if (!FFSAreaDef::Parse(Json, Def, Err)) { AddError(Err); return true; }
+	FSTest::FScopedTestWorld TW;
+	AFSAreaBuilder* B = TW.World->SpawnActor<AFSAreaBuilder>();
+	if (!B) { AddError(TEXT("builder spawn failed")); return true; }
+	B->Build(Def);
+	UPrimitiveComponent* C = B->FindObject(TEXT("Nat"));
+	AddErrorIfFalse(C != nullptr, TEXT("Nat spawned"));
+	if (!C) { return true; }
+	UMaterialInterface* Over = C->GetMaterial(Last);
+	const UMaterialInstanceDynamic* OverMID = Cast<UMaterialInstanceDynamic>(Over);
+	FLinearColor Got;
+	AddErrorIfFalse(OverMID && OverMID->GetVectorParameterValue(FHashedMaterialParameterInfo(AFSAreaBuilder::ColorParamName()), Got) && FMath::IsNearlyEqual(Got.R, 0.8f, 0.01f),
+		FString::Printf(TEXT("slot '%s' overridden with 'red'"), *SlotName));
+	if (Last > 0)
+	{
+		AddErrorIfFalse(C->GetMaterial(0) == Mesh->GetMaterial(0), TEXT("native slot 0 keeps the imported material"));
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// Visuals overhaul: a scatter entry builds HISM instances with height-range scaling, ground contact
+// and per-instance custom data; counts are measurable as object.<scatter name>.instances.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaScatterBuildTest, "FS.Area.MeshRotScale", FSTest::Flags)
+bool FFSAreaScatterBuildTest::RunTest(const FString&)
+{
+	FFSAreaDef Def;
+	FString Err;
+	const bool bOk = FFSAreaDef::Parse(TEXT(R"JSON({ "materials": { "g": {"color":[0.2,0.3,0.1]} },
+	  "objects": [ { "name": "Ground", "shape": "cube", "pos": [0,0,-10], "size": [4000,4000,20], "mat": "g" },
+	               { "name": "Box", "shape": "cube", "pos": [0,0,50], "size": [200,200,100], "mat": "g" } ],
+	  "scatter": [ { "name": "tufts", "meshes": ["/Game/Meshes/Nature/SM_Bush"], "region": {"type":"rect","center":[0,0],"size":[1000,1000]},
+	                 "exclude": [ {"type":"rect","center":[300,300],"size":[200,200]} ],
+	                 "density": 20, "height": [20,40], "tilt_max": 5, "align_to_ground": true, "tint_jitter": 0.1, "dry_jitter": 0.3, "cull_distance": 5000, "seed": 3 },
+	               { "name": "missing", "meshes": ["/Game/Meshes/Nature/NoSuchMesh"], "region": {"type":"rect","center":[0,0],"size":[100,100]}, "count": 10 } ] })JSON"), Def, Err);
+	AddErrorIfFalse(bOk, TEXT("parse: ") + Err);
+	if (!bOk) { return true; }
+	TArray<FFSScatterInstance> Expect;
+	FFSScatterPlacer::Place(Def.Scatter[0], Expect);
+	FSTest::FScopedTestWorld TW;
+	AFSAreaBuilder* B = TW.World->SpawnActor<AFSAreaBuilder>();
+	if (!B) { AddError(TEXT("builder spawn failed")); return true; }
+	B->Build(Def);
+	double N = -1, M = -1;
+	AddErrorIfFalse(B->GetObjectNumber(TEXT("tufts"), TEXT("instances"), N) && N == Expect.Num() && N > 150,
+		FString::Printf(TEXT("tufts instances %g (placer %d)"), N, Expect.Num()));
+	AddErrorIfFalse(B->GetObjectNumber(TEXT("missing"), TEXT("instances"), M) && M == 0, TEXT("missing mesh -> 0 instances, no crash"));
+	AddErrorIfFalse(B->GetTotalScatterInstances() == (int32)N, TEXT("total == sum"));
+	TArray<UHierarchicalInstancedStaticMeshComponent*> Comps;
+	B->GetComponents(Comps);
+	AddErrorIfFalse(Comps.Num() == 1, FString::Printf(TEXT("one HISM per loaded mesh (%d)"), Comps.Num()));
+	if (Comps.Num() != 1) { return true; }
+	UHierarchicalInstancedStaticMeshComponent* H = Comps[0];
+	AddErrorIfFalse(H->GetCollisionEnabled() == ECollisionEnabled::NoCollision && H->NumCustomDataFloats == 2 && H->InstanceEndCullDistance == 5000,
+		TEXT("HISM: no collision, 2 custom floats, cull 5000"));
+	const FBoxSphereBounds MB = H->GetStaticMesh()->GetBounds();
+	int32 BadH = 0, BadZ = 0;
+	for (int32 i = 0; i < H->GetInstanceCount(); ++i)
+	{
+		FTransform T;
+		H->GetInstanceTransform(i, T, /*bWorldSpace=*/true);
+		const double Height = MB.BoxExtent.Z * 2.0 * T.GetScale3D().Z;
+		BadH += (Height < 19.9 || Height > 40.1) ? 1 : 0;
+		const double Bottom = T.GetLocation().Z + (MB.Origin.Z - MB.BoxExtent.Z) * T.GetScale3D().Z;
+		const FVector2D P(T.GetLocation());
+		const bool bOnBox = FMath::Abs(P.X) <= 100.0 && FMath::Abs(P.Y) <= 100.0;
+		BadZ += FMath::Abs(Bottom - (bOnBox ? 100.0 : 0.0)) > 1.0 ? 1 : 0;
+	}
+	AddErrorIfFalse(BadH == 0, FString::Printf(TEXT("%d instances outside the 20..40 cm height range"), BadH));
+	AddErrorIfFalse(BadZ == 0, FString::Printf(TEXT("%d instances not standing on the traced ground (box top 100 / ground 0)"), BadZ));
 	return true;
 }
 
