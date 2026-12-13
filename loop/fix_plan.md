@@ -3,62 +3,54 @@
 OWNER CONSENT GIVEN 2026-12-12 FOR ANY FREE DOWNLOAD (see PROMPT.md rules + docs/ASSETS.md). Preferred order: (a) download free CC0 PBR textures (Poly Haven / ambientCG: wood planks, roof shingles, fieldstone, grass, gravel, sand, bark/foliage) and free tree/prop meshes; (b) fall back to PROCEDURAL textures with Python/PIL (scripts/gen_textures.py -> Content/Textures/*.png) where nothing suitable exists: wood grain + plank lines, brown shingle rows, fieldstone, grass blades/noise, gravel, sand, foliage speckle.
 Steps, one per round: (1) tools/gen_textures.py writes 4 tiling PNGs (wood, shingle, grass, stone) with a unit test on size/tiling; (2) one editor-Python or commandlet run creates /Game/Materials/M_FS_Textured (texture param + tint, tiling by world scale) following skill unreal-python-assets; (3) FSAreaBuilder loads the PNGs and applies them via a material->texture field in the area JSON (data, not hard-coded); (4) apply to Cabin walls/roof first, then deck, grass; A/B on visual score and critic palette each time.
 Also free: tree / bush / rock meshes (replace the sphere trees) and a skybox or HDRI for the hazy morning sky.
-## Top-10 worst problems (round 11 review, 2026-12-12; most important first, each with a test idea)
-1. (R12 CORRECTION + FIX) The hard shadow bands on the sand ring (worst scorer cell bottom-centre-right
-   0.48, ssim 0.21) are cast by the three striking posts (StrikePost_1/2/3), NOT the pergola slats as
-   originally attributed - slat shadows land ~300 cm past the ring. Fixed in R12: per-material
-   `cast_shadow` engine flag + wood_post/rope_post materials with `cast_shadow: false`; the ring now
-   renders clean sand with one soft diagonal shadow like the reference (score 61.95 -> 61.89, within
-   floor). The cell still sits at 0.47 - the residual is silhouette/layout (S5 work), not shadow. Test:
-   crop the ring region of compare.png in review; if bands return after any sun/geometry change, check
-   which material lost its cast_shadow:false.
-2. Background tree line and hills are smooth spheres / grey blobs against the reference's soft hazy tree
-   line and layered pale hills (upper-left 0.40, ssim 0.27). deltaE is small (3.6) so colour is done; the
-   silhouette and the dark grey-green horizon band are the delta (S5 work). Test: crop-compare the top
-   strip; flatten/haze the hill band toward the reference's pale blue-grey and break crown silhouettes;
-   A/B on score (R7 showed flattening alone did not help).
-3. Orchard rows read as lollipop spheres (upper-centre-right 0.36): 4x10 identical ball crowns on sticks vs
-   the reference's smaller, denser, darker fruit trees. Test: crop-compare the orchard band; shrink crowns
-   and darken the orchard foliage material; A/B on score.
-4. Deck reads as a pale grey-white slab: the Deck top renders near-white while the reference deck is warm
-   mid-brown wood with visible plank lines and steps (lower-centre-right 0.34 partly). Test: patch-sample
-   the deck-top RGB vs the reference; warm the wood_deck albedo and/or add thin plank-strip boxes; extend
-   the screen.Deck check with a Deck_Steps u/v once steps read.
-   (R14 PARTIAL: wood_deck warmed (0.56,0.5,0.42) -> (0.62,0.48,0.37) by per-channel ratio division - the
-   lit top was cool-hued, not bright - and 6 thin deck_seam strips (0.3,0.23,0.16, 4 cm wide, proud 0.75 cm,
-   collide=False) now run along the deck's long axis like the ref plank seams; 12 new area_refcam checks pin
-   Deck_Steps_1/2 u/v + Deck_Plank_3. Score 62.04 -> 62.12. REMAINING: shaded deck faces / steps still render
-   cool - that cast is the sky fill, a lighting call (global light changes cost score, R12), not albedo.)
-5. Cabin porch is invisible and the walls read grey concrete with black window holes: Porch posts/rail
-   exist but disappear against the shaded wall; the reference cabin is warm weathered wood with a readable
-   porch (posts, rail, overhang). Test: crop-compare the porch region; lighten/thicken porch rail + posts
-   or lift the wall albedo; verify with a porch crop in the next review.
-   (R15 PARTIAL: the roof half of the cabin read is fixed - 24 shingle_seam strips (0.28,0.19,0.12,
-   9 cm wide, +18 cm above the eave-ridge line so they clear the tilted slab's top face, collide=False)
-   course both slopes like the ref; upper-left cell 0.40 -> 0.39, score 62.12 -> 62.17. The critic's
-   45 deg gable was rejected: the eave/apex picks pin the 35 deg slope. REMAINING: the porch still does
-   not read and the walls are still cool grey (this item stays open).)
-6. Garden rows are high-contrast bright-green bars on bare tan soil; the reference garden is dense,
-   multi-tone crop rows where soil is a thin line. Test: crop the garden band; narrow the soil bed further
-   and vary row tones (crop/crop_blue cycle already exists - add a third tone or shrink the bed); A/B.
-7. Chimney is a plain cold-grey slab standing off the gable; the reference chimney is warm fieldstone
-   bonded into the cabin side. Test: crop-compare; warm the fieldstone albedo toward the sampled stone
-   RGB; object.Chimney.width <= 140 check already pins the width.
-8. Pergola reads as a closed grey box: Pergola_Wall is a solid dark panel and the bench/table are
+## Top-10 worst problems (round 17 review, 2026-12-12; most important first, each with a test idea)
+Basis: full suite run 20261212-223221 - 6/6 PASS, VISUAL SCORE 62.2 (best 62.17), build BUILD OK + UNIT 9/9.
+All four worst cells say "colour close; shapes/layout differ" with deltaE <= 6.2: the palette is spent and
+the score has plateaued (61.95 -> 62.2 over six area rounds). The remaining delta is silhouette, layout and
+texture - i.e. the S8/S5 path. Closed items from the R11 list: ring shadow bands (R12, cast_shadow:false),
+deck albedo+seams (R14), roof shingle courses (R15), proportions shot (R16), chimney width (pinned R9).
+
+1. FLAT-COLOUR PLATEAU - start S8 now. Every worst cell reports colour done (deltaE <= 6.2) and six rounds
+   of albedo tweaks moved the score only 61.95 -> 62.2; surfaces read as flat tints up close. The owner's
+   S8 section (free CC0 PBR textures, procedural fallback) is the highest-leverage item: wood, shingle,
+   fieldstone, grass. Test: S8 step (1) - gen_textures.py writes 4 tiling PNGs with a size/tiling unit test;
+   then A/B visual score + critic palette per material applied (cabin walls/roof first).
+2. bottom-centre-right 0.46 (worst cell, ssim 0.20): the strike-post band + ring edge renders as chunky
+   cool-grey posts and grey-white ring stones with loose extras; the reference shows slim warm-brown posts,
+   warm sand and warm stones, and the bag-swing frame behind. Silhouette/layout work now (shadow fix landed
+   R12; the cell is clean sand with one soft diagonal shadow like the ref). Test: crop the cell in
+   compare.png; measure post radius and stone colour against Manny in proportions.png; A/B each sub-change
+   (the R7/R9 clustering lesson: score can punish a "more ref-like" change).
+3. upper-left 0.39 (deltaE 1.9 - colour fully done): background crowns are smooth spheres vs the reference's
+   soft hazy tree line; the cabin porch still does not read (posts/rail vanish against the shaded cool-grey
+   wall) and the chimney is a cold grey slab off the gable (old #7, still open). Test: crop the porch + top
+   strip of compare.png; lighten/thicken porch rail or lift wall albedo, break crown silhouettes, warm the
+   fieldstone toward the sampled ref stone RGB; A/B.
+4. upper-centre-right 0.36: orchard rows read as 4x10 identical lollipop spheres vs the reference's smaller,
+   denser, darker fruit trees. Test: crop the orchard band; shrink crowns, darken the orchard foliage
+   material, vary spacing; A/B on score.
+5. bottom-centre-left 0.35: the deck top still reads pale cool grey up close (steps pinned onscreen but
+   barely readable) and the gravel drive is a flat pale plane - the stepping-stone chain stops after the
+   first few stones and there is no flower-bed edging (old #9, still open). Test: patch-sample the deck-top
+   RGB vs the reference; screen checks that the PathStone chain spreads v across the lower band; add bed
+   edging in the generator; A/B.
+6. Pergola reads as a closed grey box: Pergola_Wall is a solid dark panel and the bench/table are
    unreadable; the reference pergola is an open posts-and-rafters structure with a readable bench. Test:
    crop-compare; open/remove the wall, lighten the slat wood; A/B on score.
-9. Gravel drive is a flat pale plane: the reference has a stepping-stone chain and a flower-bed edge
-   running along the drive; the render stops the stones after the first few and has no edging. Test:
-   screen checks that the PathStone chain spreads v across the lower band; add stones / bed edging in the
-   generator.
-10. proportions is measure-only and emits no screenshot, so the measured props (door, rail, fence, bag,
-    ring) never get a visual review. Test: add a shot step to the proportions scenario and confirm the
-    PNG is non-black (harness note carried since round 5).
-    (R16 DONE: added a final {"shot": "proportions"} step to proportions.json; the spawn view now shows
-    the measured props at human scale (gate/fence foreground, sand ring + stones centre, pergola + deck
-    left, posts/plum stumps mid, bag bottom-centre) and the harness black-frame check guards the PNG
-    every run. Proof: loop/runs/20261212-222844 (single run, 14/14 checks, PNG opened) and full suite
-    20261212-222914 6/6 PASS, score 62.2.)
+7. Garden rows are high-contrast bright-green bars on bare tan soil (unmistakable in walk_chase.png); the
+   reference garden is dense, multi-tone crop rows where soil is a thin line. Test: crop the garden band;
+   narrow the soil bed further and add a third row tone; A/B.
+8. Fence/gate read as solid slabs at close range: proportions.png foreground shows the gate/fence as
+   unbroken tan panels with no plank gaps or grain vs the reference's individual weathered rails and
+   slatted gate. Test: crop the fence line in proportions.png; check plank separation (gap geometry or
+   seam strips on the R14 deck_seam / R15 roof_seam pattern, collide=False); A/B.
+9. All vegetation and terrain backdrop is primitive spheres/ellipsoids (crowns, bushes, hills as grey
+   blobs): free CC0 tree/bush meshes plus a hazy morning sky HDRI would replace whole background bands at
+   once (the S8 "also free" items). Test: swap one background row to a mesh; A/B + critic palette; log in
+   docs/ASSETS.md.
+10. The far hills render as a hard dark grey-green horizon strip vs the reference's layered pale hazy hills
+    (top row of refcam.png). Test: crop the top strip; push the hills material toward pale blue-grey and
+    stack 2-3 haze layers (R7 showed flattening alone did not help - pair it with the haze).
 
 ## SPRINT (take the first line that is not DONE; one per round; rewrite a line when you split it)
 - [ ] S1 Training Yard blockout matches the refcam composition: `area_refcam` scenario + `refcam` camera (elevated

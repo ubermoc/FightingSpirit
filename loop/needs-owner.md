@@ -10,3 +10,7 @@ The runner also appends flaky-scenario quarantine notes and convergence sign-off
   was addressed in round 9 (dummy moved out of the ring, pinned offscreen in refcam) but the owner has not yet
   confirmed the wing-chun restyle. No new judgement calls this round; visual score 61.95 is above the goals.json
   score_target of 60, so the convergence sign-off (3 kept area rounds with critic >= 8) is the runner's/owner's next step.
+- 2026-12-12 (round 17 review): no new judgement calls. Status: (a) refcam pitch - still open; the -13 deg photo
+  geometry stays in force; (b) wing-chun dummy restyle - still awaiting owner confirmation (dummy is currently
+  kept, offscreen in refcam); (c) sign-off - visual score is 62.2 and every scenario is green, so whenever the
+  owner is ready, the convergence decision (3 kept area rounds with critic >= 8) is theirs to make.
