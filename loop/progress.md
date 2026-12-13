@@ -2,40 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 14 (build)
-- Build round on the R13 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
-  (loop/runs/build-20261212-214913); baseline VISUAL SCORE 62.04 (loop/runs/20261212-214541),
-  known_red empty. Job = S1 remainder, top-10 #4: the deck reads as a pale grey-white slab while the
-  reference deck is warm mid-brown wood with visible plank lines and steps.
-- Patch-sampled the deck region (loop/runs/r14-deck-sample.py) and cropped both images 3x: the lit deck
-  top rendered (133,143,145) vs ref (137,135,132) - brightness was already right, the HUE was too cool;
-  the shaded left (98,113,117) vs (94,93,90) and the front face/steps were cooler still. The ref deck top
-  shows fine dark plank seams running along the deck's long axis; our top was a smooth cool slab.
-- Fixed in Content/Data/Areas/training_yard.py only (generator + regenerated JSON, 411 objects, 35
-  materials, reprojection mean 4.3 px unchanged):
-  1. wood_deck albedo (0.56,0.5,0.42) -> (0.62,0.48,0.37): divided by the measured per-channel
-     render/ref ratio (~0.93,1.05,1.10) so the lit top lands warm like the ref planks - now
-     (135,136,134) vs ref (137,135,132), and the mid/shadowed patches moved toward the ref too.
-  2. New deck_seam material (0.3,0.23,0.16) roughness 0.9 (wood_dark is too black/green for 2 px trim)
-     and six Deck_Plank_i strips (494 x 4 x 1.5 cm, top 0.75 cm proud of the z=40 deck top,
-     collide=False per the R10 lesson) running along the deck's long axis (local x, parallel to the
-     Front->R edge) = the ref's plank seams, ~2 px at refcam distance.
-- A/B trail (runs are pixel-deterministic): albedo only -> 62.09; + strong 5 cm near-black seams ->
-  62.04 (seams too heavy, REVERTED); + soft 4 cm warm seams -> 62.12 = NEW BEST (previous best 62.04).
-  Worst cells unchanged: bottom-centre-right 0.46, upper-left 0.40, upper-centre-right 0.36,
-  bottom-centre-left 0.35 - all "colour close; shapes/layout differ" (S5 silhouette work).
-- Proof: extended Content/Data/Scenarios/area_refcam.json with 12 checks pinning the deck steps and
-  planks - screen.Deck_Steps_1.u in [0.436,0.456] / v in [0.683,0.703], Deck_Steps_2.u in [0.557,0.577] /
-  v in [0.666,0.686], Deck_Plank_3.onscreen == 1 and u in [0.48,0.50]. Measured values match the
-  generator's own projection to <1e-3. Opened compare.png + the 3x deck crop of the final render: the
-  deck top now reads as warm planked wood with visible seams, the steps sit in the warm wood, matching
-  the reference deck region; nothing else in the frame changed.
-- tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-215500); tools\build.ps1 BUILD OK + UNIT 9/9
-  (loop/runs/build-20261212-215534); proportions PASS (player 175.6, door 203, rail 95, fence 115,
-  bag min_z 90 / h 110, ring 650). FSTuning.h untouched, so no build-log entry. No commit (loop policy).
-- Next: S1 remainder - porch read (top-10 #5), pergola open structure (#8); shaded deck faces/steps
-  still render cool (sky-fill cast, a lighting call per R12); S3/S5 crown/hill/orchard texture work.
-
 ## Round 15 (area)
 - Area round on the R14 base (best 62.12). Job = critic fix #1 restricted to a proven lever: the cabin
   roof reads as a flat tan slab while the reference front/back slopes are weathered brown shingle with
@@ -922,3 +888,24 @@ ock_wall is the owner-note pick.
 - needs-owner: appended a status line (no new judgement calls; noted the two competing "NEXT JOB" owner
   notes - the top note's own precedence clause resolves it to photo-likeness until critic 8.5).
 - Next: owner photo-likeness item 3, LAWN COLOUR (#8fa252 sunlit / yellower meadow tufts), as an area round.
+
+## Round 54 (area) - 2026-12-13
+- Job: owner-notes item 3, LAWN COLOUR (sunlit yellow-green, brief #8fa252) + MEADOW (longer, yellower tufts on
+  the far fields/slopes, brief #a7aa66).
+- Method (R37/R46 first): patch-sampled the R53 refcam (20261213-105006) against the photo - fg lawn ref
+  (103,102,50) vs render (131,128,65) = x0.79/0.79/0.77, yard lawn x0.88-0.93, meadow band right x0.92/0.99/0.75,
+  pasture far right x1.48/1.30/1.15 (too dark/blue there). Scaled the calibrated means per channel.
+- Change (Content/Data/Areas/training_yard.py only): grass [0.21,0.21,0.055] -> [0.181,0.185,0.046], pasture ->
+  [0.187,0.202,0.04] (blue cut x0.72), field_far -> [0.213,0.276,0.072]. New Meadow_Fields scatter: SM_MeadowTuft_A
+  (the 20-40 cm generator tuft, imported since R47-ish but never scattered) 0.5 + SM_Grass_Common_Tall/Wispy_Tall
+  0.25 each, density 1/m2, height [20,40], scale_z_jitter 0.3, tint_jitter 0.15, dry_jitter 0.55 (straw DryColor
+  pushes each tuft yellow), cull [16000,21000] cm (the 60 m lawn cull cannot see the 105-195 m band), cast_shadow
+  false, region 130x200 m east of the yard, Garden_Bed_3 + Field_2 excluded (plantings/bare soil stay).
+- Proof: area_refcam + proportions PASS (20261213-110854): VISUAL 62.94 -> 62.99; crops lawn_fg 29.6 (colour
+  0.752, shapes still differ), stump_field 35.84 -> 35.0; resampled patches: fg lawn render (126.5,124.8,62.2)
+  (was 131,128,65), meadow band right (97.8,102.3,62.9) (was 102.9,105.3,66.9). scatter_closeup extended
+  (Meadow_Fields >= 8000 / <= 60000 + meadow_band shot from (3000,0,300)): 24,607 instances spawned (console
+  "26000 candidates"), meadow_band.png shows the taller straw-tipped tuft band reading yellower than the mown
+  lawn beyond the fence. -All 13/13 PASS (20261213-111156), proportions green (door 203.5, rail 140, fence 115.2,
+  bag bottom 85 vs 175.4 Manny). No C++ / FSTuning.h change. Nothing committed.
+- Next: top-10 #1 - upper band too bright/cool (roof tint + sky) and the too-tall chimney totem.

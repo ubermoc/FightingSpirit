@@ -14,7 +14,8 @@
         "object.Crop_1_1.instances",
         "object.Crop_2_11.instances",
         "object.Crop_Grain.instances",
-        "object.Crop_3_1.instances"
+        "object.Crop_3_1.instances",
+        "object.Meadow_Fields.instances"
       ]
     },
     {
@@ -64,6 +65,18 @@
       "op": ">=",
       "value": 40,
       "label": "R50 garden: the far-left field band is planted rows too"
+    },
+    {
+      "check": "object.Meadow_Fields.instances",
+      "op": ">=",
+      "value": 8000,
+      "label": "R54 meadow: the far field band carries longer, yellower tufts (SM_MeadowTuft_A scatter, not a flat tint)"
+    },
+    {
+      "check": "object.Meadow_Fields.instances",
+      "op": "<=",
+      "value": 60000,
+      "label": "R54: the meadow scatter stays inside the instance budget"
     },
     {
       "measure": [
@@ -201,6 +214,27 @@
     },
     {
       "shot": "garden_plot"
+    },
+    {
+      "camera": {
+        "pos": [
+          3000,
+          0,
+          300
+        ],
+        "rot": [
+          -5,
+          0,
+          0
+        ],
+        "fov": 55
+      }
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "meadow_band"
     },
     {
       "camera": "refcam"

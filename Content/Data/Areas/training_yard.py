@@ -140,10 +140,15 @@ MATERIALS = {
     # R25 (owner step 2, worst cell bottom-centre-right = flat foreground lawn): real CC0 Poly Haven
     # "sparse_grass" (Amal Kumar, 2 m x 2 m scan) as T_GrassLawn; tint keeps this calibrated mean, the scan
     # only adds the reference lawn's patchy straw/green variation. tiling_cm = its real 200 cm size.
-    "grass":        {"color": [0.21, 0.21, 0.055], "roughness": 0.95, "texture": "T_GrassLawn", "tiling_cm": 200},
+    # R54 (owner item 3, LAWN COLOUR): patch-sampled the R53 refcam against the photo - the mown lawn
+    # rendered 12-21% too light (fg lawn ref (103,102,50) vs render (131,128,65) = x0.79/0.79/0.77;
+    # yard lawn x0.88-0.93), so scale the calibrated mean down per channel toward the ref's sunlit
+    # yellow-green; the meadow band read too light AND too blue (ref (124,122,77) vs (170,149,116)),
+    # so pasture/field_far lose light and blue the same way (x0.85/0.92/0.72 measured).
+    "grass":        {"color": [0.181, 0.185, 0.046], "roughness": 0.95, "texture": "T_GrassLawn", "tiling_cm": 200},
     "grass_shade":  {"color": [0.08, 0.09, 0.02], "roughness": 0.95},
-    "pasture":      {"color": [0.22, 0.22, 0.055], "roughness": 0.95, "texture": "T_GrassLawn", "tiling_cm": 200},
-    "field_far":    {"color": [0.25, 0.3, 0.1], "roughness": 0.95},
+    "pasture":      {"color": [0.187, 0.202, 0.04], "roughness": 0.95, "texture": "T_GrassLawn", "tiling_cm": 200},
+    "field_far":    {"color": [0.213, 0.276, 0.072], "roughness": 0.95},
     # R9 (critic: weathered grey-brown, not neutral grey): the R8 render showed cabin walls, fence and
     # pergola cool grey (porch patch (53,57,55) vs ref (63,45,29)) -> lift R, drop B on the main wood.
     # R29 (S8 step 5): porch/pergola timber (posts, beams, rails, gate, plum stumps, dummy arms, bag frame)
@@ -1210,7 +1215,20 @@ def build_scatter():
     lawn_yard = {"name": "Lawn_Yard", **common, "seed": 101, "region": _rect_region(yard), "exclude": ex}
     lawn_front = {"name": "Lawn_Front", **common, "seed": 202, "region": _rect_region(front),
                   "exclude": ex + [_rect_region(yard)]}
-    return [lawn_yard, lawn_front] + GARDEN_SCATTER
+    # R54 (owner item 3, MEADOW): longer, yellower tufts on the far fields/slopes (brief s4: 20-40 cm,
+    # lighter and yellower #a7aa66 than the mown lawn). SM_MeadowTuft_A (the generator's 20-40 cm tuft,
+    # imported but unused until now) + the MegaKit tall grasses; dry_jitter 0.55 pushes each instance
+    # toward the straw DryColor so the band reads yellow-green, not the lawn's deep green. The 60 m lawn
+    # cull cannot see the 105-195 m field band, so the meadow gets its own 160-210 m cull. Exclusions:
+    # the far crop strip (Garden_Bed_3 rows must stay planted) and the bare soil strip Field_2.
+    meadow = {"name": "Meadow_Fields", "meshes": ["/Game/Meshes/Vegetation/SM_MeadowTuft_A",
+              "/Game/Meshes/Vegetation/SM_Grass_Common_Tall", "/Game/Meshes/Vegetation/SM_Grass_Wispy_Tall"],
+              "weights": [0.5, 0.25, 0.25], "density": 1.0, "height": [20.0, 40.0], "scale_z_jitter": 0.3,
+              "tilt_max": 10, "z_offset": 0.0, "tint_jitter": 0.15, "dry_jitter": 0.55,
+              "cull_distance": [16000, 21000], "cast_shadow": False, "seed": 303,
+              "region": {"type": "rect", "center": [12140.0, 645.0], "size": [13000.0, 20000.0], "yaw": 0.0},
+              "exclude": [_rect_region(by["Garden_Bed_3"], margin=150.0), _rect_region(by["Field_2"], margin=150.0)]}
+    return [lawn_yard, lawn_front, meadow] + GARDEN_SCATTER
 
 def build_wear():
     """R52 (owner job 2): bare-dirt wear patches (brief s4 "wear", photo-confirmed): M_FS_Patch planes

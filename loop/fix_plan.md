@@ -1,10 +1,11 @@
 # Fix plan
-## R53 STATUS (review): NO game code changed. BUILD OK + UNIT 27/27 (build-20261213-104934); -All 13/13 PASS
-(loop/runs/20261213-105006), VISUAL 63.01 == R52 (deterministic), known_red empty, console clean (52 editor
-widget-factory warnings only, no Movable warnings). All 22 screenshots + compare.png opened. New findings: the R52
-wear patches render PINK-mottled at ground level (wear_bag.png / lawn_closeup.png) and the pergola casts a hard
-triangular shadow across the sand ring (refcam/overview/walk_ring). Top-10 rewritten below. Next: owner
-photo-likeness item 3, LAWN COLOUR (#8fa252 + yellower meadow tufts).
+## R54 STATUS (area, owner-notes item 3): LAWN COLOUR + MEADOW = DONE. Patch-sampled R53 refcam vs the photo:
+lawn rendered 12-21% too light (fg ref (103,102,50) vs (131,128,65)), so grass/pasture/field_far albedo dropped
+per-channel toward the ref mean (R46 method); new Meadow_Fields scatter (SM_MeadowTuft_A 0.5 + MegaKit tall
+grasses, 20-40 cm, dry_jitter 0.55 -> straw-yellow, 24,607 instances over the far field band, own 160-210 m
+cull, Garden_Bed_3 + Field_2 excluded). VISUAL 62.94 -> 62.99 (lawn_fg colour 0.752; stump_field 35.84 -> 35.0).
+scatter_closeup extended (Meadow_Fields count checks + meadow_band shot). -All 13/13 PASS (20261213-111156),
+proportions green. No C++ change. Nothing committed. Next: top-10 #1 (roof/sky band too bright/cool + chimney).
 
 ## R52 STATUS (area, owner-notes item 2): BARE-DIRT WEAR PATCHES = DONE. Six M_FS_Patch planes (new "wear_dirt"
 mat: T_MudLeaves, tiling 90, macro 260, edge_softness 0.5, tint [0.26,0.20,0.13]) sit on the lawn top (z 1.0-1.6)

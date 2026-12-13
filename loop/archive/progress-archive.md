@@ -338,3 +338,37 @@
   bag min_z 90 / h 110, ring 650). No C++ touched, no build-log entry. No commit (loop policy).
 - Next: S1 remainder - deck plank lines / porch read (top-10 #4/#5), pergola open structure (#8);
   S3/S5 texture work for crowns/hills/orchard (#2/#3); top-10 #9 gravel drive edging.
+## Round 14 (build)
+- Build round on the R13 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
+  (loop/runs/build-20261212-214913); baseline VISUAL SCORE 62.04 (loop/runs/20261212-214541),
+  known_red empty. Job = S1 remainder, top-10 #4: the deck reads as a pale grey-white slab while the
+  reference deck is warm mid-brown wood with visible plank lines and steps.
+- Patch-sampled the deck region (loop/runs/r14-deck-sample.py) and cropped both images 3x: the lit deck
+  top rendered (133,143,145) vs ref (137,135,132) - brightness was already right, the HUE was too cool;
+  the shaded left (98,113,117) vs (94,93,90) and the front face/steps were cooler still. The ref deck top
+  shows fine dark plank seams running along the deck's long axis; our top was a smooth cool slab.
+- Fixed in Content/Data/Areas/training_yard.py only (generator + regenerated JSON, 411 objects, 35
+  materials, reprojection mean 4.3 px unchanged):
+  1. wood_deck albedo (0.56,0.5,0.42) -> (0.62,0.48,0.37): divided by the measured per-channel
+     render/ref ratio (~0.93,1.05,1.10) so the lit top lands warm like the ref planks - now
+     (135,136,134) vs ref (137,135,132), and the mid/shadowed patches moved toward the ref too.
+  2. New deck_seam material (0.3,0.23,0.16) roughness 0.9 (wood_dark is too black/green for 2 px trim)
+     and six Deck_Plank_i strips (494 x 4 x 1.5 cm, top 0.75 cm proud of the z=40 deck top,
+     collide=False per the R10 lesson) running along the deck's long axis (local x, parallel to the
+     Front->R edge) = the ref's plank seams, ~2 px at refcam distance.
+- A/B trail (runs are pixel-deterministic): albedo only -> 62.09; + strong 5 cm near-black seams ->
+  62.04 (seams too heavy, REVERTED); + soft 4 cm warm seams -> 62.12 = NEW BEST (previous best 62.04).
+  Worst cells unchanged: bottom-centre-right 0.46, upper-left 0.40, upper-centre-right 0.36,
+  bottom-centre-left 0.35 - all "colour close; shapes/layout differ" (S5 silhouette work).
+- Proof: extended Content/Data/Scenarios/area_refcam.json with 12 checks pinning the deck steps and
+  planks - screen.Deck_Steps_1.u in [0.436,0.456] / v in [0.683,0.703], Deck_Steps_2.u in [0.557,0.577] /
+  v in [0.666,0.686], Deck_Plank_3.onscreen == 1 and u in [0.48,0.50]. Measured values match the
+  generator's own projection to <1e-3. Opened compare.png + the 3x deck crop of the final render: the
+  deck top now reads as warm planked wood with visible seams, the steps sit in the warm wood, matching
+  the reference deck region; nothing else in the frame changed.
+- tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-215500); tools\build.ps1 BUILD OK + UNIT 9/9
+  (loop/runs/build-20261212-215534); proportions PASS (player 175.6, door 203, rail 95, fence 115,
+  bag min_z 90 / h 110, ring 650). FSTuning.h untouched, so no build-log entry. No commit (loop policy).
+- Next: S1 remainder - porch read (top-10 #5), pergola open structure (#8); shaded deck faces/steps
+  still render cool (sky-fill cast, a lighting call per R12); S3/S5 crown/hill/orchard texture work.
+
