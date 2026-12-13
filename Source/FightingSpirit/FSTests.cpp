@@ -338,6 +338,29 @@ bool FFSAreaMeshTest::RunTest(const FString& Parameters)
 }
 
 // ---------------------------------------------------------------------------
+// R46 bug fix (top-10 #2): training_yard.py's mesh_mat() registers a mesh-path material key on
+// its FIRST caller only, so the right-edge "foliage" bed (0.33,0.40,0.10) silently pinned the
+// SM_Bush tint for every mound - lit leaf cards rendered (185,188,105) vs the ref's lit clumps
+// (127-150). The generator now registers the key explicitly with the measured dark tint; pin
+// the shipped JSON so a regen cannot silently resurrect first-caller-wins.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaBushTintTest, "FS.Area.ShippedBushTint", FSTest::Flags)
+bool FFSAreaBushTintTest::RunTest(const FString& Parameters)
+{
+	FFSAreaDef Yard;
+	FString Error;
+	if (!FFSAreaDef::LoadFromFile(TEXT("training_yard"), Yard, Error)) { AddError(TEXT("training_yard: ") + Error); return true; }
+	const FFSAreaMaterial* Bush = Yard.Materials.Find(TEXT("/Game/Meshes/Nature/SM_Bush"));
+	AddErrorIfFalse(Bush != nullptr, TEXT("SM_Bush key missing from shipped materials"));
+	if (!Bush) { return true; }
+	const FLinearColor Foliage(0.33f, 0.40f, 0.10f, 0.f);
+	AddErrorIfFalse(!Bush->Color.Equals(Foliage, 0.005f), TEXT("SM_Bush tint is still the foliage tint (first-caller-wins regression)"));
+	// measured lit-clump / lit-pile ratio ~0.55 per channel -> each channel must stay clearly darker
+	AddErrorIfFalse(Bush->Color.R < Foliage.R * 0.65f && Bush->Color.G < Foliage.G * 0.65f && Bush->Color.B < Foliage.B * 0.65f,
+		FString::Printf(TEXT("SM_Bush tint (%.2f,%.2f,%.2f) not measurably darker than foliage"), Bush->Color.R, Bush->Color.G, Bush->Color.B));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 // S9 step 1 (owner 2026-12-13): Tom Hollow, the swappable test fighter. An area spawn may carry
 // an optional "mesh" skeletal-mesh override; an empty field (or a bad path) keeps Manny the default.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaSpawnMeshTest, "FS.Area.SpawnMesh", FSTest::Flags)

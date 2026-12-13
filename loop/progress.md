@@ -2,26 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 6 (build)
-- S1 first part (garden band), build round. Before: the garden was two giant soil slabs (1800x1120 and
-  1700x1630 cm) carrying 80 cm thick, 30 cm tall bars on 170 cm spacing - bright yellow-green stripes on a bare
-  tan slab that filled the centre-right band (upper-right 0.40 worst cell) while the reference shows small plots
-  of thin low rows with grass between them. After: two small plots (900/1100 cm long, 5/6 rows of thin 45 cm
-  rows on 100 cm spacing, 35/22 cm tall, centres back-projected from reference-band pixels (770,315)/(1120,340)),
-  soil beds only a hand-width around the rows. Shadow rule kept: 35 cm / tan(25 deg) ~ 75 cm < 100 cm spacing.
-- Scenario extended (contract 3b): area_refcam gained 8 screen.Garden_Bed_1/2 u/v checks against the reference
-  garden band; measured u 0.573/0.416 and 0.833/0.449, identical to the Python projection to 1e-3.
-- VISUAL SCORE 59.47 -> 59.87 (target run) -> 59.96 (full-suite run). upper-right left the worst list; worst now
-  bottom-centre-right 0.45 (sand ring + Manny intruder), upper-left 0.40, upper-centre-right 0.38, bottom-left 0.35.
-- Screenshots: refcam.png shows the garden as two subtle row patches in the reference band behind the back fence,
-  below the orchard; no giant slab, grass reads between the plots. smoke.png unchanged (Manny under the A-frame,
-  new rows visible at right). walk_chase.png unchanged framing, garden rows beyond the fence read as thin strips.
-- BUILD OK, UNIT 8/8, tools\test.ps1 -All 5/5 PASS (run loop/runs/20261212-195542); no fatal/assert lines in
-  console.txt (only engine startup profiler-dll warnings and the engine error-subsystem self-test logs).
-- Note: AGENTS.md does not exist in this worktree (not in git history either); PROMPT.md + loop docs followed.
-- Next: S1 remainder (crowns/hills blobby, upper-left 0.40) in an area round, or top-10 #1 determinism in a
-  bugs round (the player-spawn swing makes refcam diffs noisy until fixed).
-
 ## Round 7 (area)
 - S1/S3 area round, no C++. Before: VISUAL SCORE 59.97; worst cells bottom-centre-right 0.45 (ring/fence band),
   upper-left 0.40 (grey-blue hills, dark canopies), upper-centre-right 0.38 (giant smooth willow eggs, dark crops),
@@ -988,3 +968,25 @@ ock_wall is the owner-note pick.
 - Nothing committed. Next: owner's fighters list is now fully wired (attack/guard/hit/quickstep/walk);
   if another FIGHTERS round comes, candidates are a Tom-driven playable fighter or Guard_Hit/grab
   clips - otherwise back to yard polish per the owner note.
+
+## Round 46 (bugs): Top-10 #2 root cause fixed - mesh_mat() first-caller-wins pinned the SM_Bush tint.
+- Startup: clean tree, latest suite 20261213-051422 10/10 PASS, console clean, known_red empty,
+  BUILD OK + UNIT 21/21 -> the bug had to be visual; opened all 12 screenshots of the latest run and
+  picked top-10 #2 (neon shard bushes; smoke/walk_ring/proportions).
+- Root cause (measured): lit piles in smoke.png (183,187,108) vs ref lit clumps at the same bed
+  pixels (100-150, 93-150, 37-80). training_yard.py's mesh_mat() registers a mesh-path material key
+  on its FIRST caller only, so the right-edge 'foliage' bed ([0.33,0.4,0.1]) silently pinned the
+  SM_Bush tint for all 12 mounds - the R13 dark fence-line clumps never applied. The frozen
+  gen_area OBJ_KEYS whitelist carries one tint per mesh path by design (obj mat doubles as the path).
+- Fix: register MATERIALS['/Game/Meshes/Nature/SM_Bush'] = [0.16,0.2,0.04] explicitly in the
+  generator (sRGB ratio of ref-lit vs neon ~0.72/0.74/0.68 -> ~0.5x linear foliage albedo) before
+  any mesh_mat call; regen via tools/gen_area.py (425 objects, anchor errors unchanged).
+- Proof: new FS.Area.ShippedBushTint pins the shipped JSON (key present, != foliage, every channel
+  < 0.65x foliage) - BUILD OK + UNIT 22/22 (build-20261213-053358). smoke.json extended: teleport
+  to the bed + object.Bush_1.height > 100 (measured 160) + bush_closeup shot; lit pile pixels now
+  (148,152,71), inside the ref band; closeup + ref crop opened (darker, green-dominant - the
+  remaining paper-card shape is the .uasset's leaf cards, mesh-side, left open).
+- tools\test.ps1 -All 10/10 PASS (loop/runs/20261213-053532), VISUAL 63.99 > best 63.86 (ratchet
+  safe; worst cells unchanged 0.46/0.40/0.40/0.38), known_red empty. No FSTuning.h change -> no
+  build-log entry. Nothing committed.
+- Next: top-10 #1 (hill layers + disc rim), then #2's mesh-side card scale/desat (.uasset work).

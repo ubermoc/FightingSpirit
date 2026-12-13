@@ -1,7 +1,13 @@
-{ "name": "smoke", "area": "training_yard", "timeout": 30, "steps": [
+{ "name": "smoke", "area": "training_yard", "timeout": 50, "steps": [
   {"wait": 2.0},
   {"input": "Move", "value": [0, 1], "for": 1.5},
   {"check": "player.speed", "op": ">", "value": 100, "label": "moves"},
   {"measure": ["player.loc.x", "player.loc.y", "player.height"]},
-  {"shot": "smoke"}
+  {"shot": "smoke"},
+  {"teleport": [520, 1150, 90], "yaw": 95},
+  {"look": [95, -10]},
+  {"wait": 0.5},
+  {"check": "object.Bush_1.height", "op": ">", "value": 100, "label": "bush-mound"},
+  {"measure": ["object.Bush_1.height", "object.Bush_1.max_z"]},
+  {"shot": "bush_closeup"}
 ]}

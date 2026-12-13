@@ -1,4 +1,11 @@
 # Fix plan
+## R46 STATUS (bugs): Top-10 #2 ROOT CAUSE FIXED - SM_Bush tint was silently pinned to the foliage
+## bed by mesh_mat() first-caller-wins; generator now registers the key explicitly with the measured
+## dark tint [0.16,0.2,0.04] (ref lit clumps 0.5x foliage linear), pinned by new FS.Area.ShippedBushTint.
+## Proof: BUILD OK + UNIT 22/22 (build-20261213-053358); smoke.json extended (teleport to the bed,
+## object.Bush_1.height check = 160, bush_closeup shot) - lit pile pixels (183,187,108) -> (148,152,71),
+## inside the ref band. Suite -All 10/10 PASS (loop/runs/20261213-053532), VISUAL 63.99 > best 63.86
+## (ratchet safe), known_red empty. Card-shape neon remainder is .uasset-side (see Top-10 #2).
 ## R45 STATUS (area label, owner-notes FIGHTERS override): S9 (2c) remainder DONE - Guard_Idle +
 ## Walk_F/B wired data-driven. AbilityAnims.json gained "Ability.Guard" (Singles) + a "locomotion"
 ## section (walk_forward/walk_back); new UFSAbility_Guard (tag Ability.Guard, free, GuardDuration
@@ -143,6 +150,11 @@ slat zebra band (R36), fence slab -> open rail (R21), texture application everyw
    range the leaf material dominates and the area tint cannot pull it down (R35 lesson: fix on the
    mesh side). Test: crop the right band in smoke.png; darken/desaturate the bush leaf material tint
    toward ref shrub RGB (or scale cards); A/B score + right-edge cell + ground shot.
+   (R46 partial: root cause found + fixed data-side - mesh_mat() first-caller-wins had pinned the
+   SM_Bush tint to the right-edge foliage bed [0.33,0.4,0.1]; the generator now registers the key
+   explicitly with the measured dark tint [0.16,0.2,0.04] and FS.Area.ShippedBushTint pins it.
+   Lit pile (183,187,108) -> (148,152,71), inside the ref lit-clump band; VISUAL 63.99. The bright
+   card-shape remainder is the mesh asset's own leaf cards -> .uasset-side work stays open.)
 3. DECK/PORCH READ COOL PALE GREY-BLUE (bottom-centre-left 0.36): ref deck is warm brown; the R14
    albedo warm-up did not survive the T_DeckPlanks grey high-pass (deck top still cool in refcam.png).
    Test: patch-sample deck-top RGB ref-vs-render in compare.png; warm the wood_deck tint per-channel

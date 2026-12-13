@@ -275,6 +275,16 @@ MESHES = {
     "bush": "/Game/Meshes/Nature/SM_Bush",
 }
 
+# R46 bug fix (top-10 #2, neon shard piles): mesh_mat() registers a mesh-path material key only
+# on its FIRST caller, so the right-edge "foliage" bed silently pinned the SM_Bush tint for every
+# mound - including the dark fence-line clumps R13 designed - and lit leaf cards rendered
+# (185,188,105) vs the ref's lit clumps (127-150, 93-150, 37-80) sampled at the same bed pixels.
+# Per-channel sRGB ratio 0.72/0.74/0.68 -> linear 0.49/0.51/0.42 x the foliage albedo gives the
+# measured dark tint; registering the key explicitly here makes every mesh_mat(SM_Bush, ..) call
+# a no-op on the intent instead of first-caller-wins. One tint per mesh path is the frozen
+# gen_area contract (obj mat doubles as the mesh path), so the mound beds share it by design.
+MATERIALS[MESHES["bush"]] = {"color": [0.16, 0.2, 0.04], "roughness": 0.9}
+
 
 def mesh_mat(path, tint):
     """Register the tint material under the mesh-path key (gen_area requires mat to be a materials key)."""

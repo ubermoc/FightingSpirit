@@ -168,3 +168,4 @@
   place as the knockback so both use one push vector (R44).
 - ACharacter's LaunchCharacter only queues PendingLaunchVelocity until a physics tick; unit tests that check velocity-driven logic must set GetCharacterMovement()->Velocity (+ SetMovementMode(MOVE_Walking)) directly (R45).
 - Walk/guard clips need no ABP edit: PlayOneShot's DefaultSlot dynamic montage layers over ABP_Unarmed locomotion, and a Tick driver with a 'last clip' latch plays a walk cycle once per direction bout so anim.<Name> counts stay assertable (R45).
+- Material dict keys are unique per mesh path (frozen OBJ_KEYS): a second mesh_mat() tint for the same path is silently dropped - register shared mesh keys explicitly in MATERIALS and pin the shipped value with a unit test (R46).
