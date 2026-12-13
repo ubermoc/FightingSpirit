@@ -184,3 +184,7 @@ deck albedo+seams (R14), roof shingle courses (R15), proportions shot (R16), chi
 
 ## Backlog / found problems
 (round 11 review rewrote them as the Top-10 above; future review rounds replace that section)
+(R22 bugs round: the scenario camera step took camera ownership (bAutoManageActiveCameraTarget=false,
+view target on the spawned ScenarioCamera) and nothing gave it back - masked only by the per-scenario
+level reload. Fixed via UFSScenarioSubsystem::ReleaseCameraOwnership at StartScenario + unit test
+FS.Scenario.CameraOwnership; rendering unchanged, VISUAL 62.93 == best.)

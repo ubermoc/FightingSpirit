@@ -77,3 +77,7 @@
 - When a member is redesigned (solid -> open rail), re-pin its proportion check on a surviving dimension:
   object.<Name>.max_z (top of rail) instead of .height (no longer full-height); max_z/min_z are supported
   measure keys (FSAreaBuilder).
+- State a step TAKES must be given back where the scenario state resets (StartScenario), not by an
+  incidental side effect: the R22 camera leak (bAutoManageActiveCameraTarget=false + view target on the
+  spawned camera) survived rounds only because the per-scenario level reload reset the PC - do not rely on
+  that; ReleaseCameraOwnership + FS.Scenario.CameraOwnership pin it.

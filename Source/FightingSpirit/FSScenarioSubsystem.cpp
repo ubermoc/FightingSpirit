@@ -350,7 +350,10 @@ void UFSScenarioSubsystem::StartScenario(int32 Index)
 	bStepStarted = false;
 	ScenarioStartWall = FPlatformTime::Seconds();
 	PhaseStartWall = ScenarioStartWall;
-	ScenarioCamera = nullptr;
+	// Round 22: a camera step leaves bAutoManageActiveCameraTarget=false and the view target on the
+	// spawned ScenarioCamera; only the per-scenario level reload masked that. Hand ownership back so
+	// no later scenario can inherit a stale camera.
+	ReleaseCameraOwnership(ActiveWorld.IsValid() ? ActiveWorld->GetFirstPlayerController() : nullptr, ScenarioCamera);
 
 	const FString Name = ScenarioNames[Index];
 	const FString Dir = FPaths::Combine(OutDir, Name);
@@ -498,6 +501,16 @@ void UFSScenarioSubsystem::AddError(const FString& Msg)
 {
 	Errors.Add(Msg);
 	Log(TEXT("error"), Msg, Phase == EPhase::Running ? StepIndex : -1);
+}
+
+void UFSScenarioSubsystem::ReleaseCameraOwnership(APlayerController* PC, TObjectPtr<ACameraActor>& Camera)
+{
+	if (PC)
+	{
+		PC->bAutoManageActiveCameraTarget = true;
+		if (APawn* P = PC->GetPawn()) { PC->SetViewTarget(P); }
+	}
+	if (Camera) { Camera->Destroy(); Camera = nullptr; }
 }
 
 bool UFSScenarioSubsystem::ResolveNumber(const FString& Key, double& Out, FString& OutError) const

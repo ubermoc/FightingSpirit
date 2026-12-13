@@ -3,6 +3,8 @@
 
 #include "AbilitySystemComponent.h"
 #include "Animation/AnimInstance.h"
+#include "Camera/CameraActor.h"
+#include "GameFramework/PlayerController.h"
 #include "Animation/AnimSequenceBase.h"
 #include "Engine/Engine.h"
 #include "Engine/SkeletalMesh.h"
@@ -350,6 +352,32 @@ bool FFSScenarioProjectTest::RunTest(const FString& Parameters)
 	FFSScenario::ProjectToScreen(FVector(FMath::Cos(Half), FMath::Sin(Half), 0) * 500.0, FVector::ZeroVector, FRotator::ZeroRotator, 51.0, Aspect, U, V, D);
 	AddErrorIfFalse(FMath::IsNearlyEqual(U, 1.0, 1e-4) && FMath::IsNearlyEqual(V, 0.5, 1e-4), FString::Printf(TEXT("fov edge -> u %.4f"), U));
 	AddErrorIfFalse(!FFSScenario::ProjectToScreen(Cam - Fwd * 100.0, Cam, Rot, 51.0, Aspect, U, V, D), TEXT("behind camera rejected"));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSScenarioCameraOwnershipTest, "FS.Scenario.CameraOwnership", FSTest::Flags)
+bool FFSScenarioCameraOwnershipTest::RunTest(const FString& Parameters)
+{
+	// A camera step takes camera ownership (bAutoManageActiveCameraTarget=false, view target on the
+	// spawned camera); ReleaseCameraOwnership must hand it back so no later scenario inherits a stale
+	// camera (round 22). The per-scenario level reload used to mask this.
+	FSTest::FScopedTestWorld TW;
+	APlayerController* PC = TW.World->SpawnActor<APlayerController>();
+	AFSCharacter* C = FSTest::SpawnFighter(TW.World);
+	if (!PC || !C) { AddError(TEXT("spawn failed")); return true; }
+	PC->SetPawn(C);
+	TObjectPtr<ACameraActor> Cam = TW.World->SpawnActor<ACameraActor>();
+	PC->bAutoManageActiveCameraTarget = false;
+	PC->SetViewTarget(Cam);
+	UFSScenarioSubsystem::ReleaseCameraOwnership(PC, Cam);
+	AddErrorIfFalse(PC->bAutoManageActiveCameraTarget, TEXT("auto camera management restored"));
+	AddErrorIfFalse(PC->GetViewTarget() == C, TEXT("view target restored to the pawn"));
+	AddErrorIfFalse(Cam.Get() == nullptr, TEXT("scenario camera reference cleared"));
+	// Null PC must not crash and must still clear the camera reference.
+	TObjectPtr<ACameraActor> Cam2 = TW.World->SpawnActor<ACameraActor>();
+	UFSScenarioSubsystem::ReleaseCameraOwnership(nullptr, Cam2);
+	AddErrorIfFalse(Cam2.Get() == nullptr, TEXT("null PC still clears the camera"));
 	return true;
 }
 

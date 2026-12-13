@@ -8,6 +8,7 @@
 
 class AFSCharacter;
 class ACameraActor;
+class APlayerController;
 class FJsonObject;
 
 /** One step of a scenario (docs/PLAN.md contract 3b). */
@@ -90,6 +91,13 @@ public:
 
 	/** Number lookup used by check / wait_until / measure. */
 	bool ResolveNumber(const FString& Key, double& Out, FString& OutError) const;
+	/**
+	 * Gives back the camera ownership a camera step takes (round 22): re-enables auto camera
+	 * management, puts the view target back on the pawn and destroys the scenario camera. Without
+	 * this a scenario that does not reload the level would inherit the previous scenario's camera.
+	 * Null PC is allowed (clears the camera only).
+	 */
+	static void ReleaseCameraOwnership(APlayerController* PC, TObjectPtr<ACameraActor>& Camera);
 
 private:
 	enum class EPhase : uint8 { Idle, WaitingForWorld, WaitingForPawn, Warmup, Running, Finishing, Exiting };
