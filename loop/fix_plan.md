@@ -98,6 +98,13 @@ props never get a visual review; add a shot step to it in a future round.
       loop/runs/20261212-204219). A/B: tree-crown clustering and a warmer stone_light both cost ~0.2 global
       -> reverted with comments. REMAINING: pergola slat shadow bands still stripe the sand ring (worst cell
       bottom-centre-right 0.48), deck plank lines and crown/hill texture (S3/S5).)
+      (R10 DONE part: residual run-to-run player.height noise in smoke (157.4/161.2/163.2 vs 175.6 idle)
+      traced to the 40 sand-ring pebbles - the only decorative trim in the yard with collide=true. The
+      walking player was shoved up 4.7 cm on them (loc.z 92.1 -> 96.9, height -> 157.4 at the contact
+      frame), so any walk-path measurement landing on the stone line was corrupted. RingStone now
+      collide=False (like SandRing/PathStone); new walk_ring scenario walks the stone line and pins
+      height >= 160 + z <= 94 (red-validated: 157.36/96.86 pre-fix, deterministic; green post-fix).
+      Rendering untouched: reprojection mean 4.3 px unchanged, refcam pixels unaffected.)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.

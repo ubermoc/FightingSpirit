@@ -440,8 +440,11 @@ def build_training():
     add("cylinder", (cx, cy, 2), (650, 650, 4), "sand", name="SandRing", collide=False)
     for i in range(40):
         t = 2 * math.pi * i / 40
+        # R10: collide=False - the pebble border was the only decorative trim with collision;
+        # the walking player was shoved up ~5 cm on it (loc.z 92.1 -> 96.9, height 175.6 -> 157.4),
+        # tripping every walk-path measurement. Flat trim, like SandRing/PathStone: no collision.
         add("sphere", (cx + 340 * math.cos(t), cy + 340 * math.sin(t), 6), (30, 26, 13), "stone_light",
-            (0, math.degrees(t), 0), name=f"RingStone_{i + 1}")
+            (0, math.degrees(t), 0), name=f"RingStone_{i + 1}", collide=False)
     for n, ang in (("SandRing_L", None), ("SandRing_R", None), ("SandRing_T", None), ("SandRing_B", None)):
         pts = [project((cx + 345 * math.cos(2 * math.pi * j / 180), cy + 345 * math.sin(2 * math.pi * j / 180), 0)) for j in range(180)]
         key = {"SandRing_L": min(pts, key=lambda q: q[0]), "SandRing_R": max(pts, key=lambda q: q[0]),
