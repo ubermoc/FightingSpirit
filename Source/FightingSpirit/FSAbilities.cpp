@@ -8,6 +8,7 @@
 #include "TimerManager.h"
 #include "FSAttributeSet.h"
 #include "FSCharacter.h"
+#include "FSPropTarget.h"
 #include "FSTags.h"
 #include "FSTuning.h"
 
@@ -292,6 +293,15 @@ void UFSAbility_LightAttack::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 			// stays silent like the rest of the anim wiring.
 			const bool bFrontHit = FVector::DotProduct(Victim->GetActorForwardVector(), -Push) >= 0.f;
 			Victim->PlayOneShot(Victim->GetHitReactionAnim(bFrontHit));
+		}
+		else if (AFSPropTarget* Prop = Cast<AFSPropTarget>(Target))
+		{
+			// S6: training prop registers the hit (counter + wobble); damage already went through
+			// its ASC above, knockback/anim do not apply to a static prop.
+			FVector Push = Prop->GetActorLocation() - Char->GetActorLocation();
+			Push.Z = 0.f;
+			if (Push.IsNearlyZero()) { Push = Forward; }
+			Prop->OnHitTaken(Push);
 		}
 	}
 

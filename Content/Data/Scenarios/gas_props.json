@@ -1,0 +1,161 @@
+{
+  "name": "gas_props",
+  "area": "training_yard",
+  "timeout": 90,
+  "steps": [
+    {
+      "wait": 2.5
+    },
+    {
+      "teleport": [767.8, 87.3, 2],
+      "yaw": 90
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait_until": "actor.HeavyBag.hits_taken",
+      "op": ">=",
+      "value": 1,
+      "timeout": 4,
+      "label": "heavy bag registers the swing"
+    },
+    {
+      "check": "actor.HeavyBag.attr.Health",
+      "op": "<",
+      "value": 400,
+      "label": "heavy bag lost health"
+    },
+    {
+      "teleport": [-216.4, 60, 2],
+      "yaw": 90
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait_until": "actor.StrikePost_1.hits_taken",
+      "op": ">=",
+      "value": 1,
+      "timeout": 4,
+      "label": "striking post 1 registers the swing"
+    },
+    {
+      "check": "actor.StrikePost_1.attr.Health",
+      "op": "<",
+      "value": 300,
+      "label": "striking post 1 lost health"
+    },
+    {
+      "teleport": [-40.6, 158.8, 2],
+      "yaw": 90
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait_until": "actor.StrikePost_2.hits_taken",
+      "op": ">=",
+      "value": 1,
+      "timeout": 4,
+      "label": "striking post 2 registers the swing"
+    },
+    {
+      "check": "actor.StrikePost_2.attr.Health",
+      "op": "<",
+      "value": 300,
+      "label": "striking post 2 lost health"
+    },
+    {
+      "teleport": [124.7, 265.4, 2],
+      "yaw": 90
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait_until": "actor.StrikePost_3.hits_taken",
+      "op": ">=",
+      "value": 1,
+      "timeout": 4,
+      "label": "striking post 3 registers the swing"
+    },
+    {
+      "check": "actor.StrikePost_3.attr.Health",
+      "op": "<",
+      "value": 300,
+      "label": "striking post 3 lost health"
+    },
+    {
+      "teleport": [-269.5, -434.9, 2],
+      "yaw": 0
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait_until": "actor.WingChunDummy.hits_taken",
+      "op": ">=",
+      "value": 1,
+      "timeout": 4,
+      "label": "wing-chun dummy registers the swing"
+    },
+    {
+      "check": "actor.WingChunDummy.attr.Health",
+      "op": "<",
+      "value": 500,
+      "label": "wing-chun dummy lost health"
+    },
+    {
+      "wait": 3.5
+    },
+    {
+      "check": "actor.HeavyBag.attr.Health",
+      "op": "==",
+      "value": 400,
+      "label": "heavy bag health reset after the quiet period"
+    },
+    {
+      "check": "actor.StrikePost_1.attr.Health",
+      "op": "==",
+      "value": 300,
+      "label": "striking post 1 health reset"
+    },
+    {
+      "check": "actor.StrikePost_2.attr.Health",
+      "op": "==",
+      "value": 300,
+      "label": "striking post 2 health reset"
+    },
+    {
+      "check": "actor.StrikePost_3.attr.Health",
+      "op": "==",
+      "value": 300,
+      "label": "striking post 3 health reset"
+    },
+    {
+      "check": "actor.WingChunDummy.attr.Health",
+      "op": "==",
+      "value": 500,
+      "label": "wing-chun dummy health reset"
+    },
+    {
+      "shot": "gas_props"
+    }
+  ]
+}

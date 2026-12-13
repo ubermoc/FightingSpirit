@@ -185,3 +185,40 @@
 - Next: S1/S3 remainder in an area round (deck plank lines, pergola open structure, fence thickness) or
   S5 background texture work; refcam diffs can now drive layout work because runs are identical.
 
+## Round 9 (area)
+- Area round on the deterministic R8 base: worst-region work in `Content/Data/Areas/training_yard.py` only
+  (plus scenario pins). BUILD OK first (loop/runs/build-20261212-203036, UNIT 9/9); reprojection unchanged
+  (mean 4.3 px) after every edit.
+- Palette-from-measurement pass (patch means, ref vs R8 render): wood (0.38,0.33,0.27) -> (0.46,0.38,0.29)
+  (shaded porch patch rendered (53,57,55) vs ref (63,45,29)); wood_deck -> (0.56,0.5,0.42) (deck rendered
+  (94,111,124) vs ref (136,134,132)); fieldstone -> (0.42,0.39,0.34) (chimney rendered (56,67,70) cool vs
+  ref (73,68,59)); hills/foliage_far lifted toward the pale haze band (top strip rendered (170,179,184) vs
+  ref (237,238,239)). Roof and sand untouched (patches already matched: ratio 0.96/0.98).
+- Shape/layout: chimney slimmed to a stone column (base 160x115 -> 135x100, shaft 135x95 -> 105x85, cap
+  155x110 -> 125x95); striking posts 24 -> 30 cm shafts + 36 cm wrap and plum stumps 22 -> 26 cm (critic's
+  chunky wrapped posts); split-rail fences 14 -> 20 cm posts, 8x10 -> 14x16 rails (top-10 #7); the three
+  right-edge bushes near the sand ring gained satellite mounds (leafy-cluster silhouette). Dummy_Ring moved
+  out of the sand ring (critic: stray mannequin) to (-2200,-2600, yaw 45) in the open field behind the
+  cabin - outside the refcam fov (camera bearing -76 deg vs 25.5 deg half-fov) so the ring reads empty like
+  the reference, while staying a hittable GAS target (gas_basics teleports updated to (-2320,-2600), its
+  Health-attr check passes).
+- A/B discipline (reverts kept as comments in the .py): clustering the big foreground tree crowns improved
+  upper-left 0.402 -> 0.375 but cost ~0.2 global via satellite shadows (61.95 -> 61.69) - reverted; a
+  warmer stone_light matched the ring-stone patch (191,169,135 vs 195,157,117) but also slipped global -
+  reverted. The bush cluster alone scored +0.08 and stayed.
+- Scenario extended (contract 3b): area_refcam gained 5 checks - screen.Dummy_Ring.onscreen==0,
+  dist.player.Dummy_Ring>1500, object.StrikePost_1.width>=28, object.Fence_Front_Post_1.width>=18,
+  object.Chimney.width<=140 (the last calibrated from the measured render: a yaw-rotated box's world AABB
+  mixes local extents, 105 cm shaft measures 134.6).
+- VISUAL SCORE 61.47 -> 61.95 (full-suite run loop/runs/20261212-204219; ratchet best beaten by +0.48,
+  floor 60.47 held). Worst cells: bottom-centre-right 0.44 -> 0.48 (removing the mannequin cost the cell's
+  edge energy the scorer liked - global still rose), upper-left 0.40, upper-centre-right 0.36,
+  lower-centre-right 0.34, all "colour close; shapes/layout differ".
+- Screenshots: refcam.png shows the empty sand ring, chunky split-rail, slim chimney, clustered right-edge
+  shrubs and the player at the gate; the pergola slat shadows still stripe the ring (residual, worst cell).
+  gas_basics.png unaffected (dummy hittable at the new spot).
+- tools\test.ps1 -All 5/5 PASS; proportions PASS (player 175.6, door 203, rail 95, fence 115, bag min_z 90 /
+  h 110, ring 650). No commit (loop policy).
+- Next: S1 remainder - kill the pergola shadow bands on the ring (sun yaw vs pergola geometry), deck plank
+  lines, pergola open structure; S3/S5 texture work for crowns/hills; owner pass on the Dummy_Ring move.
+

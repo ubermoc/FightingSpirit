@@ -2,43 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 9 (area)
-- Area round on the deterministic R8 base: worst-region work in `Content/Data/Areas/training_yard.py` only
-  (plus scenario pins). BUILD OK first (loop/runs/build-20261212-203036, UNIT 9/9); reprojection unchanged
-  (mean 4.3 px) after every edit.
-- Palette-from-measurement pass (patch means, ref vs R8 render): wood (0.38,0.33,0.27) -> (0.46,0.38,0.29)
-  (shaded porch patch rendered (53,57,55) vs ref (63,45,29)); wood_deck -> (0.56,0.5,0.42) (deck rendered
-  (94,111,124) vs ref (136,134,132)); fieldstone -> (0.42,0.39,0.34) (chimney rendered (56,67,70) cool vs
-  ref (73,68,59)); hills/foliage_far lifted toward the pale haze band (top strip rendered (170,179,184) vs
-  ref (237,238,239)). Roof and sand untouched (patches already matched: ratio 0.96/0.98).
-- Shape/layout: chimney slimmed to a stone column (base 160x115 -> 135x100, shaft 135x95 -> 105x85, cap
-  155x110 -> 125x95); striking posts 24 -> 30 cm shafts + 36 cm wrap and plum stumps 22 -> 26 cm (critic's
-  chunky wrapped posts); split-rail fences 14 -> 20 cm posts, 8x10 -> 14x16 rails (top-10 #7); the three
-  right-edge bushes near the sand ring gained satellite mounds (leafy-cluster silhouette). Dummy_Ring moved
-  out of the sand ring (critic: stray mannequin) to (-2200,-2600, yaw 45) in the open field behind the
-  cabin - outside the refcam fov (camera bearing -76 deg vs 25.5 deg half-fov) so the ring reads empty like
-  the reference, while staying a hittable GAS target (gas_basics teleports updated to (-2320,-2600), its
-  Health-attr check passes).
-- A/B discipline (reverts kept as comments in the .py): clustering the big foreground tree crowns improved
-  upper-left 0.402 -> 0.375 but cost ~0.2 global via satellite shadows (61.95 -> 61.69) - reverted; a
-  warmer stone_light matched the ring-stone patch (191,169,135 vs 195,157,117) but also slipped global -
-  reverted. The bush cluster alone scored +0.08 and stayed.
-- Scenario extended (contract 3b): area_refcam gained 5 checks - screen.Dummy_Ring.onscreen==0,
-  dist.player.Dummy_Ring>1500, object.StrikePost_1.width>=28, object.Fence_Front_Post_1.width>=18,
-  object.Chimney.width<=140 (the last calibrated from the measured render: a yaw-rotated box's world AABB
-  mixes local extents, 105 cm shaft measures 134.6).
-- VISUAL SCORE 61.47 -> 61.95 (full-suite run loop/runs/20261212-204219; ratchet best beaten by +0.48,
-  floor 60.47 held). Worst cells: bottom-centre-right 0.44 -> 0.48 (removing the mannequin cost the cell's
-  edge energy the scorer liked - global still rose), upper-left 0.40, upper-centre-right 0.36,
-  lower-centre-right 0.34, all "colour close; shapes/layout differ".
-- Screenshots: refcam.png shows the empty sand ring, chunky split-rail, slim chimney, clustered right-edge
-  shrubs and the player at the gate; the pergola slat shadows still stripe the ring (residual, worst cell).
-  gas_basics.png unaffected (dummy hittable at the new spot).
-- tools\test.ps1 -All 5/5 PASS; proportions PASS (player 175.6, door 203, rail 95, fence 115, bag min_z 90 /
-  h 110, ring 650). No commit (loop policy).
-- Next: S1 remainder - kill the pergola shadow bands on the ring (sun yaw vs pergola geometry), deck plank
-  lines, pergola open structure; S3/S5 texture work for crowns/hills; owner pass on the Dummy_Ring move.
-
 ## Round 10 (bugs)
 - Bug round on the R9 base. BUILD OK first (loop/runs/build-20261212-204523, UNIT 9/9); no C++ changed, so
   no new unit test and no build-log entry (FSTuning.h untouched).
@@ -970,3 +933,28 @@ ock_wall is the owner-note pick.
 - Docs: fix_plan.md #1 annotated (ridge-layer lever exhausted; #1 remainder = fog tone); lessons.md
   appended. No C++ touched; no FSTuning.h change -> no build-log entry. Nothing committed.
 - Next: top-10 #2 (SM_Bush leaf-card .uasset work) or #3 (ring pebble mesh swap, data-side, cheap).
+
+## Round 49 (gameplay) - 2026-12-13
+- Job per owner-notes ("S6 gameplay beats everything else"): training props now register hits through GAS.
+  New AFSPropTarget (FSPropTarget.h/.cpp): AActor + IAbilitySystemInterface, own ASC + UFSAttributeSet,
+  invisible QueryOnly capsule with CollisionObjectType = ECC_Pawn (SweepMultiByObjectType matches object
+  type, NOT channel response - the first run's "no hits" was WorldDynamic default), Setup(health, size),
+  OnHitTaken(dir), tick wobble (damped 6 cm / 0.35 s on the linked visual component) and health regen
+  (400 hp/s after 2 s quiet). bCanEverTick must be set explicitly - bStartWithTickEnabled alone never ticks.
+- Wiring: FFSAreaObject gains GasTarget (-1 default), parses "gas_target" from area JSON; builder spawns one
+  prop per named gas_target object at the object centre, links the NamedObjects visual, registers in
+  NamedActors (so actor.<Name>.* resolves). LightAttack sweep needed no change (ECC_Pawn + ASC filter +
+  per-actor Done set) - added an AFSPropTarget branch mirroring the victim path (OnHitTaken, no knockback/
+  anim). FSScenarioSubsystem ResolveNumber: actor.<Name>.<key> casts to AFSPropTarget -> its own
+  GetDebugNumber (hits_taken, attr.Health, attr.MaxHealth, loc.*).
+- Data: training_yard.json hand-patched "gas_target" (HeavyBag 400, StrikePost_1..3 300, WingChunDummy 500)
+  because the frozen gen_area.py OBJ_KEYS whitelist drops unknown keys; comment added to training_yard.py.
+  New scenario Content/Data/Scenarios/gas_props.json: per prop teleport 80 cm in front, Attack,
+  wait_until hits_taken >= 1, check Health < initial; after 3.5 s quiet check every Health == initial.
+- FSTuning.h: +PropWobbleAmp 6, +PropWobbleDuration 0.35, +PropRegenDelay 2, +PropRegenPerSecond 400
+  (build-log entry). Unit test FS.GAS.PropTargets (parse + damage 400->360 + counter + max untouched).
+- Runs: build OK + UNIT 23/23 (build-20261213-063344); gas_props PASS (20261213-063533); -All 11/11 PASS
+  (20261213-063611), VISUAL 64.10 == best (no area geometry touched; the hit proxies are invisible and
+  QueryOnly/Pawn-only). Two failures on the way, both fixed: sweep missed the proxy (object type), regen
+  never ran (never-tick). Nothing committed.
+- Next: S6 remainder (sand ring sparring circle, plum-post footwork) or S7 talent trees (WS-D).

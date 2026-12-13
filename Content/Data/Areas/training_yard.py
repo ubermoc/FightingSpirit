@@ -6,6 +6,11 @@ Preview:   python tools/preview_area.py Content/Data/Areas/training_yard.json --
 
 Units cm, degrees, Z up, ground Z=0. UE rotators [pitch, yaw, roll]; yaw rotates +X toward +Y.
 
+NOTE (S6, 2026-12-13): training_yard.json is HAND-PATCHED with "gas_target" (GAS training props,
+AFSPropTarget): WingChunDummy 500, HeavyBag 400, StrikePost_1..3 300. The frozen tools/gen_area.py
+OBJ_KEYS whitelist drops unknown keys, so after any regeneration re-add those five gas_target values
+or the gas_props scenario fails.
+
 HOW THIS WAS LAID OUT
   1. refcam was fitted to the reference (loop/reference/training_yard.jpg, 1344x756) by a grid
      search over (height, pitch, horizontal fov) so that known-size features reproduce their pixel

@@ -25,6 +25,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "FSCharacter.h"
+#include "FSPropTarget.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogFSArea, Log, All);
 
@@ -206,6 +207,7 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 			(*O)->TryGetStringField(TEXT("mat"), Obj.Mat);
 			if (Obj.Mat.StartsWith(TEXT("/"))) { Obj.Mesh = Obj.Mat; }   // asset-path mat = content mesh override (see FFSAreaObject::Mesh)
 			(*O)->TryGetBoolField(TEXT("collide"), Obj.bCollide);
+			(*O)->TryGetNumberField(TEXT("gas_target"), Obj.GasTarget);
 			Out.Objects.Add(Obj);
 		}
 	}
@@ -521,6 +523,23 @@ void AFSAreaBuilder::Build(const FFSAreaDef& InDef)
 		const FVector Loc = Obj.Pos - Obj.Rot.RotateVector(B.Origin * Scale);
 		ISM->AddInstance(FTransform(Obj.Rot, Loc, Scale), /*bWorldSpace=*/true);
 		++ObjectCount;
+	}
+
+	// S6 (owner 2026-12-13): gas_target objects become GAS training props - an invisible hit proxy
+	// at the object centre that the LightAttack sweep damages; the named visual is linked for the
+	// hit wobble. FindNamedActor("<Name>") then resolves the prop for actor.<Name>.* scenario keys.
+	for (const FFSAreaObject& Obj : Def.Objects)
+	{
+		if (Obj.GasTarget < 0.f || Obj.Name.IsEmpty()) { continue; }
+		FActorSpawnParameters PP;
+		PP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AFSPropTarget* Prop = World->SpawnActor<AFSPropTarget>(AFSPropTarget::StaticClass(), Obj.Pos, Obj.Rot, PP);
+		if (!Prop) { UE_LOG(LogFSArea, Warning, TEXT("Object '%s': gas_target prop failed to spawn"), *Obj.Name); continue; }
+		Prop->Setup(Obj.GasTarget, Obj.Size);
+		if (const TObjectPtr<UPrimitiveComponent>* Vis = NamedObjects.Find(Obj.Name)) { Prop->SetVisualComponent(Vis->Get()); }
+		NamedActors.Add(Obj.Name, Prop);
+		SpawnedActors.Add(Prop);
+		UE_LOG(LogFSArea, Display, TEXT("gas_target prop '%s' (health %g)"), *Obj.Name, Obj.GasTarget);
 	}
 
 	// Player start (pos = feet on the ground), only when the area defines one.

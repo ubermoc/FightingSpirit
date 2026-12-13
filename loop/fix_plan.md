@@ -291,6 +291,9 @@ Also free: tree / bush / rock meshes (replace the sphere trees) and a skybox or 
       tree line (cheap shapes far away; instanced).
 - [ ] S6 Functional training props as hit targets: heavy bag, wing-chun dummy, striking posts register hits through GAS
       (gameplay effect / tag), sand ring = sparring circle, plum posts = footwork course. Scenario per prop.
+      DONE (R49): heavy bag / 3 striking posts / wing-chun dummy are GAS props (area JSON "gas_target" ->
+      AFSPropTarget hit proxy; damage, hits_taken, wobble, health regen; gas_props scenario PASS). Remaining:
+      sand ring sparring circle + plum-post footwork course.
 - [ ] S7 Talent trees per WS-D in docs/PLAN.md: `Content/Data/Talents/{physical,chi,general}.json` +
       `UFSTalentComponent` (points per level, tier gate 3x(tier-1) points in the same tree, nodes grant GAS abilities /
       attribute mods, respec) + `FS.Talents.*` automation tests.
