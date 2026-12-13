@@ -84,7 +84,7 @@ Colours are linear RGB 0-1. `env.sun_intensity` = directional-light illuminance 
 ]}
 ```
 Keys: `player.<k>`, `actor.<Name>.<k>` (FS characters, e.g. dummies), `object.<Name>.<height|width|depth|min_z|max_z|x|y|z>`,
-`dist.player.<Name>`. Character keys: `loc.x loc.y loc.z speed grounded height attr.<Attr> tag.<Tag> combo hits_dealt hits_taken`.
+`dist.player.<Name>`, `screen.<Name>.<u|v|depth|onscreen>` (where a named object lands in the current view, 0..1 from top-left). Character keys: `loc.x loc.y loc.z speed grounded height attr.<Attr> tag.<Tag> combo hits_dealt hits_taken`.
 Input names: Move, Look, Jump, Attack, Dash, KiCharge (injected through Enhanced Input).
 Run: `UnrealEditor.exe <uproject> -game -windowed -ResX=1280 -ResY=720 -ForceRes -benchmark -fps=60 -nosound -unattended -FSScenario=<a,b,..> -FSOut=<dir>`.
 Output per scenario in `<dir>/<name>/`: `result.json` `{name, pass, checks[], measures{}, shots[], errors, duration_s}`,

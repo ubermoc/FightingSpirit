@@ -281,6 +281,35 @@ bool FFSScenarioParseTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSScenarioProjectTest, "FS.Scenario.ProjectToScreen", FSTest::Flags)
+bool FFSScenarioProjectTest::RunTest(const FString& Parameters)
+{
+	// Training Yard refcam (training_yard.py REFCAM): the generator's pinhole model must agree with ours.
+	const FVector Cam(-2800, -150, 1000);
+	const FRotator Rot(-13, 0, 0);
+	const double Aspect = 1344.0 / 756.0;
+	double U = 0, V = 0, D = 0;
+	// point on the view axis -> screen centre
+	const FVector Fwd = Rot.Vector();
+	AddErrorIfFalse(FFSScenario::ProjectToScreen(Cam + Fwd * 1000.0, Cam, Rot, 51.0, Aspect, U, V, D), TEXT("axis point in front"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(U, 0.5, 1e-4) && FMath::IsNearlyEqual(V, 0.5, 1e-4) && FMath::IsNearlyEqual(D, 1000.0, 1e-2),
+		FString::Printf(TEXT("axis point -> (%.4f, %.4f) depth %.2f"), U, V, D));
+	// SandRing centre: training_yard.py project() gives (0.776, 0.784)
+	AddErrorIfFalse(FFSScenario::ProjectToScreen(FVector(-288.9, 553.7, 2), Cam, Rot, 51.0, Aspect, U, V, D), TEXT("ring in front"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(U, 0.776, 0.002) && FMath::IsNearlyEqual(V, 0.784, 0.002),
+		FString::Printf(TEXT("ring centre -> (%.4f, %.4f), expected (0.776, 0.784)"), U, V));
+	// Cabin_Body: (0.296, 0.527)
+	FFSScenario::ProjectToScreen(FVector(649.8, -840, 150), Cam, Rot, 51.0, Aspect, U, V, D);
+	AddErrorIfFalse(FMath::IsNearlyEqual(U, 0.296, 0.002) && FMath::IsNearlyEqual(V, 0.527, 0.002),
+		FString::Printf(TEXT("cabin -> (%.4f, %.4f), expected (0.296, 0.527)"), U, V));
+	// edge of the horizontal fov lands on u = 1; behind the camera is rejected
+	const double Half = FMath::DegreesToRadians(25.5);
+	FFSScenario::ProjectToScreen(FVector(FMath::Cos(Half), FMath::Sin(Half), 0) * 500.0, FVector::ZeroVector, FRotator::ZeroRotator, 51.0, Aspect, U, V, D);
+	AddErrorIfFalse(FMath::IsNearlyEqual(U, 1.0, 1e-4) && FMath::IsNearlyEqual(V, 0.5, 1e-4), FString::Printf(TEXT("fov edge -> u %.4f"), U));
+	AddErrorIfFalse(!FFSScenario::ProjectToScreen(Cam - Fwd * 100.0, Cam, Rot, 51.0, Aspect, U, V, D), TEXT("behind camera rejected"));
+	return true;
+}
+
 // ---------------------------------------------------------------------------
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSGasDashTest, "FS.GAS.DashCostsStamina", FSTest::Flags)
 bool FFSGasDashTest::RunTest(const FString& Parameters)

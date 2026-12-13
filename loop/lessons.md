@@ -33,3 +33,4 @@
 - Area lighting: ground lux = sun_intensity * sin(sun elevation) and shadows = height / tan(elevation). A 14 deg sun made the yard ~4x too dark with shadows 4x as long; -32 deg pitch + EV100 0.6 matched the reference (score 28 -> 55).
 - Low boxes in rows (garden beds) under a raking sun shade each other black: keep them <= 30 cm or space them out.
 - gen_area: `python tools/gen_area.py Content/Data/Areas/training_yard.py` writes the JSON; running the area .py directly only prints reprojection.
+- Composition checks: `screen.<Name>.u|v` (0..1, top-left origin, after a `camera` step + short wait) gives where a named object lands; UE fov is horizontal, same pinhole as the area .py project(), values agree to 1e-3.

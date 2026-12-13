@@ -47,6 +47,14 @@ struct FIGHTINGSPIRIT_API FFSScenario
 	static FString ScenarioFilePath(const FString& Name);
 	/** Compares A <op> B; ops: > < >= <= == != (== and != use a 1e-3 tolerance). */
 	static bool Compare(double A, const FString& Op, double B, bool* bValidOp = nullptr);
+	/**
+	 * Pinhole projection of a world point for a camera at CamPos/CamRot with a HORIZONTAL fov (UE's
+	 * default, and the same model as the area generators' refcam). Out U/V are normalised screen
+	 * coordinates (0,0 = top-left, 1,1 = bottom-right); OutDepth = distance along the view axis.
+	 * Returns false when the point is behind the camera (U/V then undefined).
+	 */
+	static bool ProjectToScreen(const FVector& World, const FVector& CamPos, const FRotator& CamRot, double HFovDeg,
+		double Aspect, double& OutU, double& OutV, double& OutDepth);
 };
 
 /**

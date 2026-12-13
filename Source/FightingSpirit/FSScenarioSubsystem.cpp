@@ -4,6 +4,8 @@
 #include "AssetCompilingManager.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Engine/GameViewportClient.h"
 #include "Components/CapsuleComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -113,6 +115,21 @@ bool FFSScenario::Compare(double A, const FString& Op, double B, bool* bValidOp)
 	if (Op == TEXT("!=")) { return FMath::Abs(A - B) > 1e-3; }
 	if (bValidOp) { *bValidOp = false; }
 	return false;
+}
+
+bool FFSScenario::ProjectToScreen(const FVector& World, const FVector& CamPos, const FRotator& CamRot, double HFovDeg,
+	double Aspect, double& OutU, double& OutV, double& OutDepth)
+{
+	const FRotationMatrix M(CamRot);
+	const FVector D = World - CamPos;
+	OutDepth = FVector::DotProduct(D, M.GetUnitAxis(EAxis::X));
+	if (OutDepth <= KINDA_SMALL_NUMBER || Aspect <= 0.0 || HFovDeg <= 0.0 || HFovDeg >= 180.0) { return false; }
+	const double TanHalf = FMath::Tan(FMath::DegreesToRadians(HFovDeg) * 0.5);
+	const double X = FVector::DotProduct(D, M.GetUnitAxis(EAxis::Y)) / (OutDepth * TanHalf);           // -1..1 across
+	const double Y = FVector::DotProduct(D, M.GetUnitAxis(EAxis::Z)) / (OutDepth * TanHalf / Aspect);  // -1..1 up
+	OutU = 0.5 + 0.5 * X;
+	OutV = 0.5 - 0.5 * Y;
+	return true;
 }
 
 bool FFSScenario::Parse(const FString& Json, FFSScenario& Out, FString& OutError)
@@ -512,6 +529,40 @@ bool UFSScenarioSubsystem::ResolveNumber(const FString& Key, double& Out, FStrin
 		else if (AActor* A = FindActor(Name)) { Target = A->GetActorLocation(); }
 		else { OutError = FString::Printf(TEXT("'%s' not found"), *Name); return false; }
 		Out = FVector::Dist(P->GetActorLocation(), Target);
+		return true;
+	}
+	if (Key.StartsWith(TEXT("screen.")))
+	{
+		// screen.<Name>.<u|v|depth|onscreen>: where a named object's bounds centre lands in the current view
+		// (normalised 0..1, top-left origin). Used to check an area's composition against its reference.
+		const FString Rest = Key.RightChop(7);
+		int32 Dot;
+		if (!Rest.FindLastChar('.', Dot)) { OutError = TEXT("expected screen.<Name>.<u|v|depth|onscreen>"); return false; }
+		const FString Name = Rest.Left(Dot);
+		const FString Sub = Rest.RightChop(Dot + 1);
+		FVector Target;
+		AFSAreaBuilder* B = GetBuilder();
+		if (UPrimitiveComponent* Obj = B ? B->FindObject(Name) : nullptr) { Target = Obj->Bounds.Origin; }
+		else if (AActor* A = FindActor(Name)) { Target = A->GetActorLocation(); }
+		else { OutError = FString::Printf(TEXT("'%s' not found"), *Name); return false; }
+		UWorld* W = ActiveWorld.Get();
+		APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+		if (!PC || !PC->PlayerCameraManager) { OutError = TEXT("screen: no player camera"); return false; }
+		const FMinimalViewInfo& View = PC->PlayerCameraManager->GetCameraCacheView();
+		double Aspect = 16.0 / 9.0;
+		if (GEngine && GEngine->GameViewport)
+		{
+			FVector2D Size;
+			GEngine->GameViewport->GetViewportSize(Size);
+			if (Size.X > 0 && Size.Y > 0) { Aspect = Size.X / Size.Y; }
+		}
+		double U = 0, V = 0, Depth = 0;
+		const bool bFront = FFSScenario::ProjectToScreen(Target, View.Location, View.Rotation, View.FOV, Aspect, U, V, Depth);
+		if (Sub == TEXT("onscreen")) { Out = (bFront && U >= 0 && U <= 1 && V >= 0 && V <= 1) ? 1.0 : 0.0; return true; }
+		if (Sub == TEXT("depth")) { Out = Depth; return true; }
+		if (Sub != TEXT("u") && Sub != TEXT("v")) { OutError = FString::Printf(TEXT("unknown screen key '%s'"), *Sub); return false; }
+		if (!bFront) { OutError = FString::Printf(TEXT("'%s' is behind the camera"), *Name); return false; }
+		Out = Sub == TEXT("u") ? U : V;
 		return true;
 	}
 	OutError = FString::Printf(TEXT("unknown key '%s'"), *Key);
