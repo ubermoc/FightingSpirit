@@ -610,9 +610,14 @@ def build():
     build_garden()
     build_vegetation()
     build_hills()
-    start = backproject(PICKS["PathStone_Start"])
+    # Player starts just INSIDE the (closed) gate, facing the open yard between deck and ring,
+    # so the first steps go into the yard instead of into the gate planks.
+    path_stone = backproject(PICKS["PathStone_Start"])
     gate_mid = [(a + b) / 2 for a, b in zip(P("Gate_L"), P("Gate_R"))]
-    start_yaw = math.degrees(math.atan2(gate_mid[1] - start[1], gate_mid[0] - start[0]))
+    d = (gate_mid[0] - path_stone[0], gate_mid[1] - path_stone[1])
+    dl = math.hypot(*d) or 1.0
+    start = (gate_mid[0] + d[0] / dl * 180.0, gate_mid[1] + d[1] / dl * 180.0)
+    start_yaw = math.degrees(math.atan2(ring_c[1] - start[1], ring_c[0] - start[0]))
     return {
         "name": "training_yard",
         "env": ENV,

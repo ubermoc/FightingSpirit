@@ -42,7 +42,7 @@
     "metal": {"color": [0.2, 0.2, 0.21], "roughness": 0.5},
     "bucket_blue": {"color": [0.05, 0.15, 0.4], "roughness": 0.6}
   },
-  "player_start": {"pos": [-649.9, -532, 2], "yaw": 31.3},
+  "player_start": {"pos": [-338.2, -342.3, 2], "yaw": 86.9},
   "cameras": {
     "refcam": {"pos": [-2800, -150, 1000], "rot": [-13, 0, 0], "fov": 51},
     "overview": {"pos": [-2888.9, -846.3, 1800], "rot": [-30, 25, 0], "fov": 60}
