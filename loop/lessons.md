@@ -112,3 +112,15 @@
 - Tint = colour/mean(texture) is a PER-CHANNEL multiplier: a texture with a hue the target lacks (green weeds in a brown mud scan) forces that channel's tint way up and mottles every pixel toward it - patches render pink-mauve even when the mean albedo is exactly right. Check the tint ratios, not the mean; if the tint boosts one channel >2.5x, fix the TEXTURE (re-hue to the dominant colour, luminance-preserving, per-pixel = seamless) and pin it with a per-pixel warm-fraction unit test (R57).
 - The area JSON writer is tools/gen_area.py; the area module's __main__ only runs verify() (reprojection table) - running the round prompt's `python Content/Data/Areas/training_yard.py` leaves the JSON STALE and every scenario measures old sizes until you notice; editing the generator without regenerating = silent old JSON in the game (R28, R58).
 - Owner photo-list items override brief dimensions, but trust the PICKS pins over eyeballed crop pixels for LENGTH (they gave 122 cm for a bag that "looked" 1.4x on the sheet - the sheet read included the gathered head and shading); scale what the pins confirm (dummy x1.25) and pin every new size with a proportions check in the same round (R58).
+- MegaKit vegetation TEXTURES are unusable at ground scale: Leaves_TwistedTree_C is a flat RED placeholder
+  (SM_Bush_Common rendered maroon) and Leaves.png mixes blue/orange/magenta leaf variants whose alpha-mask
+  edges render white halos. Use one flat "foliage" tint per mesh (the crop-row recipe), not the native
+  MI_Veg_*; the FS.Area.ShippedBushTint unit test only pins /Game/Meshes/Nature/SM_Bush, so Vegetation
+  material keys are free to carry tints (R60).
+- Quaternius pack meshes are REAL-world size (Bush_Common 1.6 m tall, Clover_2 1.3 m!, Fern_1 9 m wide):
+  scale every placement from the import report size_cm against the ref's apparent size. And a replacement
+  mesh must stand TALLER than the pinned dark object it covers - at 0.7 the shrub tops (94 cm) sat under the
+  pinned 103 cm Bush_17/18 spheres and their smooth dark silhouettes dominated the clump (R60).
+- Fence-line strip plants: pick pivot pixels on the mulch side of the fence (fence-line v + ~8-15 px); a few
+  px on the far side puts every plant BEHIND the rails (they cross in front of the leaves) and the strip
+  reads wrong. The mulch band's ground-contact footprint feeds grass_exclusions() for free (R52) (R60).

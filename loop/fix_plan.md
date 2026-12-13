@@ -1,10 +1,12 @@
 # Fix plan
 ## Top-10 worst problems (round 59 review, 2026-12-13; most important first, each with a test idea)
-Basis: full suite loop/runs/20261213-123551 - 13/13 PASS, VISUAL 65.07 (best 65.08, -0.01, ratchet safe),
-BUILD OK + UNIT 28/28 (build-20261213-123518), known_red empty, console clean (engine/plugin noise only).
-All 23 screenshots opened. Worst cells: upper-left 0.46 "render too bright", lower-centre-left 0.43,
-lower-left 0.43, upper-right 0.37 - last three "colour close; shapes/layout differ". The owner's photo-likeness
-list (items 1-7) is fully DONE; the remaining yard work is this list, then the gameplay gap.
+Basis: round 60 (area) - full suite loop/runs/20261213-131145 - 13/13 PASS, VISUAL 64.92 (best 65.08, -0.16,
+ratchet safe), BUILD OK + UNIT 28/28 (build-20261213-124559), known_red empty. Round 60 landed owner addendum
+B (mulched fence-line planting strip: SM_Bush_Common shrubs + SM_Plant_1 spiky clumps + SM_Fern_1 + SM_Clover_2
+on a "mulch" patch band right of the gate, plus yellow BlackEyedSusan dots on the lawn): worst crop lawn_fg
+29.74 -> 30.8; the strip now reads on the NEAR side of the fence like the ref. Worst cells unchanged:
+upper-left 0.46 "render too bright", lower-centre-left 0.43, lower-left 0.43, upper-right 0.37. The owner's
+photo-likeness list (items 1-7) is fully DONE; the remaining yard work is this list, then the gameplay gap.
 
 1. SKY / UPPER BAND + CABIN SILHOUETTE (upper-left 0.46) - geometry half DONE (R55 pitch/chimney); REMAINDER:
    sky rows 0-60 render ~0.85x dark+cool vs the photo's pale warm haze (C++ SkyAtmosphere/exposure, R56) and the

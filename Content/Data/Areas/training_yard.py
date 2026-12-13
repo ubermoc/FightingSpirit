@@ -244,6 +244,13 @@ MATERIALS = {
     # the dried texture now renders soil (141,125,103), between the photo samples.
     "wear_dirt":    {"color": [0.26, 0.20, 0.13], "roughness": 1.0, "shader": "patch",
                      "texture": "T_MudLeaves", "tiling_cm": 90, "macro_cm": 260, "edge_softness": 0.5},
+    # R60 (owner addendum B, worst crop lawn_fg 29.7): the ref foreground fence line carries a MULCHED
+    # PLANTING STRIP - dark brown bark mulch (#5a4430 sRGB -> linear ~0.10/0.06/0.03) under the rails on
+    # the NEAR side, with a leafy shrub / spiky clumps / ferns in it. Desaturated dark warm brown like
+    # wear_dirt (R52 lesson: warm tints read pink under the 4500 K sun); darker than wear so the band
+    # reads as bark, not trodden mud. Plain (no scan): the strip is ~1.5 m wide, grain would alias.
+    "mulch":        {"color": [0.09, 0.06, 0.032], "roughness": 1.0, "shader": "patch",
+                     "texture": "T_MudLeaves", "tiling_cm": 60, "macro_cm": 200, "edge_softness": 0.5},
     "stake":        {"color": [0.42, 0.34, 0.25], "roughness": 0.9},
     "twine":        {"color": [0.7, 0.6, 0.42], "roughness": 0.95, "cast_shadow": False},
     "crop_bean":    {"color": [0.12, 0.24, 0.045], "roughness": 0.85, "shader": "foliage"},
@@ -1130,6 +1137,94 @@ def build_flower_bed():
         place_mesh(nxt("FlowerBed"), mesh, backproject((u, v)), (i * 67) % 360, scale=(s, s, s), collide=False)
 
 
+# R60 (owner addendum B, worst crop lawn_fg 29.7): the ref foreground shows a MULCHED PLANTING STRIP on
+# the near side of the front fence - dark brown bark mulch under the rails with a big leafy shrub, spiky
+# iris/daylily blade clumps and low ferns in it - plus small yellow flowers (black-eyed susan) scattered
+# on the mown grass BEYOND the fence and clover patches. Meshes: the already-imported MegaKit vegetation
+# (SM_Bush_Common / SM_Plant_1 / SM_Fern_1 / SM_Clover_2, native MI_Veg_* slot materials - the fence-line
+# clump's dark SM_Bush spheres read as blobs) + the props SM_BlackEyedSusan. Bounds = import report
+# size_cm + min_z (Quaternius pivots sit at the base centre, so x/y are centred on the pivot).
+VEG = "/Game/Meshes/Vegetation/"
+VEG_BOUNDS = {
+    "SM_Bush_Common": (191.5, 196.5, 158.2, -23.5),
+    "SM_Plant_1":     (127.3, 138.6, 101.4, -3.5),
+    "SM_Fern_1":      (904.6, 848.7, 268.9, -24.7),
+    "SM_Clover_2":    (85.1, 83.7, 126.4, -0.2),
+}
+# Flat foliage tints, NOT the imported native MI_Veg_*: the pack's Leaves_TwistedTree_C texture is a
+# flat RED placeholder (first render: the bush mesh read maroon) and Leaves.png mixes blue/orange/magenta
+# leaf variants whose alpha-mask edges rendered white halos. One tint per mesh through the same
+# two-sided foliage shader the crop rows use = the ref's solid green masses (R7c lesson).
+VEG_TINT = {
+    # the shrub shell renders ~2x darker than the ref's lit clumps (inner shells face the camera);
+    # lift the tint so the mass reads sunlit like the ref without blowing the lit card edges
+    "SM_Bush_Common": [0.52, 0.62, 0.15],
+    "SM_Plant_1":     [0.12, 0.17, 0.05],
+    "SM_Fern_1":      [0.25, 0.35, 0.10],
+    "SM_Clover_2":    [0.30, 0.45, 0.12],
+}
+
+
+def place_veg(name, mesh, pivot, yaw, scale=(1.0, 1.0, 1.0)):
+    """MegaKit vegetation mesh at real size with its base on the pivot; flat foliage tint on every slot."""
+    sx, sy, sz, mz = VEG_BOUNDS[mesh]
+    size = (sx * scale[0], sy * scale[1], sz * scale[2])
+    c = rot_z(yaw, (0.0, 0.0, mz + size[2] / 2))
+    path = VEG + mesh
+    if path not in MATERIALS:
+        MATERIALS[path] = {"color": list(VEG_TINT[mesh]), "roughness": 0.85, "shader": "foliage"}
+    return add("cube", (pivot[0] + c[0], pivot[1] + c[1], c[2]), size, path, (0, yaw, 0), name, False)
+
+
+def build_fence_bed():
+    """R60 fence-line planting strip (owner addendum B). The strip hugs the NEAR side of the front
+    fence right of the gate (ref crop u 560-810): mulch patches first (their ground-contact footprints
+    feed grass_exclusions() automatically, so no tufts grow through the bark), then the shrub / spiky /
+    fern / clover clumps in it; small black-eyed susans scatter on the mown grass beyond the fence.
+    Pixel picks read off loop/reference/training_yard.jpg in the lawn_fg band (u 591-1156, v 650-756)."""
+    segs = [((555, 655), (692, 690)), ((692, 690), (800, 730))]
+    for i, (pa, pb) in enumerate(segs):
+        a, b = backproject(pa), backproject(pb)
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dx, dy)
+        ux, uy = dx / L, dy / L
+        nx, ny = -uy, ux
+        mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+        # near side = the normal pointing TOWARD the camera origin (the camera side of the fence)
+        cx, cy = CAM_ORIGIN[0], CAM_ORIGIN[1]
+        if (mid[0] + nx - cx) ** 2 + (mid[1] + ny - cy) ** 2 > (mid[0] - nx - cx) ** 2 + (mid[1] - ny - cy) ** 2:
+            nx, ny = -nx, -ny
+        c = [mid[0] + nx * (95.0 / 2 - 10.0), mid[1] + ny * (95.0 / 2 - 10.0)]
+        add("plane", [c[0], c[1], 1.2], [L + 60, 95.0, 0.6], "mulch",
+            rot=(0.0, math.degrees(math.atan2(dy, dx)), 0.0), name=f"Mulch_Fence_{i + 1}", collide=False)
+
+    def bed(name, mesh, px, scale):
+        return place_veg(name, mesh, backproject(px), (px[0] * 37 + px[1] * 13) % 360, scale)
+
+    # shrubs over the old dark SM_Bush spheres (Bush_17/18 keep their names for the scenarios).
+    # Pack meshes are real-world size (bush 1.6 m tall, clover 1.3 m!); the ref strip reads ~1.2 m
+    # shrubs, ~0.7 m spiky clumps, ~0.3 m ferns, low clover -> scale down (first render was oversized).
+    # Pivots sit ON the mulch band (NEAR side = fence-line v + ~8-15 px, first render had them a few
+    # px far side so the rails crossed in front of every plant).
+    # 0.85/0.7 not 0.7/0.55: at 0.7 the shrub top (94 cm) sat BELOW the pinned dark Bush_17/18
+    # spheres (103 cm) and their smooth silhouettes dominated the clump as a dark blob
+    bed(nxt("BedShrub"), "SM_Bush_Common", (622, 681), (0.85, 0.85, 0.85))
+    bed(nxt("BedShrub"), "SM_Bush_Common", (658, 691), (0.7, 0.7, 0.7))
+    # spiky iris/daylily blade clumps along the strip
+    for px, s in [((700, 701), 0.8), ((735, 713), 0.65), ((772, 727), 0.75)]:
+        bed(nxt("BedPlant"), "SM_Plant_1", px, (s, s, s))
+    # low ferns (904 cm pack mesh at 0.1 = ~90 cm spread, ~27 cm tall) + clover patches in the strip
+    for px, s in [((668, 700), 0.1), ((790, 733), 0.08)]:
+        bed(nxt("BedFern"), "SM_Fern_1", px, (s, s, s))
+    for px, s in [((600, 682), 0.4), ((748, 718), 0.35)]:
+        bed(nxt("BedClover"), "SM_Clover_2", px, (s, s, s))
+    # small yellow flowers scattered on the mown grass BEYOND the fence (ref: yellow dots right of u~820)
+    for i, px in enumerate([(830, 690), (872, 706), (915, 690), (962, 714), (1010, 700), (1062, 726),
+                            (1105, 710), (852, 668), (940, 668), (1030, 678), (1092, 690), (985, 742)]):
+        place_mesh(nxt("LawnFlower"), "SM_BlackEyedSusan", backproject(px), (i * 67) % 360,
+                   scale=(0.42, 0.42, 0.42), collide=False)
+
+
 def hill(name, u, v_top, dist, width, mat, depth=None):
     d = ray((u, 53))
     L = math.hypot(d[0], d[1])
@@ -1287,6 +1382,7 @@ def build():
     build_garden()
     build_vegetation()
     build_flower_bed()
+    build_fence_bed()
     build_hills()
     # Player starts just INSIDE the (closed) gate, facing the open yard between deck and ring,
     # so the first steps go into the yard instead of into the gate planks.

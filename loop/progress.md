@@ -2,30 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 20 (build)
-- S8 step (2): created /Game/Materials/M_FS_Textured via headless editor-Python. Generator script
-  Content/Data/make_textured_material.py (idempotent, deterministic; UE 5.9 API notes below) builds the graph:
-  WorldPosition / TileSize -> triplanar XY/XZ/YZ projections blended by |vertex normal| axis weights ->
-  3x TextureSample(BaseTexture) -> x Tint -> BaseColor, plus Roughness param. Params: BaseTexture (texture),
-  Tint (vector, white), TileSize (scalar, 200 cm per tile), Roughness (scalar, 0.85). Saved
-  Content/Materials/M_FS_Textured.uasset (16 KB); script verifies saved=True + all 4 param names registered.
-- Proof: new unit test FS.Assets.TexturedMaterial (FSTests.cpp) loads the asset, asserts the 4 param names,
-  creates a MID and round-trips Tint/TileSize/Roughness - this pins the exact names FSAreaBuilder step (3)
-  must Set* on dynamic instances. BUILD OK, UNIT 11/11 (loop/runs/build-20261212-230634).
-- No scenario added: nothing renders the material yet (builder consumption is step 3), same as R18. Ran
-  test.ps1 -All anyway: 6/6 PASS, VISUAL SCORE 62.7 (best 62.7, unchanged - rendering untouched, run
-  20261212-230705). Opened compare.png + proportions.png: pixel-identical look to R19 - flat tints, sphere
-  crowns, same worst cells (0.41/0.39/0.35/0.34, all "colour close; shapes/layout differ"); the material
-  changes nothing on screen until step (3) wires it, which is exactly the safe-build outcome wanted.
-- UE 5.9 editor-Python gotchas hit (see lessons.md): no MaterialEditingLibrary.create_material (use
-  AssetTools.create_asset + MaterialFactoryNew); pin names are graph-abbreviated ("tex", "Input", "uvs");
-  Abs node class is MaterialExpressionAbs, world pos is MaterialExpressionWorldPosition; recompile_material
-  errors under -nullrhi so the script never calls it (graph + save persist fine headless).
-- Next: S8 step (3) - FSAreaBuilder reads a material->texture field from the area JSON (materials pass
-  through gen_area.py verbatim), loads /Game/Textures PNGs as imported texture assets, and builds MIDs from
-  M_FS_Textured (BaseTexture/Tint/TileSize/Roughness per the pinned contract); then step (4) A/B on cabin
-  walls/roof.
-
 ## Round 21 (area)
 - Critic #1 (porch reads as a closed grey box) + worst-cell leftover (fence shadow wedge), both fixed in
   Content/Data/Areas/training_yard.py only (generator; JSON regenerated with tools/gen_area.py - the
@@ -914,3 +890,24 @@ ock_wall is the owner-note pick.
   114 lines (<=150 cap), merged the duplicated gen_area stale-JSON lesson (R28/R58). No C++/FSTuning.h change
   -> no build-log entry. Nothing committed. NEXT: top-10 #1 sky band (C++ SkyAtmosphere) or #2 bush mesh
   leaf-card darkening (both inside the owner's photo-likeness window until critic 8.5).
+
+## Round 60 (area) - mulched fence-line planting strip + lawn flowers (owner addendum B).
+- training_yard.py: new "mulch" material (desaturated dark bark-brown patch shader, T_MudLeaves tiling 60,
+  edge_softness 0.5) as two ground-hugging plane bands right of the gate; build_fence_bed() places the strip
+  plants from the imported MegaKit vegetation (SM_Bush_Common shrubs, SM_Plant_1 spiky clumps, SM_Fern_1,
+  SM_Clover_2) at scaled bounds, flat foliage tints (NOT the native MI_Veg_*: the pack's Leaves_TwistedTree_C
+  texture is a flat RED placeholder and Leaves.png mixes colour variants with white alpha halos - first
+  render read maroon bush + white rims), and 12 SM_BlackEyedSusan dots on the mown grass beyond the fence.
+- Iterations: (1) native mats -> red/white; (2) flat tints but pivots a few px FAR side of the fence line so
+  the rails crossed in front of every plant + pack meshes at real size (bush 1.6 m, clover 1.3 m!) oversized;
+  (3) pivots moved onto the mulch band (fence v + 8-15 px), scales cut to ref apparent size; (4) shrubs 0.85/
+  0.7 so they stand over the pinned dark Bush_17/18 spheres (at 0.7 the 94 cm shrub tops sat under the 103 cm
+  spheres and their smooth dark silhouettes dominated the clump); mulch 170 -> 95 cm wide.
+- PROOF: area_refcam + proportions PASS (20261213-131044); crops lawn_fg 29.74 -> 30.8 (colour 0.718 ->
+  0.779), opened lawn_fg sheet before/after + compare.png of the kept run (20261213-131145): strip reads on
+  the near side with shrub mass, spiky clumps, mulch band, yellow dots. VISUAL 64.92 vs best 65.08 (inside
+  the 1.0 ratchet), proportions green (door 203.5, rail 140, fence 115.2, bag bottom 90, dummy 222.4, Manny
+  175.4). -All 13/13 PASS (20261213-131145). known_red empty. No C++ / FSTuning.h change -> no build-log
+  entry. Nothing committed.
+- Next: top-10 #1 sky band (C++ SkyAtmosphere/exposure) or #2 neon SM_Bush shard piles; lawn_fg residual is
+  shrub MASS texture (flat tint cards vs the ref's dense lit foliage) - a mesh-side leaf-density pass.

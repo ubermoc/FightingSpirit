@@ -480,3 +480,27 @@
 - Next: S8 steps 2-4 (M_FS_Textured material, builder consumption, per-material A/B); top-10 #2
   remainder (post shade contrast, residual fence shadow wedge) waits on S8 textures.
 
+## Round 20 (build)
+- S8 step (2): created /Game/Materials/M_FS_Textured via headless editor-Python. Generator script
+  Content/Data/make_textured_material.py (idempotent, deterministic; UE 5.9 API notes below) builds the graph:
+  WorldPosition / TileSize -> triplanar XY/XZ/YZ projections blended by |vertex normal| axis weights ->
+  3x TextureSample(BaseTexture) -> x Tint -> BaseColor, plus Roughness param. Params: BaseTexture (texture),
+  Tint (vector, white), TileSize (scalar, 200 cm per tile), Roughness (scalar, 0.85). Saved
+  Content/Materials/M_FS_Textured.uasset (16 KB); script verifies saved=True + all 4 param names registered.
+- Proof: new unit test FS.Assets.TexturedMaterial (FSTests.cpp) loads the asset, asserts the 4 param names,
+  creates a MID and round-trips Tint/TileSize/Roughness - this pins the exact names FSAreaBuilder step (3)
+  must Set* on dynamic instances. BUILD OK, UNIT 11/11 (loop/runs/build-20261212-230634).
+- No scenario added: nothing renders the material yet (builder consumption is step 3), same as R18. Ran
+  test.ps1 -All anyway: 6/6 PASS, VISUAL SCORE 62.7 (best 62.7, unchanged - rendering untouched, run
+  20261212-230705). Opened compare.png + proportions.png: pixel-identical look to R19 - flat tints, sphere
+  crowns, same worst cells (0.41/0.39/0.35/0.34, all "colour close; shapes/layout differ"); the material
+  changes nothing on screen until step (3) wires it, which is exactly the safe-build outcome wanted.
+- UE 5.9 editor-Python gotchas hit (see lessons.md): no MaterialEditingLibrary.create_material (use
+  AssetTools.create_asset + MaterialFactoryNew); pin names are graph-abbreviated ("tex", "Input", "uvs");
+  Abs node class is MaterialExpressionAbs, world pos is MaterialExpressionWorldPosition; recompile_material
+  errors under -nullrhi so the script never calls it (graph + save persist fine headless).
+- Next: S8 step (3) - FSAreaBuilder reads a material->texture field from the area JSON (materials pass
+  through gen_area.py verbatim), loads /Game/Textures PNGs as imported texture assets, and builds MIDs from
+  M_FS_Textured (BaseTexture/Tint/TileSize/Roughness per the pinned contract); then step (4) A/B on cabin
+  walls/roof.
+
