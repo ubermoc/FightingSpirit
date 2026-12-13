@@ -1,4 +1,21 @@
 # Fix plan
+## R45 STATUS (area label, owner-notes FIGHTERS override): S9 (2c) remainder DONE - Guard_Idle +
+## Walk_F/B wired data-driven. AbilityAnims.json gained "Ability.Guard" (Singles) + a "locomotion"
+## section (walk_forward/walk_back); new UFSAbility_Guard (tag Ability.Guard, free, GuardDuration
+## 0.6 s) plays the retargeted stance via the DefaultSlot montage; new "Guard" input (RMB / Y) grants
+## + activates it; AFSCharacter::DriveLocomotionAnim (Tick) layers the walk cycles while moving on the
+## ground, forward vs backward by view-relative velocity, restarted only on direction flip. Proof:
+## BUILD OK + UNIT 21/21 (build-20261213-051308) incl. new FS.GAS.GuardWalk (bindings, guard count,
+## walk-F-once / no-restart / walk-B-on-flip); DashCostsStamina granted-ability count 3 -> 4.
+## Scenario gas_guard_walk.json (test_fighters): press Guard -> A_Guard_Idle_Manny >= 1; hold Move fwd
+## -> A_Walk_F_Manny >= 1; hold Move back -> A_Walk_B_Manny >= 1 (all exactly 1 in the measures).
+## Suite: -All 10/10 PASS (loop/runs/20261213-051422), VISUAL 63.86 == best (no area edit; ratchet
+## safe), known_red empty, consoles clean, FSTuning.h +GuardDuration -> docs/build-log.md entry.
+## Screenshot gas_guard_walk.png: Manny mid-stride (walk montage), Tom idle upright, correct
+## proportions. REMAINING S9: nothing from the owner's (1)(2)(3) list - step (3) "scenario that plays
+## each and asserts" now covers all 11 wired clips except the 2 unbound extras (A_Atk_K_2,
+## A_Quickstep_B unused by design). Next fighters step if the owner wants: Tom-driven fighter round or
+## Guard_Hit / grab clips; else back to yard polish (owner: only when S9 is blocked or done).
 ## R44 STATUS (build job): S9 (2c) part 1 DONE - VICTIM HIT REACTIONS wired data-driven. Content/Data/
 ## AbilityAnims.json gained a "reactions" section (hit_front -> A_Hit_F_Manny, hit_back -> A_Hit_B_Manny,
 ## parsed by FSAnimConfig alongside the ability bindings); UFSAbility_LightAttack now plays the react clip

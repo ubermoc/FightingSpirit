@@ -53,6 +53,7 @@ namespace FSAnimConfig
 		TMap<FString, TArray<UAnimSequenceBase*>> Combos;   // ability tag string -> light string clips
 		TMap<FString, UAnimSequenceBase*> Singles;          // ability tag string -> one-shot clip
 		TMap<FString, UAnimSequenceBase*> Reactions;        // "hit_front"/"hit_back" -> victim react clip
+		TMap<FString, UAnimSequenceBase*> Locomotion;       // "walk_forward"/"walk_back" -> walk cycle clips
 	};
 
 	FBindings Load();
@@ -118,6 +119,20 @@ namespace FSAnimConfig
 				if ((*Reactions)->TryGetStringField(Key, Name))
 				{
 					if (UAnimSequenceBase* Anim = Resolve(Dir, Name)) { Out.Reactions.Add(Key, Anim); }
+				}
+			}
+		}
+		// Locomotion walk cycles (S9 2c): "locomotion": { "walk_forward": ..., "walk_back": ... },
+		// played by AFSCharacter::DriveLocomotionAnim while the fighter moves on the ground.
+		const TSharedPtr<FJsonObject>* Locomotion = nullptr;
+		if (Root->TryGetObjectField(TEXT("locomotion"), Locomotion) && (*Locomotion).IsValid())
+		{
+			for (const TCHAR* Key : { TEXT("walk_forward"), TEXT("walk_back") })
+			{
+				FString Name;
+				if ((*Locomotion)->TryGetStringField(Key, Name))
+				{
+					if (UAnimSequenceBase* Anim = Resolve(Dir, Name)) { Out.Locomotion.Add(Key, Anim); }
 				}
 			}
 		}
@@ -208,6 +223,7 @@ void AFSCharacter::InitAbilitySystem()
 	AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFSAbility_Dash::StaticClass(), 1));
 	AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFSAbility_KiCharge::StaticClass(), 1));
 	AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFSAbility_LightAttack::StaticClass(), 1));
+	AbilitySystem->GiveAbility(FGameplayAbilitySpec(UFSAbility_Guard::StaticClass(), 1));
 	AbilitySystem->ApplyGameplayEffectToSelf(GetDefault<UFSGE_StaminaRegen>(), 1.f, AbilitySystem->MakeEffectContext());
 }
 
@@ -232,6 +248,7 @@ void AFSCharacter::BuildInput()
 	UInputAction* AttackAction = MakeAction(TEXT("Attack"), EInputActionValueType::Boolean);
 	UInputAction* DashAction = MakeAction(TEXT("Dash"), EInputActionValueType::Boolean);
 	UInputAction* KiAction = MakeAction(TEXT("KiCharge"), EInputActionValueType::Boolean);
+	UInputAction* GuardAction = MakeAction(TEXT("Guard"), EInputActionValueType::Boolean);
 
 	MappingContext = NewObject<UInputMappingContext>(this, TEXT("IMC_Fighter"));
 	UInputMappingContext* IMC = MappingContext;
@@ -283,6 +300,8 @@ void AFSCharacter::BuildInput()
 	IMC->MapKey(DashAction, EKeys::Gamepad_FaceButton_Right);
 	IMC->MapKey(KiAction, EKeys::F);
 	IMC->MapKey(KiAction, EKeys::Gamepad_LeftTrigger);
+	IMC->MapKey(GuardAction, EKeys::RightMouseButton);
+	IMC->MapKey(GuardAction, EKeys::Gamepad_FaceButton_Top);
 }
 
 UInputAction* AFSCharacter::GetInputActionByName(FName Name) const
@@ -332,6 +351,7 @@ void AFSCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	EIC->BindAction(GetInputActionByName("KiCharge"), ETriggerEvent::Started, this, &AFSCharacter::OnKiChargeStarted);
 	EIC->BindAction(GetInputActionByName("KiCharge"), ETriggerEvent::Completed, this, &AFSCharacter::OnKiChargeCompleted);
 	EIC->BindAction(GetInputActionByName("KiCharge"), ETriggerEvent::Canceled, this, &AFSCharacter::OnKiChargeCompleted);
+	EIC->BindAction(GetInputActionByName("Guard"), ETriggerEvent::Started, this, &AFSCharacter::OnGuard);
 }
 
 void AFSCharacter::OnMove(const FInputActionValue& Value)
@@ -377,6 +397,40 @@ void AFSCharacter::OnKiChargeCompleted(const FInputActionValue&)
 	}
 }
 
+void AFSCharacter::OnGuard(const FInputActionValue&)
+{
+	if (AbilitySystem) { AbilitySystem->TryActivateAbilityByClass(UFSAbility_Guard::StaticClass()); }
+}
+
+// ---------------------------------------------------------------------------
+// Locomotion anim (S9 2c): while moving on the ground the retargeted Brawler walk
+// cycle (AbilityAnims.json "locomotion") layers over ABP locomotion; restarted only
+// when the direction flips (forward vs backward relative to the controller view).
+// ---------------------------------------------------------------------------
+
+void AFSCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	DriveLocomotionAnim();
+}
+
+void AFSCharacter::DriveLocomotionAnim()
+{
+	const UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (!Move || !Move->IsMovingOnGround()) { LastWalkAnim = nullptr; return; }
+	FVector Vel = GetVelocity();
+	Vel.Z = 0.f;
+	if (Vel.Size() < FSTuning::WalkSpeed * 0.4f) { LastWalkAnim = nullptr; return; }
+	const FRotator ViewYaw(0.f, Controller ? Controller->GetControlRotation().Yaw : GetActorRotation().Yaw, 0.f);
+	const bool bBackward = FVector::DotProduct(Vel.GetSafeNormal(), ViewYaw.RotateVector(FVector::ForwardVector)) < 0.f;
+	UAnimSequenceBase* Clip = GetWalkAnim(bBackward);
+	if (Clip && Clip != LastWalkAnim)
+	{
+		LastWalkAnim = Clip;
+		PlayOneShot(Clip);
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Combat helpers
 // ---------------------------------------------------------------------------
@@ -409,6 +463,16 @@ UAnimSequenceBase* AFSCharacter::GetDashAnim() const
 UAnimSequenceBase* AFSCharacter::GetHitReactionAnim(bool bFrontHit) const
 {
 	return FSAnimConfig::Get().Reactions.FindRef(bFrontHit ? TEXT("hit_front") : TEXT("hit_back"));
+}
+
+UAnimSequenceBase* AFSCharacter::GetGuardAnim() const
+{
+	return FSAnimConfig::Get().Singles.FindRef(TEXT("Ability.Guard"));
+}
+
+UAnimSequenceBase* AFSCharacter::GetWalkAnim(bool bBackward) const
+{
+	return FSAnimConfig::Get().Locomotion.FindRef(bBackward ? TEXT("walk_back") : TEXT("walk_forward"));
 }
 
 void AFSCharacter::PlayOneShot(UAnimSequenceBase* Anim, float PlayRate)

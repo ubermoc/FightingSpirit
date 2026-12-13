@@ -598,7 +598,7 @@ bool FFSGasDashTest::RunTest(const FString& Parameters)
 	UAbilitySystemComponent* ASC = C->GetAbilitySystemComponent();
 	const UFSAttributeSet* A = ASC ? ASC->GetSet<UFSAttributeSet>() : nullptr;
 	if (!A) { AddError(TEXT("no ASC / attribute set")); return true; }
-	AddErrorIfFalse(ASC->GetActivatableAbilities().Num() == 3, FString::Printf(TEXT("granted abilities: %d"), ASC->GetActivatableAbilities().Num()));
+	AddErrorIfFalse(ASC->GetActivatableAbilities().Num() == 4, FString::Printf(TEXT("granted abilities: %d"), ASC->GetActivatableAbilities().Num()));
 
 	const float Before = A->GetStamina();
 	const bool bActivated = ASC->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::Dash()));
@@ -784,6 +784,65 @@ bool FFSGasHitReactionTest::RunTest(const FString& Parameters)
 	Back->GetAbilitySystemComponent()->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::MeleeLight()));
 	AddErrorIfFalse(CountOf(BackVictim, TEXT("A_Hit_B_Manny")) == 1 && CountOf(BackVictim, TEXT("A_Hit_F_Manny")) == 0,
 		TEXT("back hit plays Hit_B once and no Hit_F"));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// S9 step (2c) part 2: the Guard stance ability plays the retargeted Guard_Idle clip
+// (AbilityAnims.json "Ability.Guard") and DriveLocomotionAnim layers the walk cycles
+// ("locomotion") while the fighter moves on the ground - forward vs backward relative
+// to the view, restarted only when the direction flips.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSGasGuardWalkTest, "FS.GAS.GuardWalk", FSTest::Flags)
+bool FFSGasGuardWalkTest::RunTest(const FString& Parameters)
+{
+	USkeletalMesh* Manny = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
+	const USkeleton* MannySkel = Manny ? Manny->GetSkeleton() : nullptr;
+
+	FSTest::FScopedTestWorld TW;
+	AFSCharacter* C = FSTest::SpawnFighter(TW.World);
+	if (!C) { AddError(TEXT("spawn failed")); return true; }
+	auto CountOf = [C](const TCHAR* Name)
+	{
+		double N = -1;
+		C->GetDebugNumber(FString::Printf(TEXT("anim.%s"), Name), N);
+		return N;
+	};
+	auto CheckBinding = [this, MannySkel](const UAnimSequenceBase* Anim, const TCHAR* What)
+	{
+		if (!AddErrorIfFalse(Anim != nullptr, FString::Printf(TEXT("%s: no clip bound (AbilityAnims.json?)"), What))) { return false; }
+		AddErrorIfFalse(Anim->GetSkeleton() == MannySkel, FString::Printf(TEXT("%s: %s not on Manny's skeleton"), What, *Anim->GetName()));
+		AddErrorIfFalse(Anim->GetPlayLength() > KINDA_SMALL_NUMBER, FString::Printf(TEXT("%s: %s length %.3f"), What, *Anim->GetName(), Anim->GetPlayLength()));
+		return true;
+	};
+
+	// Bindings resolve to real retargeted assets; the two walk cycles differ.
+	if (!CheckBinding(C->GetGuardAnim(), TEXT("guard"))
+		|| !CheckBinding(C->GetWalkAnim(false), TEXT("walk_forward"))
+		|| !CheckBinding(C->GetWalkAnim(true), TEXT("walk_back"))) { return true; }
+	AddErrorIfFalse(C->GetWalkAnim(false) != C->GetWalkAnim(true), TEXT("forward and backward walk clips differ"));
+
+	// The Guard ability plays (and counts) the stance clip.
+	C->GetAbilitySystemComponent()->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::Guard()));
+	AddErrorIfFalse(CountOf(TEXT("A_Guard_Idle_Manny")) == 1,
+		FString::Printf(TEXT("guard played A_Guard_Idle_Manny x%g"), CountOf(TEXT("A_Guard_Idle_Manny"))));
+
+	// Walking forward plays Walk_F once and does not restart it every frame; flipping direction plays Walk_B.
+	// (Set velocity + mode directly: LaunchCharacter only queues PendingLaunchVelocity until physics ticks.)
+	auto SetGroundVel = [C](const FVector& V)
+	{
+		C->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+		C->GetCharacterMovement()->Velocity = V;
+	};
+	SetGroundVel(FVector(FSTuning::WalkSpeed, 0.f, 0.f));
+	C->DriveLocomotionAnim();
+	C->DriveLocomotionAnim();
+	AddErrorIfFalse(CountOf(TEXT("A_Walk_F_Manny")) == 1,
+		FString::Printf(TEXT("forward walk played A_Walk_F_Manny x%g"), CountOf(TEXT("A_Walk_F_Manny"))));
+	AddErrorIfFalse(CountOf(TEXT("A_Walk_B_Manny")) == 0, TEXT("no backward clip while walking forward"));
+	SetGroundVel(FVector(-FSTuning::WalkSpeed, 0.f, 0.f));
+	C->DriveLocomotionAnim();
+	AddErrorIfFalse(CountOf(TEXT("A_Walk_B_Manny")) == 1,
+		FString::Printf(TEXT("backward walk played A_Walk_B_Manny x%g"), CountOf(TEXT("A_Walk_B_Manny"))));
 	return true;
 }
 

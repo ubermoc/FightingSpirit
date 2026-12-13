@@ -21,6 +21,7 @@ namespace FSInput
 			{ TEXT("Gamepad_RightTrigger"),         TEXT("Attack") },
 			{ TEXT("Gamepad_FaceButton_Right"),     TEXT("Dash") },
 			{ TEXT("Gamepad_LeftTrigger"),          TEXT("Ki charge") },
+			{ TEXT("Gamepad_FaceButton_Top"),       TEXT("Guard") },
 		};
 		return Table;
 	}
@@ -42,7 +43,7 @@ namespace FSInput
 
 	FString GetControlsHint()
 	{
-		return TEXT("Controller: LS move | RS look | A jump | X attack (or RT) | B dash | LT ki charge");
+		return TEXT("Controller: LS move | RS look | A jump | X attack (or RT) | B dash | Y guard | LT ki charge");
 	}
 
 	namespace

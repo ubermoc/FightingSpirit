@@ -1,0 +1,73 @@
+{
+  "name": "gas_guard_walk",
+  "area": "test_fighters",
+  "timeout": 40,
+  "steps": [
+    {
+      "wait": 2.5
+    },
+    {
+      "teleport": [
+        563,
+        250,
+        100
+      ],
+      "yaw": 30
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "press": "Guard"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "check": "player.anim.A_Guard_Idle_Manny",
+      "op": ">=",
+      "value": 1,
+      "label": "guard key plays retargeted Guard_Idle"
+    },
+    {
+      "input": "Move",
+      "value": [
+        0,
+        1
+      ],
+      "for": 1.5
+    },
+    {
+      "check": "player.anim.A_Walk_F_Manny",
+      "op": ">=",
+      "value": 1,
+      "label": "walking forward plays retargeted Walk_F"
+    },
+    {
+      "input": "Move",
+      "value": [
+        0,
+        -1
+      ],
+      "for": 1.2
+    },
+    {
+      "check": "player.anim.A_Walk_B_Manny",
+      "op": ">=",
+      "value": 1,
+      "label": "walking backward plays retargeted Walk_B"
+    },
+    {
+      "measure": [
+        "player.speed",
+        "player.grounded",
+        "player.anim.A_Guard_Idle_Manny",
+        "player.anim.A_Walk_F_Manny",
+        "player.anim.A_Walk_B_Manny"
+      ]
+    },
+    {
+      "shot": "gas_guard_walk"
+    }
+  ]
+}

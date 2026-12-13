@@ -2,27 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 5 (review)
-- Review round: no game code or data touched. BUILD OK (2 s), UNIT 8/8, tools\test.ps1 -All 5/5 PASS (run
-  loop/runs/20261212-194104; known_red empty; no LowLevelFatalError/Assertion/Unhandled lines in consoles).
-- Ran the full suite three times total (193648, 194104, 194512): VISUAL SCORE 59.36 / 59.47 / 59.47 (best 59.47;
-  the wobble is new problem #1). Worst cells unchanged: bottom-centre-right 0.45, upper-right 0.40, upper-left
-  0.40, upper-centre-left 0.36 - all "colour close; shapes/layout differ".
-- Screenshots opened and described: compare.png + refcam.png (three runs), smoke.png (three runs), walk_chase.png,
-  gas_basics.png, and loop/reference/training_yard.jpg. Layout problems as written into fix_plan top-10: garden
-  band too big/close, blobby crowns + grey sphere hills, dark porch recess, slab deck, thin fences, flat gravel
-  drive, boxy pergola, Manny intruder in the sand ring.
-- NEW FINDING (top-10 #1): player placement is non-deterministic between runs. Pixel diffs of refcam show the
-  player at two different spots (front-gate player_start vs the stake row by the deck) while all screen.*
-  measurements are identical and the Dummy_Ring Manny never moves; smoke player.loc swings wildly between runs.
-  Not fixed this round (review = no code changes); the test plan (measure player.loc at shot time + spawn-path
-  bisect) is in fix_plan #1 and lessons.md got a noise line.
-- Deliverables: fix_plan top-10 rewritten; lessons.md 41 lines (<=150, determinism lesson added); three dated
-  owner-judgement lines in needs-owner.md (refcam pitch vs DESIGN.md, Dummy_Ring in the composition, score-noise
-  policy).
-- Next: a bugs round should take top-10 #1 (determinism) - every visual measurement is noise until then - then
-  S1 layout (garden band, crowns, deck).
-
 ## Round 6 (build)
 - S1 first part (garden band), build round. Before: the garden was two giant soil slabs (1800x1120 and
   1700x1630 cm) carrying 80 cm thick, 30 cm tall bars on 170 cm spacing - bright yellow-green stripes on a bare
@@ -982,3 +961,30 @@ ock_wall is the owner-note pick.
   the Hit_B just played), Tom idle ahead, both upright, no broken pose; gas_anims.png unchanged (Manny
   idle in the field, no regression). No FSTuning.h change -> no build-log entry. Nothing committed.
   Next: S9 (2c) remainder - Guard_Idle + Walk_F/B via ABP/locomotion (then a Tom-fighter round if wanted).
+
+## Round 45 (area label -> owner-notes FIGHTERS override): S9 (2c) remainder - Guard_Idle + Walk_F/B wired.
+- Owner-notes NEXT JOB = FIGHTERS overrides the round label (latest note on top). Step (2)'s last clips:
+  guard stance + walk cycles. Data-driven like the rest: Content/Data/AbilityAnims.json gained
+  "Ability.Guard" (anim A_Guard_Idle_Manny -> FSAnimConfig Singles) and a "locomotion" section
+  (walk_forward/walk_back -> A_Walk_F/B_Manny -> new FSAnimConfig::Locomotion map).
+- Source: new TAG_Ability_Guard (+ini) and UFSAbility_Guard (free, CommitAbility, PlayOneShot
+  GetGuardAnim, EndAfter GuardDuration 0.6 s - new FSTuning constant -> docs/build-log.md);
+  granted in InitAbilitySystem; new "Guard" input action (RMB / Gamepad Y, diag table + hint updated);
+  new AFSCharacter::GetGuardAnim/GetWalkAnim + DriveLocomotionAnim (Tick): while grounded and
+  speed >= 0.4*WalkSpeed, layers the walk cycle over ABP locomotion via the DefaultSlot montage,
+  forward vs backward by dot(velocity, view forward), restarted ONLY on direction flip (one play per
+  bout, so the anim.<Name> counts stay clean). No ABP edit needed (Blueprints are off-limits anyway).
+- Proof: BUILD OK + UNIT 21/21 (build-20261213-051308). New FS.GAS.GuardWalk: all three bindings on
+  Manny's skeleton, guard tag activation counts A_Guard_Idle_Manny x1, forward velocity plays Walk_F
+  x1 and does NOT restart on the second drive, flipped velocity plays Walk_B x1. Two fixes needed:
+  DashCostsStamina's granted-ability count 3 -> 4 (Guard added - honest count update, not weakened),
+  and the walk test must set CMC Velocity + MOVE_Walking directly because LaunchCharacter only queues
+  PendingLaunchVelocity until a physics tick. New scenario gas_guard_walk.json (test_fighters):
+  press Guard + hold Move fwd/back -> all three counts >= 1 (measured exactly 1/1/1), PASS.
+- tools\test.ps1 -All 10/10 PASS (loop/runs/20261213-051422), VISUAL 63.86 == best (no area edit,
+  ratchet safe), known_red empty, console clean. Screenshot gas_guard_walk.png opened: Manny mid-stride
+  (leg lifted, arm up - the walk montage caught at the shot) with Tom Hollow idle upright behind him,
+  both correctly proportioned on the flat test ground, no broken poses.
+- Nothing committed. Next: owner's fighters list is now fully wired (attack/guard/hit/quickstep/walk);
+  if another FIGHTERS round comes, candidates are a Tom-driven playable fighter or Guard_Hit/grab
+  clips - otherwise back to yard polish per the owner note.

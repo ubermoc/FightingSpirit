@@ -53,6 +53,12 @@ public:
 	UAnimSequenceBase* GetDashAnim() const;
 	/** Victim react clip (AbilityAnims.json "reactions"): front when the hit came from in front, else back. */
 	UAnimSequenceBase* GetHitReactionAnim(bool bFrontHit) const;
+	/** Guard stance clip (AbilityAnims.json "Ability.Guard"); nullptr when unconfigured. */
+	UAnimSequenceBase* GetGuardAnim() const;
+	/** Walk cycle clip (AbilityAnims.json "locomotion") for forward/backward ground movement. */
+	UAnimSequenceBase* GetWalkAnim(bool bBackward) const;
+	/** Picks and starts the bound walk clip while moving on the ground (called from Tick; unit-testable). */
+	void DriveLocomotionAnim();
 	void NotifyHitDealt() { ++HitsDealt; }
 	void NotifyHitTaken() { ++HitsTaken; }
 
@@ -60,6 +66,7 @@ public:
 	void InitAbilitySystem();
 
 protected:
+	virtual void Tick(float DeltaTime) override;
 	virtual void BeginPlay() override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void PawnClientRestart() override;
@@ -76,6 +83,7 @@ private:
 	void OnDash(const FInputActionValue& Value);
 	void OnKiChargeStarted(const FInputActionValue& Value);
 	void OnKiChargeCompleted(const FInputActionValue& Value);
+	void OnGuard(const FInputActionValue& Value);
 
 	UPROPERTY(VisibleAnywhere, Category = "Abilities") TObjectPtr<UAbilitySystemComponent> AbilitySystem;
 	UPROPERTY() TObjectPtr<UFSAttributeSet> Attributes;
@@ -87,6 +95,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UAnimSequenceBase>> AttackAnims;
 	/** Play counts per clip (FName -> times), exposed to scenarios as anim.<Name>. */
 	TMap<FName, int32> AnimPlayCounts;
+	/** Walk clip currently layered by DriveLocomotionAnim (restarted only when the direction changes). */
+	UAnimSequenceBase* LastWalkAnim = nullptr;
 
 	bool bAbilitiesGranted = false;
 	int32 ComboIndex = -1;

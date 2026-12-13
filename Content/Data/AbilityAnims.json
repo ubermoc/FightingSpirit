@@ -6,7 +6,14 @@
     },
     "Ability.Dash": {
       "anim": "A_Quickstep_F_Manny"
+    },
+    "Ability.Guard": {
+      "anim": "A_Guard_Idle_Manny"
     }
+  },
+  "locomotion": {
+    "walk_forward": "A_Walk_F_Manny",
+    "walk_back": "A_Walk_B_Manny"
   },
   "reactions": {
     "hit_front": "A_Hit_F_Manny",

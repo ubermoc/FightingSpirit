@@ -38,4 +38,5 @@ namespace FSTuning
 	// --- Movement ---
 	constexpr float WalkSpeed = 600.f;
 	constexpr float JumpZVelocity = 700.f;
+	constexpr float GuardDuration = 0.6f;        // s the Guard stance ability stays active
 }

@@ -297,3 +297,28 @@ void UFSAbility_LightAttack::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 
 	EndAfter(FSTuning::LightAttackDuration);
 }
+
+// ---------------------------------------------------------------------------
+// Guard (S9 2c, owner 2026-12-13): free short stance that plays the retargeted
+// Guard_Idle clip (AbilityAnims.json "Ability.Guard"); unconfigured stays silent.
+// ---------------------------------------------------------------------------
+
+UFSAbility_Guard::UFSAbility_Guard()
+{
+	SetAssetTags(FGameplayTagContainer(FFSTags::Guard()));
+}
+
+void UFSAbility_Guard::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
+{
+	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+	if (AFSCharacter* Char = GetFSCharacter(ActorInfo))
+	{
+		Char->PlayOneShot(Char->GetGuardAnim());
+	}
+	EndAfter(FSTuning::GuardDuration);
+}

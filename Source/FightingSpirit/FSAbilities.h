@@ -105,3 +105,14 @@ public:
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
 };
+
+/** Guard stance: plays the retargeted Guard_Idle clip (AbilityAnims.json "Ability.Guard"). Free, short. */
+UCLASS()
+class FIGHTINGSPIRIT_API UFSAbility_Guard : public UFSGameplayAbility
+{
+	GENERATED_BODY()
+public:
+	UFSAbility_Guard();
+	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
+};
