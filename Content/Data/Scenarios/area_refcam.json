@@ -32,7 +32,11 @@
         "screen.PathStone_Start.u",
         "screen.PathStone_Start.v",
         "screen.Chimney.u",
-        "screen.Chimney.v"
+        "screen.Chimney.v",
+        "screen.Garden_Bed_1.u",
+        "screen.Garden_Bed_1.v",
+        "screen.Garden_Bed_2.u",
+        "screen.Garden_Bed_2.v"
       ]
     },
     {
@@ -226,6 +230,54 @@
       "op": "<=",
       "value": 0.56,
       "label": "Chimney v <= 0.56"
+    },
+    {
+      "check": "screen.Garden_Bed_1.u",
+      "op": ">=",
+      "value": 0.5,
+      "label": "garden left plot further back (ref band px 620..900, 270..350): u >= 0.50"
+    },
+    {
+      "check": "screen.Garden_Bed_1.u",
+      "op": "<=",
+      "value": 0.64,
+      "label": "Garden_Bed_1 u <= 0.64"
+    },
+    {
+      "check": "screen.Garden_Bed_1.v",
+      "op": ">=",
+      "value": 0.36,
+      "label": "Garden_Bed_1 v >= 0.36"
+    },
+    {
+      "check": "screen.Garden_Bed_1.v",
+      "op": "<=",
+      "value": 0.48,
+      "label": "Garden_Bed_1 v <= 0.48"
+    },
+    {
+      "check": "screen.Garden_Bed_2.u",
+      "op": ">=",
+      "value": 0.74,
+      "label": "garden right plot (ref band px 940..1300, 290..380): u >= 0.74"
+    },
+    {
+      "check": "screen.Garden_Bed_2.u",
+      "op": "<=",
+      "value": 0.9,
+      "label": "Garden_Bed_2 u <= 0.90"
+    },
+    {
+      "check": "screen.Garden_Bed_2.v",
+      "op": ">=",
+      "value": 0.38,
+      "label": "Garden_Bed_2 v >= 0.38"
+    },
+    {
+      "check": "screen.Garden_Bed_2.v",
+      "op": "<=",
+      "value": 0.52,
+      "label": "Garden_Bed_2 v <= 0.52"
     }
   ]
 }

@@ -512,19 +512,23 @@ def build_fences():
 
 
 def build_garden():
-    # vegetable garden behind the yard fence: two plots of rows on the yard axis
-    for plot, (px, nrows, length, mat_cycle) in enumerate([((730, 300), 6, 1600, ("crop", "crop_blue")),
-                                                          ((1060, 338), 9, 1500, ("crop", "crop_blue", "soil"))]):
+    # vegetable garden behind the yard fence: two small plots of thin, low rows on the yard axis.
+    # R6: the reference garden sits further back and much subtler than R1-R5 (giant soil slabs with
+    # thick bright bars filled the centre-right band). Smaller plots, thin 45 cm rows on 100 cm
+    # spacing (grass shows between them), soil bed only a hand-width around the rows; the left plot
+    # carries taller crops like the reference's left-hand rows. Shadow check: 35 cm / tan(25 deg)
+    # ~ 75 cm < 100 cm spacing, so rows still do not shade each other black (lessons.md).
+    for plot, (px, nrows, length, row_h, mat_cycle) in enumerate(
+            [((770, 315), 5, 900, 35.0, ("crop", "crop_blue")),
+             ((1120, 340), 6, 1100, 22.0, ("crop_blue", "crop"))]):
         c = backproject(px)
         f = Frame(c, YARD_YAW)
-        spacing = 170
-        f.box(f"Garden_Bed_{plot + 1}", 0, 0, 1.0, length + 200, nrows * spacing + 100, 2, "soil", shape="plane", collide=False)
+        spacing = 100
+        f.box(f"Garden_Bed_{plot + 1}", 0, 0, 1.0, length + 120, nrows * spacing + 40, 2, "soil", shape="plane", collide=False)
         for r in range(nrows):
             y = (r - (nrows - 1) / 2) * spacing
             m = mat_cycle[r % len(mat_cycle)]
-            if m == "soil":
-                continue
-            f.box(nxt("Garden_Row"), 0, y, 15, length, 80, 30, m, collide=False)   # 30 cm rows: 50 cm rows shaded each other black
+            f.box(nxt("Garden_Row"), 0, y, row_h / 2, length, 45, row_h, m, collide=False)
 
 
 def tree(name, base, height, crown, mat="foliage", trunk_ratio=0.35, crown_h=None):

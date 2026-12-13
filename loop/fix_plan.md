@@ -8,9 +8,11 @@
    runs can't drive layout work. Test: add `measure player.loc.x/y` at shot time in area_refcam, run it twice in
    fresh processes and diff the shots + logs; then bisect the spawn path (FSAreaBuilder placement, FSCharacter
    capsule initial overlap / root motion, controller possession timing).
-2. Garden rows too big / too close: they dominate the centre-right band (worst cell bottom-centre-right 0.45,
-   upper-right 0.40) while the reference's sit further back and smaller. Test: add screen.Garden_Bed_1/2 u/v
-   checks against the reference garden band, then move/shrink them in training_yard.py (S1 remainder).
+2. Garden band ADDRESSED in R6 (build): plots shrunk to 900/1100 cm long with thin 45 cm rows on 100 cm
+   spacing (soil bed only a hand-width around them), centres back-projected onto the reference garden band;
+   screen.Garden_Bed_1/2 u/v checks added to area_refcam; score 59.47 -> 59.96 and upper-right left the worst
+   list. REMAINDER: rows read as clean stripes vs the reference's dense crop texture (palette/texture, S3).
+   Test: crop-compare the garden band, upper-centre-right cell 0.38.
 3. Background crowns are round blobs and the hills grey spheres; the reference has a soft hazy tree line and
    layered hills (worst cells upper-left 0.40, upper-centre-left 0.36). Test: critic on the top strip + a check
    that crown tops stay below the reference horizon band; flatten crowns and strengthen the haze fade with
@@ -59,6 +61,11 @@ props never get a visual review; add a shot step to it in a future round.
       faces the empty plane - FIXED in R4 (bugs round): the scenario data was the bug, not the camera; it now
       starts Manny inside the gate at player_start, walks the yard axis (yaw 34), and a screen.HeavyBag.onscreen
       check proves the chase shot faces the yard. See Round 4 in progress.md.)
+      (R6 DONE part: garden band - two small plots (900/1100 cm, thin 45 cm rows on 100 cm spacing, soil bed a
+      hand-width around them) back-projected onto the reference garden band + screen.Garden_Bed_1/2 u/v checks
+      in area_refcam; score 59.47 -> 59.96, upper-right off the worst list. REMAINING: background tree crowns
+      are round blobs and the hills grey spheres vs the reference's soft hazy tree line and layered hills
+      (worst upper-left 0.40, upper-centre-left 0.36) -> flatten crowns, strengthen the distance haze (S5).)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.
