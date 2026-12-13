@@ -846,3 +846,23 @@ score before/after if any, what is next.
   (best, ratchet floor safe), proportions pins unchanged (door 203, post 115, bag 90/110, ring 650).
 - No FSTuning.h change -> no build-log entry. known_red stays empty. Nothing committed. Next: rock meshes
   for the ring edge, then the sky/hill silhouette, then S9 fighters.
+
+## Round 35 (review): no game code changed; top-10 rewritten, lessons compacted, needs-owner status.
+- Job: review. Starting state: BUILD OK / UNIT 15/15. tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-020942),
+  VISUAL 63.48 (== best; ratchet floor safe), console clean, known_red empty. All 8 screenshots opened.
+- Screenshots seen: compare.png worst cells upper-left 0.46 / upper-centre-right 0.40 / bottom-centre-right 0.39 /
+  bottom-centre-left 0.36, all "colour close; shapes/layout differ" - palette+texture spent, delta is silhouette/
+  geometry. overview/refcam: yard reads correctly from above (cabin, deck, ring, pergola, fences, crop band) but the
+  hill band is one hard dark strip under a white sky band, the right-edge bushes are bright, the deck/walls read cool
+  grey vs the ref's warm brown, and the pergola casts a hard zebra shadow band on the lawn. smoke/walk_ring/
+  proportions at ground level: SM_Bush renders as neon yellow-green shard piles, the "flowers" mounds show big pink
+  caps, and the ground-disc rim is a visible straight horizon line. walk_chase: orchard rows bright lollipops, garden
+  rows high-contrast green slabs. gas_basics: GAS plumbing fine, two mannequins on the plain.
+- Wrote: fix_plan top-10 rewritten (R35 basis, 10 items each with a test idea: horizon/hills, shard bushes, deck,
+  cabin walls, ring rocks, pergola shadow stripes, orchard, garden rows, flower caps, S6/S7 gameplay gap);
+  lessons.md compacted 145 -> 147 lines (merged 3 duplicate/overlapping texture-API + gen_area bullets, added 2 new);
+  needs-owner.md: status line (refcam pitch + wing-chun restyle still open; sign-off is the next owner/runner step;
+  the 01:15 merge-conflict note is stale - merge done) + MetaHuman import reminder.
+- Proof: no code/data change, so no scenario added; tools\test.ps1 -All re-run at the end of the round stayed 6/6.
+  No FSTuning.h change -> no build-log entry. Nothing committed. Next: top-10 #1 (hills/haze/horizon) as an area
+  round, or S9 fighter import per the sprint order.

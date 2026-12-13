@@ -28,7 +28,6 @@
 - Mouse look: `EKeys::Mouse2D` feeds `AddControllerYawInput`/`AddControllerPitchInput`.
 - Unit tests construct logic classes directly, never the game mode or world, so config changes cannot break the suite.
 - Layout changes go in the area generator .py + regenerated JSON: no compile needed. Only touch C++ when the builder lacks a feature.
-- gen_area: `python tools/gen_area.py Content/Data/Areas/training_yard.py` writes the JSON; running the area .py directly only prints reprojection.
 - Splitting a tall prop into base + shaft (chimney plinth) widens its base without moving the expect() anchor points; reprojection stays at 0 error.
 - Decorative flat trim on a walk path must be collide=False like every other trim: the 40 ring pebbles were the only decor with default collision, and the walking player was shoved up 4.7 cm on them (loc.z 92.1 -> 96.9, height 175.6 -> 157.4), making every walk-path measure run-dependent. Fixed in R10; walk_ring scenario pins z<=94 + height>=160 over the stone line.
 - A moving player's mesh-bounds height reads ~164 (walk lean lowers the bounds top), not the ~175.6 idle value: calibrate scenario height thresholds from measured walk samples with a few cm margin, never from the standing number (R10).
@@ -85,10 +84,11 @@
   too bright (1.39x at a 34 deg yaw); use |N|^k / dot(|N|^k, 1). MaterialExpressionPower pins: "base", const_exponent (R24).
 - Runtime textures from PNG: FImageUtils::LoadImage + a hand-built FTexturePlatformData mip chain (box filter in linear,
   ToFColor(true)) + SRGB/TA_Wrap + UpdateResource works in -game and -nullrhi tests; CreateTexture2DFromImage makes ONE
-  mip only (shimmer at distance). Keep "color" as the target mean: Tint = color / mean_linear(texture) (R24).
-- UTexture has no GetSizeX (that is UTexture2D); compare a bound texture parameter against the builder's cache instead (R24).
-- Poly Haven downloads need no login: `api.polyhaven.com/assets?t=textures` lists ids, `api.polyhaven.com/files/<id>` gives
-  `Diffuse.1k.jpg.url`, `api.polyhaven.com/info/<id>` gives authors + real-world `dimensions` (mm) -> use as tiling_cm (R25).
+  mip only (shimmer at distance). Keep "color" as the target mean: Tint = color / mean_linear(texture);
+  UTexture has no GetSizeX (that is UTexture2D) - compare a bound texture parameter against the builder's cache (R24).
+- Free texture APIs need no login: Poly Haven `api.polyhaven.com/{assets?t=textures,files/<id>,info/<id>}` gives ids,
+  `Diffuse.1k.jpg.url`, authors + real-world `dimensions` (mm) -> tiling_cm (R25); ambientCG `full_json?...&include=downloadData`
+  lists 1K-JPG zips at `get?file=<id>_1K-JPG.zip` (use *_Color.jpg; shingle maps low-contrast) (R26).
 - Real scan textures on big ground planes are a safe win: lawn+sand+pasture scans gave +0.13 (62.87 -> 63.00) with the
   mean-preserving tint, no recolour needed; crop the mid-field to check for tile repeat before keeping a ground texture (R25).
 - Re-serialising a scenario JSON with json.dumps turns `0.40` into `0.4`; restore literals so the diff stays additions-only (R25).
@@ -96,8 +96,7 @@
   horizontal-plank scan 90 deg in PIL gives vertical board siding on every yawed wall face for free (R26).
 - A texture-name typo or a 16-bit PNG silently renders flat colour (builder fallback); FS.Textures.TilingPngs now
   fails on both - keep every texture under Content/Textures/T_*.png as 8-bit 1024^2 (R26).
-- ambientCG needs no login: `ambientcg.com/api/v2/full_json?type=Material&q=<term>&include=downloadData` lists
-  1K-JPG zips at `ambientcg.com/get?file=<id>_1K-JPG.zip` (use the *_Color.jpg); its shingle maps are low-contrast (R26).
+
 - A colour scan with mixed grey/brown stains goes camouflage-blotchy under the per-channel mean-preserving tint; for
   weathered wood use a GREY luminance, high-passed (wrap-padded blur subtracted) copy so the tint sets the colour and
   the texture only adds grain (R27 deck). Poly Haven `gravel_road` is brown dirt, not drive gravel (R27).
@@ -143,3 +142,5 @@
 - Visual score run-to-run noise is ~+-0.06 (same JSON, 63.22 vs 63.16); treat deltas < 0.1 as flat and re-run before judging (R33).
 - A parser that shares an out-error string across calls must reset it at entry: a stale "missing pos" made the optional-rot acceptance case fail in the camera guard (R34).
 - Required-field validation must reject ABSENT fields, not just wrong-length arrays: ReadVec was silent on missing pos, so objects/spawns/cameras would build at the world origin (R34).
+- SM_Bush leaf cards render as neon yellow-green shard piles at ground level (smoke/walk_ring/proportions) while the ref shrubs read as darker rounded clumps: at close range the mesh leaf material beats the area tint - fix the bush material/tint on the mesh side, not the area colour (R35 review).
+- 'flowers' mound caps read as big pink blobs at ground level although the ref beds read mostly green: keep blossom caps small and the tint green-dominant (R35 review).

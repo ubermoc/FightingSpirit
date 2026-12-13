@@ -1,6 +1,5 @@
 # Fix plan
-## R34 STATUS (bugs job): fixed the last genuine parser bug - ReadVec now rejects a REQUIRED field that is absent (pos on objects/spawns/cameras/player_start used to build at world origin silently), and FFSAreaDef::Parse resets OutError at entry (stale error strings tripped the camera/object/spawn guards). Unit test FS.Area.ParseJson extended (5 rejection cases + optional-rot acceptance). Codebase scan found nothing else real (see progress R34); score 63.48, 6/6 PASS.
-## R33 STATUS: the owner's TEXTURE OVERRIDE IS COMPLETE (apply list R25-R32 + tree meshes R30 all done). Normal rotation resumes: next area/visual items are rock meshes for the ring edge (geometry carries the band) and the sky/hill silhouette (ref sky whiter than the engine's); R33 added the missing left crop-row band (Garden_Bed_3, worst upper-left cell 0.48 -> 0.46, score 63.23 -> 63.40 new best). Remaining upper-left delta is the flat pale mid-ground + hazy hills (layout).
+## R35 STATUS (review job): no game code changed. Full suite green (loop/runs/20261213-020942): BUILD OK, UNIT 15/15, 6/6 PASS, VISUAL 63.48 (== best, ratchet safe), console clean, known_red empty. All 8 screenshots opened; top-10 rewritten below from compare.png worst cells (upper-left 0.46, upper-centre-right 0.40, bottom-centre-right 0.39, bottom-centre-left 0.36) + ground-level shots. Texture override (owner 2026-12-13) is COMPLETE; remaining delta is silhouette/geometry (hills, rocks, bushes) and the S6/S7 gameplay gap.
 ## S9 FIGHTER ASSETS (owner downloaded them 2026-12-13 into assets_src/; do after the S8 tree step, one per round)
 (1) Import assets_src/tomhollow/TomHollow_GLB/TomHollow.glb (or the FBX) into Content/Characters/TomHollow with editor Python (skill unreal-python-assets; save the .uasset), check height ~180 cm against Manny with a proportions measure; it already uses UE5 Mannequin bones so the Manny ABP/animations should drive it - make it the swappable test fighter (area/character JSON `mesh` field), keep Manny as the default.
 (2) Import the 24 Brawler FBX clips from assets_src/brawler_animations/Animations (skeleton is their own Armature.fbx): import Armature as a skeletal mesh, then retarget to Manny/TomHollow with an IK Retargeter made via Python; wire Atk_P_1/2, Atk_K_1/2, Guard_Idle, Hit_F/B, Quickstep_F/B, Walk_F/B into the GAS light-attack/dash/block abilities as AnimMontages (data-driven by ability JSON). Test: scenario that plays each and checks the montage ran.
@@ -56,60 +55,51 @@ ring edge, gravel drive, chimney (T_Stone - ref chimney is fieldstone, ours flat
 walls are warm brown VERTICAL board-and-batten, ours cool-grey horizontal planks; the triplanar is world-axis
 so rows on 34 deg-yawed faces do not follow the eave (needs a per-material rotation or local-space UVs later).
 Also free: tree / bush / rock meshes (replace the sphere trees) and a skybox or HDRI for the hazy morning sky.
-## Top-10 worst problems (round 23 review, 2026-12-12; most important first, each with a test idea)
-Basis: full suite run 20261212-234823 - 6/6 PASS, VISUAL SCORE 62.93 (== best), BUILD OK + UNIT 12/12,
-known_red empty, no ENGINE errors in console.txt (only engine noise: TextureGraph serialize warning,
-MCP-plugin licence note, EditorDataStorageUI widget warnings). All 6 screenshots opened and reviewed.
-(R22 bugs: camera-ownership leak fixed, rendering unchanged.)
-All four worst cells say "colour close; shapes/layout differ" with deltaE <= 4.5: the palette is spent
-and the score has plateaued (61.95 -> 62.93 over the last 8 area rounds). The remaining delta is
-texture, silhouette and structure - i.e. the S8 path. Closed since the R17 list: porch slab -> open
-rail (R21), fence shadow wedge (R21), ring band densified + warmer (R19), determinism (R8),
-strike-post shadow bands (R12), stray mannequin (R9).
+## Top-10 worst problems (round 35 review, 2026-12-13; most important first, each with a test idea)
+Basis: full suite run 20261213-020942 - 6/6 PASS, VISUAL 63.48 (== best), BUILD OK + UNIT 15/15,
+known_red empty, console clean (only engine DLL-probe + UnifiedErrorTest noise). All 8 screenshots
+opened (compare/overview/refcam/gas_basics/proportions/smoke/walk_ring/walk_chase). Worst cells:
+upper-left 0.46, upper-centre-right 0.40, bottom-centre-right 0.39, bottom-centre-left 0.36 - all
+"colour close; shapes/layout differ": palette+texture are spent, the delta is silhouette/geometry
+(hills, rocks, bushes) and, below the look, the missing S6/S7 gameplay. Closed since the R23 list:
+texture override complete (R24-R32), crop band (R33), parser hardening (R34), sphere trees/bushes
+-> Quaternius meshes (R30), fence slab -> open rail (R21).
 
-1. FLAT-COLOUR PLATEAU - finish S8 now (R24: step 3 DONE, cabin walls+roof textured; next = real CC0 downloads). Steps (1)-(2) DONE (gen_textures.py, M_FS_Textured, both
-   unit-pinned); steps (3)-(4) remain: FSAreaBuilder must load the 4 T_* PNGs and apply them via a
-   material->texture field in the area JSON (data, not hard-coded; FS.Assets.TexturedMaterial pins the
-   MID parameter names BaseTexture/Tint/TileSize/Roughness), then per-material A/B starting with cabin
-   walls/roof. Test: apply T_Wood to Cabin walls; A/B visual score + critic palette; worst-cell hint
-   must stay "colour close" while delta drops.
-2. bottom-centre-right 0.40 (worst cell, ssim 0.28, deltaE 4.49): the strike-post band + ring edge
-   still renders as chunky cool-grey/tan posts and pale ring stones vs the reference's slim warm-brown
-   posts, warm sand and the bag-swing frame behind; posts are pinned by reprojection, so this is a
-   material/silhouette job: warm wood_post toward the ref post RGB and give the posts T_Wood.
-   Test: crop the cell in compare.png; sample ref-vs-render post-band RGB; A/B per post material.
-3. upper-left 0.39 (deltaE 1.96 - colour fully done): background crowns are smooth spheres vs the
-   reference's soft hazy tree line, and the cabin gable/porch side reads as a big flat grey wall vs
-   the ref's weathered siding. Test: swap one background crown row to a free CC0 tree mesh (S8
-   "also free"); A/B + critic; log in docs/ASSETS.md; then T_Wood on the gable wall.
-4. lower-centre-right 0.34 (deltaE 4.47): the pergola reads as a closed grey box - Pergola_Wall is a
-   solid dark panel and the bench/table are unreadable; the reference pergola is an open
-   posts-and-rafters structure with a readable bench. Test: crop-compare; open/remove the wall,
-   lighten the slat wood; A/B on score.
-5. bottom-centre-left 0.35: the deck top still reads pale cool grey up close (steps pinned onscreen
-   but barely readable) and the gravel drive is a flat pale plane - the stepping-stone chain stops
-   after the first few stones and there is no flower-bed edging. Test: patch-sample the deck-top RGB
-   vs the reference; screen checks that the PathStone chain spreads v across the lower band; add bed
-   edging in the generator; A/B.
-6. Orchard rows read as ~4x10 identical lollipop spheres (upper-right of refcam.png, unmistakable in
-   walk_chase.png) vs the reference's smaller, denser, darker fruit trees. Test: shrink crowns,
-   darken the orchard foliage material, vary spacing; A/B on score.
-7. Fence/gate read as solid slabs at close range: proportions.png foreground shows the gate/fence as
-   unbroken tan panels with no plank gaps or grain vs the reference's individual weathered rails and
-   slatted gate. Test: crop the fence line in proportions.png; check plank separation (gap geometry or
-   seam strips on the R14 deck_seam / R15 roof_seam pattern, collide=False); A/B.
-8. Garden rows are high-contrast bright-green bars on bare tan soil (unmistakable in walk_chase.png);
-   the reference garden is dense, multi-tone crop rows where soil is a thin line. Test: crop the
-   garden band; narrow the soil bed further and add a third row tone; A/B.
-9. All vegetation and terrain backdrop is primitive spheres/ellipsoids (crowns, bushes, hills as grey
-   blobs) and the far hills render as a hard dark grey-green horizon strip vs the reference's layered
-   pale hazy hills: free CC0 tree/bush meshes plus a hazy morning sky HDRI would replace whole
-   background bands at once (the S8 "also free" items). Test: swap one background row to a mesh; crop
-   the top strip and push the hills material toward pale blue-grey with 2-3 haze layers (R7 showed
-   flattening alone did not help - pair it with the haze); A/B + critic palette; log in docs/ASSETS.md.
-10. Chimney is a cold grey slab off the gable vs the reference's warm fieldstone, and the roof
-    shingle courses read flat without texture (both wait on S8 T_Stone / T_Shingle). Test: crop the
-    chimney + roof in compare.png; sample ref fieldstone RGB and warm the stone material; A/B.
+1. HARD HORIZON + FLAT HILL BAND (upper-left 0.46 + upper-centre-right 0.40): the ref's layered pale
+   hazy hills vs our one dark green strip with a crisp top edge, a white sky band above it, and the
+   ground-disc rim visible as a straight line in ground shots (walk_chase, gas_basics). Test: crop the
+   top strip of compare.png; push hills material pale blue-grey + 2-3 haze layers and soften the disc
+   rim (fade ring or extra haze); A/B upper-left cell delta + look at walk_chase horizon.
+2. NEON SHARD BUSHES (right row of refcam, whole right side of smoke/walk_ring/proportions): SM_Bush
+   leaf cards render as bright yellow-green paper shards vs the ref's darker rounded clumps; at close
+   range the bush material dominates and the tint cannot pull it down. Test: crop the right band in
+   smoke.png; darken/desaturate the bush material tint toward ref shrub RGB (or scale cards); A/B
+   score + right-edge cell + ground shot.
+3. DECK/PORCH READ COOL PALE GREY-BLUE (bottom-centre-left 0.36): ref deck is warm brown; the
+   R14 albedo warm-up did not survive the T_DeckPlanks grey high-pass (deck top still cool in
+   refcam.png). Test: patch-sample deck-top RGB ref-vs-render in compare.png; warm the wood_deck
+   tint (per-channel ratio, R14 method); A/B.
+4. CABIN WALLS STILL COOL GREY (upper-left/centre): T_CabinSiding (vertical boards) is on but the
+   walls render desaturated grey vs the ref's warm brown siding. Test: sample wall RGB ref-vs-render;
+   warm the tint toward the ref mean; A/B upper-left cell.
+5. RING EDGE = WHITE ROUND PEBBLES (bottom-centre-right 0.39): ref shows low warm irregular stones;
+   ours are pale spheres - geometry, not texture (R32 proved the grain vanishes in mips). Test: swap
+   RingStone_1-56 to a free CC0 rock mesh (FFSAreaObject::Mesh, R30 path); A/B cell + look.
+6. PERGOLA SLAT SHADOW STRIPES (overview.png: dark striped band on the lawn right of the pergola):
+   the ref's pergola ground is open mown grass; the slat shadows read as a hard zebra band. Test:
+   crop overview right side; A/B slat cast_shadow:false (R12/R21 lever) or tighter slat spacing; score.
+7. ORCHARD ROWS = BRIGHT GREEN LOLLIPOPS (upper-centre-right, walk_chase): ref rows are smaller,
+   denser, darker fruit trees. Test: shrink crowns + darken orchard foliage tint + vary spacing; A/B.
+8. GARDEN ROWS = HIGH-CONTRAST GREEN SLABS ON TAN SOIL (walk_chase, upper-left band): ref rows are
+   dense multi-tone crops with soil as a thin line. Test: crop the band; narrow the soil bed, add a
+   third row tone; A/B.
+9. FLOWER CAPS READ AS BIG PINK BLOBS (proportions.png bottom, gate/porch beds): ref beds read mostly
+   green with tiny blossoms; our "flowers" mounds show a large pink cap at ground level. Test: crop
+   proportions bottom; shrink the cap and pull the flowers tint toward green-dominant; A/B.
+10. GAMEPLAY GAP: S6 (props as GAS hit targets: bag/posts/dummy/ring) and S7 (talent trees,
+    WS-D) are absent - goals.json S1-S7 all open; gas_basics only proves the GAS plumbing. Test:
+    scenario that lands a light attack on HeavyBag/StrikePost and asserts the attribute/knockback
+    change; FS.Talents.* unit tests for tier gates/respec before any UI work.
 
 ## SPRINT (take the first line that is not DONE; one per round; rewrite a line when you split it)
 - [ ] S1 Training Yard blockout matches the refcam composition: `area_refcam` scenario + `refcam` camera (elevated

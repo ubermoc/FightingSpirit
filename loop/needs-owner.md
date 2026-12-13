@@ -21,3 +21,5 @@ The runner also appends flaky-scenario quarantine notes and convergence sign-off
   S8 steps 3-4 (already owner-consented downloads), no owner decision needed to proceed.
 
 - [2026-12-13 01:15] could not merge main into loop (conflict in: docs/ASSETS.md). Loop stopped; resolve the merge in ..\FightingSpirit-loop or delete the loop branch.
+- 2026-12-13 (round 35 review): no new judgement calls. Status: (a) refcam pitch (25-30 deg DESIGN vs -13 deg photo geometry) - still open, photo geometry in force; (b) wing-chun dummy restyle - still awaiting owner confirmation; (c) sign-off - VISUAL 63.48 (best), 6/6 green, known_red empty, so the convergence decision (3 kept area rounds with critic >= 8) remains the owner's/runner's next step; (d) the 2026-12-13 01:15 'could not merge main into loop (docs/ASSETS.md)' note is STALE: the merge was resolved in 940a0f1/1b7e897 - no action needed.
+- 2026-12-13 (round 35 review): MetaHuman base (assets_src/mhc_base.mhpkg, 482 MB) still needs the owner's editor MetaHuman plugin import if S9 step 3 is wanted; the loop cannot do it headless. Meanwhile: S9 steps 1-2 (TomHollow + Brawler clips) are planned without it.
