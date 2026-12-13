@@ -2,32 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 11 (review)
-- Review round on the R10 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
-  (loop/runs/build-20261212-210019); tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-210048); console.txt has no
-  ENGINE error lines (only UE's own UnifiedErrorTest self-log and benign profiler-dll notices). No game code changed.
-- VISUAL SCORE 61.95 (best held exactly; fresh run pixel-identical to R10 - the R8 determinism fix holds).
-  Worst cells unchanged: bottom-centre-right 0.48 (pergola slat shadow bands stripe the sand ring), upper-left 0.40
-  (smooth-sphere crowns / grey hill blobs vs the ref's hazy tree line), upper-centre-right 0.36 (lollipop orchard),
-  lower-centre-right 0.34. proportions PASS (player 175.59, door 203, rail 95, fence 115, bag min_z 90 / h 110,
-  ring 650); smoke player.height stable 164.03; walk_ring full-height 175.65 on the ring.
-- Screenshots opened and looked at: refcam.png - grey cabin with black window holes, near-white deck slab, plain
-  grey chimney, striped ring shadows, lollipop orchard, dark grey horizon band, sparse bright garden bars on bare
-  soil, flat gravel with few stepping stones, closed grey pergola box; smoke.png - clean sky, player mid-run on the
-  ring, pergola left; gas_basics.png - player + dummy standing on a featureless plain behind the cabin (dummy offscreen
-  from refcam by design, but the GAS shot is barren); walk_ring.png - player full-height on clean sand, slat shadows
-  on the grass left; walk_chase.png - orchard + garden rows read as bars-on-soil from ground level.
-- (a) fix_plan.md top rewritten as the round-11 Top-10 (pergola shadow bands first, then tree/hill silhouette,
-  orchard, deck slab, porch, garden contrast, chimney, pergola box, gravel drive, proportions-no-shot); SPRINT left
-  untouched for the next build round (S1 remainder).
-  (b) lessons.md compacted to 52 lines (merged the two determinism entries, dropped the stale noise-policy half,
-  kept every still-true gotcha; added two R11 lessons: "colour close" hints mean silhouette/texture work not
-  albedo, and check worst-cell crops for slat shadow bands before moving objects).
-  (c) needs-owner.md: marked the R5 determinism question resolved, noted the refcam-pitch question still open and
-  the Dummy_Ring restyle awaiting owner confirmation; no new judgement calls.
-- Next: S1 remainder per the new Top-10 - kill the pergola slat shadow bands on the ring first (sun yaw vs slat
-  geometry), then deck plank lines / porch read; S3/S5 texture work for crowns/hills/orchard.
-
 ## Round 12 (build)
 - Build round on the R11 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
   (loop/runs/build-20261212-210528); git clean at HEAD 7eecaf5; baseline VISUAL SCORE 61.95
@@ -954,3 +928,23 @@ ock_wall is the owner-note pick.
   Full suite -All 13/13 PASS (loop/runs/20261213-101020), proportions green, console has no slot/FSArea warnings.
   No C++ / FSTuning.h change. Nothing committed.
 - Next: owner item 2, bare-dirt wear patches (patch shader) under the bag / dummy / step landings / gate path.
+
+## Round 51 (bugs) - 2026-12-13
+- Bug: the S6 prop hit reaction never moved anything. R50's -All console had 220 PIE warnings "FSAreaBuilder_0 :
+  HeavyBag/StrikePost_1..3/WingChunDummy has to be 'Movable' if you'd like to move" (44 each). Cause:
+  AFSAreaBuilder::SpawnObject makes every area mesh Static, and USceneComponent::CheckStaticMobilityAndWarn refuses
+  SetRelativeLocation on a registered Static component in an initialized game world, so AFSPropTarget's wobble was
+  dead (health/regen worked, the visuals stayed frozen).
+- Fix: SpawnObject spawns gas_target visuals Movable (all other decor stays Static); AFSPropTarget::SetVisualComponent
+  upgrades a Static visual (SetMobility re-registers safely). Wobble moved into public TickHitReaction(); new harness
+  keys wobble_peak (largest cm the visual REALLY moved, read back from the component) and visual_offset.
+- Proof: unit test FS.GAS.PropWobble (builder: gas_target Movable, decor Static, wobble >= 2 cm then back at rest;
+  hand-linked Static visual upgraded + moves). Negative control with both fixes disabled: test FAILS, "moved 0.00 cm";
+  restored. gas_props extended: per prop wobble_peak >= 2 (actual 4.52) + visual_offset <= 0.01 (0.0); a run on the
+  stale unfixed binary failed exactly those 5 checks (actual 0), the fixed one passes.
+- Runs: BUILD OK + UNIT 27/27 (build-20261213-102039); gas_props PASS (20261213-102124); -All 13/13 PASS
+  (20261213-102205), VISUAL 63.18 == best (Movable mobility does not change the render); "has to be 'Movable'"
+  warnings 220 -> 0. Screenshots: gas_props shows Manny at the Wing Chun dummy beside the cabin, heavy bag on its
+  A-frame at right, everything at rest; refcam unchanged from R50 (bag, dummy, posts, shadows in place).
+- No FSTuning.h change -> no build-log entry. Nothing committed.
+- Next: owner photo-likeness item 2, bare-dirt wear patches (area round).

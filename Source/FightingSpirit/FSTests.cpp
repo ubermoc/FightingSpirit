@@ -1153,6 +1153,67 @@ bool FFSPropTargetTest::RunTest(const FString&)
 	return true;
 }
 
+// R51 bug: the hit wobble never moved anything. AFSAreaBuilder spawned every area mesh Static and a
+// registered Static component refuses SetRelativeLocation in an initialized game world (engine
+// CheckStaticMobilityAndWarn -> ~220 "has to be 'Movable'" PIE warnings per suite run, props frozen).
+// Pins: gas_target visuals spawn Movable, plain decor stays Static, SetVisualComponent upgrades a
+// Static visual, and the wobble REALLY displaces the visual (wobble_peak) and returns it to rest.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSPropWobbleTest, "FS.GAS.PropWobble", FSTest::Flags)
+bool FFSPropWobbleTest::RunTest(const FString&)
+{
+	FFSAreaDef Def;
+	FString Err;
+	const bool bParsed = FFSAreaDef::Parse(TEXT(R"JSON({ "name": "wobble",
+	  "objects": [
+	    { "name": "Bag",   "shape": "cylinder", "pos": [0,0,100],   "size": [40,40,110], "gas_target": 400 },
+	    { "name": "Decor", "shape": "cube",     "pos": [400,0,50],  "size": [50,50,100] }
+	  ] })JSON"), Def, Err);
+	if (!bParsed) { AddError(Err); return true; }
+
+	FSTest::FScopedTestWorld TW;
+	AFSAreaBuilder* B = TW.World->SpawnActor<AFSAreaBuilder>();
+	if (!B) { AddError(TEXT("builder spawn failed")); return true; }
+	B->Build(Def);
+	UStaticMeshComponent* BagComp = FindObject<UStaticMeshComponent>(B, TEXT("Bag"));
+	UStaticMeshComponent* DecorComp = FindObject<UStaticMeshComponent>(B, TEXT("Decor"));
+	AFSPropTarget* Prop = Cast<AFSPropTarget>(B->FindNamedActor(TEXT("Bag")));
+	if (!BagComp || !DecorComp || !Prop) { AddError(TEXT("built Bag/Decor components or Bag prop missing")); return true; }
+	AddErrorIfFalse(BagComp->Mobility == EComponentMobility::Movable, TEXT("gas_target visual spawns Movable"));
+	AddErrorIfFalse(DecorComp->Mobility == EComponentMobility::Static, TEXT("plain decor stays Static"));
+
+	auto RunWobble = [](AFSPropTarget* P)
+	{
+		P->OnHitTaken(FVector(0, 1, 0));
+		for (int32 i = 0; i < 12; ++i) { P->TickHitReaction(1.f / 60.f); }
+	};
+	const FVector Rest = BagComp->GetRelativeLocation();
+	RunWobble(Prop);
+	double Peak = 0.0;
+	AddErrorIfFalse(Prop->GetDebugNumber(TEXT("wobble_peak"), Peak) && Peak >= 2.0,
+		FString::Printf(TEXT("built prop visual moved %.2f cm on a hit (want >= 2)"), Peak));
+	for (int32 i = 0; i < 60; ++i) { Prop->TickHitReaction(1.f / 60.f); }
+	AddErrorIfFalse(BagComp->GetRelativeLocation().Equals(Rest, 0.01),
+		FString::Printf(TEXT("visual back at rest after the wobble (%s vs %s)"), *BagComp->GetRelativeLocation().ToString(), *Rest.ToString()));
+
+	// A Static visual linked by hand gets upgraded too (defence in depth for any other caller).
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AFSPropTarget* Prop2 = TW.World->SpawnActor<AFSPropTarget>(AFSPropTarget::StaticClass(), FVector(800, 0, 100), FRotator::ZeroRotator, P);
+	if (!Prop2) { AddError(TEXT("prop spawn failed")); return true; }
+	Prop2->Setup(300.f, FVector(30.f, 30.f, 150.f));
+	UStaticMeshComponent* Vis = NewObject<UStaticMeshComponent>(Prop2, TEXT("Post"));
+	Vis->SetMobility(EComponentMobility::Static);
+	Vis->SetupAttachment(Prop2->GetRootComponent());
+	Vis->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+	Vis->RegisterComponent();
+	Prop2->SetVisualComponent(Vis);
+	AddErrorIfFalse(Vis->Mobility == EComponentMobility::Movable, TEXT("SetVisualComponent makes a Static visual Movable"));
+	RunWobble(Prop2);
+	AddErrorIfFalse(Prop2->GetDebugNumber(TEXT("wobble_peak"), Peak) && Peak >= 2.0,
+		FString::Printf(TEXT("hand-linked visual moved %.2f cm on a hit (want >= 2)"), Peak));
+	return true;
+}
+
 // ---------------------------------------------------------------------------
 // Visuals overhaul (owner 2026-12-13): data-driven instanced scatter (grass, crop rows). Placement is
 // pure and deterministic; exclusion zones only ever REMOVE candidates (survivors are bit-identical).

@@ -7,7 +7,11 @@
       "wait": 2.5
     },
     {
-      "teleport": [767.8, 87.3, 2],
+      "teleport": [
+        767.8,
+        87.3,
+        2
+      ],
       "yaw": 90
     },
     {
@@ -30,7 +34,11 @@
       "label": "heavy bag lost health"
     },
     {
-      "teleport": [-216.4, 60, 2],
+      "teleport": [
+        -216.4,
+        60,
+        2
+      ],
       "yaw": 90
     },
     {
@@ -53,7 +61,11 @@
       "label": "striking post 1 lost health"
     },
     {
-      "teleport": [-40.6, 158.8, 2],
+      "teleport": [
+        -40.6,
+        158.8,
+        2
+      ],
       "yaw": 90
     },
     {
@@ -76,7 +88,11 @@
       "label": "striking post 2 lost health"
     },
     {
-      "teleport": [124.7, 265.4, 2],
+      "teleport": [
+        124.7,
+        265.4,
+        2
+      ],
       "yaw": 90
     },
     {
@@ -99,7 +115,11 @@
       "label": "striking post 3 lost health"
     },
     {
-      "teleport": [-269.5, -434.9, 2],
+      "teleport": [
+        -269.5,
+        -434.9,
+        2
+      ],
       "yaw": 0
     },
     {
@@ -153,6 +173,66 @@
       "op": "==",
       "value": 500,
       "label": "wing-chun dummy health reset"
+    },
+    {
+      "check": "actor.HeavyBag.wobble_peak",
+      "op": ">=",
+      "value": 2,
+      "label": "HeavyBag visual really wobbled on the hit (R51: Static mesh refused the move, 0 cm)"
+    },
+    {
+      "check": "actor.HeavyBag.visual_offset",
+      "op": "<=",
+      "value": 0.01,
+      "label": "HeavyBag visual back at rest"
+    },
+    {
+      "check": "actor.StrikePost_1.wobble_peak",
+      "op": ">=",
+      "value": 2,
+      "label": "StrikePost_1 visual really wobbled on the hit (R51: Static mesh refused the move, 0 cm)"
+    },
+    {
+      "check": "actor.StrikePost_1.visual_offset",
+      "op": "<=",
+      "value": 0.01,
+      "label": "StrikePost_1 visual back at rest"
+    },
+    {
+      "check": "actor.StrikePost_2.wobble_peak",
+      "op": ">=",
+      "value": 2,
+      "label": "StrikePost_2 visual really wobbled on the hit (R51: Static mesh refused the move, 0 cm)"
+    },
+    {
+      "check": "actor.StrikePost_2.visual_offset",
+      "op": "<=",
+      "value": 0.01,
+      "label": "StrikePost_2 visual back at rest"
+    },
+    {
+      "check": "actor.StrikePost_3.wobble_peak",
+      "op": ">=",
+      "value": 2,
+      "label": "StrikePost_3 visual really wobbled on the hit (R51: Static mesh refused the move, 0 cm)"
+    },
+    {
+      "check": "actor.StrikePost_3.visual_offset",
+      "op": "<=",
+      "value": 0.01,
+      "label": "StrikePost_3 visual back at rest"
+    },
+    {
+      "check": "actor.WingChunDummy.wobble_peak",
+      "op": ">=",
+      "value": 2,
+      "label": "WingChunDummy visual really wobbled on the hit (R51: Static mesh refused the move, 0 cm)"
+    },
+    {
+      "check": "actor.WingChunDummy.visual_offset",
+      "op": "<=",
+      "value": 0.01,
+      "label": "WingChunDummy visual back at rest"
     },
     {
       "shot": "gas_props"

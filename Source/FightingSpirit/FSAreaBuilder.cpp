@@ -1232,7 +1232,9 @@ UPrimitiveComponent* AFSAreaBuilder::SpawnObject(const FFSAreaObject& Obj)
 	if (!Mesh) { Mesh = LoadObject<UStaticMesh>(nullptr, ShapeMeshPath(Obj.Shape)); }
 	if (!Mesh) { UE_LOG(LogFSArea, Error, TEXT("Missing mesh for shape %s"), *Obj.Shape); return nullptr; }
 	UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(this, Obj.Name.IsEmpty() ? NAME_None : FName(*Obj.Name));
-	Comp->SetMobility(EComponentMobility::Static);
+	// gas_target visuals wobble on a hit (AFSPropTarget), so they must be Movable: a registered
+	// Static component refuses SetRelativeLocation in a game world (R51 bug). Everything else stays Static.
+	Comp->SetMobility(Obj.GasTarget >= 0.f ? EComponentMobility::Movable : EComponentMobility::Static);
 	Comp->SetupAttachment(Root);
 	Comp->SetStaticMesh(Mesh);
 	const FBoxSphereBounds B = Mesh->GetBounds();

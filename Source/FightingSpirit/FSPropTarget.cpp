@@ -61,6 +61,11 @@ void AFSPropTarget::SetVisualComponent(UPrimitiveComponent* Comp)
 {
 	Visual = Comp;
 	bVisualOffset = false;
+	// R51 bug: the builder spawns area meshes Static, and USceneComponent refuses to move a registered
+	// Static component in an initialized game world (CheckStaticMobilityAndWarn: "has to be 'Movable'
+	// if you'd like to move") - the wobble never moved the bag/posts/dummy and spammed ~220 PIE
+	// warnings per suite run. The wobbled visual must be Movable (SetMobility re-registers safely).
+	if (Comp && Comp->Mobility != EComponentMobility::Movable) { Comp->SetMobility(EComponentMobility::Movable); }
 }
 
 void AFSPropTarget::OnHitTaken(const FVector& Push)
@@ -77,22 +82,7 @@ void AFSPropTarget::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (!bInitialized) { return; }
 
-	// Hit reaction: a few cm of damped wobble on the linked visual component.
-	if (WobbleTime > 0.f)
-	{
-		WobbleTime = FMath::Max(0.f, WobbleTime - DeltaTime);
-		if (UPrimitiveComponent* Comp = Visual.Get())
-		{
-			if (!bVisualOffset) { VisualBaseRelLoc = Comp->GetRelativeLocation(); bVisualOffset = true; }
-			const float K = WobbleTime / FSTuning::PropWobbleDuration;
-			Comp->SetRelativeLocation(VisualBaseRelLoc + WobbleDir * (FSTuning::PropWobbleAmp * K * FMath::Sin(WobbleTime * 30.f)));
-		}
-	}
-	else if (bVisualOffset)
-	{
-		if (UPrimitiveComponent* Comp = Visual.Get()) { Comp->SetRelativeLocation(VisualBaseRelLoc); }
-		bVisualOffset = false;
-	}
+	TickHitReaction(DeltaTime);
 
 	// Reset: health regenerates once the prop has been quiet for PropRegenDelay seconds.
 	if (const UFSAttributeSet* A = AbilitySystem->GetSet<UFSAttributeSet>())
@@ -106,6 +96,28 @@ void AFSPropTarget::Tick(float DeltaTime)
 	}
 }
 
+void AFSPropTarget::TickHitReaction(float DeltaTime)
+{
+	// Hit reaction: a few cm of damped wobble on the linked visual component.
+	if (WobbleTime > 0.f)
+	{
+		WobbleTime = FMath::Max(0.f, WobbleTime - DeltaTime);
+		if (UPrimitiveComponent* Comp = Visual.Get())
+		{
+			if (!bVisualOffset) { VisualBaseRelLoc = Comp->GetRelativeLocation(); bVisualOffset = true; }
+			const float K = WobbleTime / FSTuning::PropWobbleDuration;
+			Comp->SetRelativeLocation(VisualBaseRelLoc + WobbleDir * (FSTuning::PropWobbleAmp * K * FMath::Sin(WobbleTime * 30.f)));
+			// Measured from where the component actually IS, so a refused move (Static) reads 0.
+			WobblePeak = FMath::Max(WobblePeak, (float)FVector::Dist(Comp->GetRelativeLocation(), VisualBaseRelLoc));
+		}
+	}
+	else if (bVisualOffset)
+	{
+		if (UPrimitiveComponent* Comp = Visual.Get()) { Comp->SetRelativeLocation(VisualBaseRelLoc); }
+		bVisualOffset = false;
+	}
+}
+
 bool AFSPropTarget::GetDebugNumber(const FString& Key, double& Out) const
 {
 	const FVector Loc = GetActorLocation();
@@ -113,6 +125,13 @@ bool AFSPropTarget::GetDebugNumber(const FString& Key, double& Out) const
 	if (Key == TEXT("loc.y")) { Out = Loc.Y; return true; }
 	if (Key == TEXT("loc.z")) { Out = Loc.Z; return true; }
 	if (Key == TEXT("hits_taken")) { Out = HitsTaken; return true; }
+	if (Key == TEXT("wobble_peak")) { Out = WobblePeak; return true; }
+	if (Key == TEXT("visual_offset"))
+	{
+		const UPrimitiveComponent* Comp = Visual.Get();
+		Out = (Comp && bVisualOffset) ? FVector::Dist(Comp->GetRelativeLocation(), VisualBaseRelLoc) : 0.0;
+		return true;
+	}
 	if (Key.StartsWith(TEXT("attr.")))
 	{
 		const UFSAttributeSet* A = AbilitySystem ? AbilitySystem->GetSet<UFSAttributeSet>() : Attributes.Get();

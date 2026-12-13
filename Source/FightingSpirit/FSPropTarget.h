@@ -36,7 +36,11 @@ public:
 	/** Light attack landed: counts the hit and starts the wobble along Push (normalised, Z = 0). */
 	void OnHitTaken(const FVector& Push);
 
-	/** Harness numbers: hits_taken attr.Health attr.MaxHealth loc.x loc.y loc.z. */
+	/** Damped wobble step of the linked visual (Tick calls it; public so unit tests can drive it). */
+	void TickHitReaction(float DeltaTime);
+
+	/** Harness numbers: hits_taken wobble_peak visual_offset attr.Health attr.MaxHealth loc.x loc.y loc.z.
+	 *  wobble_peak = largest cm the visual REALLY moved off its rest spot (0 if the move was refused). */
 	bool GetDebugNumber(const FString& Key, double& Out) const;
 
 protected:
@@ -58,6 +62,7 @@ private:
 	float LastHitTime = -1000.f;
 	float WobbleTime = 0.f;
 	FVector WobbleDir = FVector::ZeroVector;
+	float WobblePeak = 0.f;
 	TWeakObjectPtr<UPrimitiveComponent> Visual;
 	FVector VisualBaseRelLoc = FVector::ZeroVector;
 	bool bVisualOffset = false;

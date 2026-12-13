@@ -1,4 +1,12 @@
 # Fix plan
+## R51 STATUS (bugs): PROP HIT WOBBLE NEVER MOVED ANYTHING - FIXED. AFSAreaBuilder::SpawnObject made every area mesh
+Static, and the engine refuses SetRelativeLocation on a registered Static component in a game world, so the S6 hit
+wobble on HeavyBag/StrikePost_1-3/WingChunDummy was dead and logged 220 "has to be 'Movable'" PIE warnings per -All
+run. gas_target visuals now spawn Movable (plain decor stays Static) and AFSPropTarget::SetVisualComponent upgrades a
+Static visual; new harness keys wobble_peak / visual_offset; unit test FS.GAS.PropWobble (negative control: 0.00 cm
+with the fix off); gas_props asserts each prop's wobble_peak >= 2 (4.52 cm) and rest. Owner photo-likeness list is
+unchanged: NEXT area item = 2. BARE-DIRT WEAR PATCHES.
+
 ## R50 STATUS (area, owner-notes 2026-12-13 10:00 photo-likeness list): item 1 GARDEN = DONE (first full pass).
 Flat green box rows replaced by tended beds: dark furrow soil (soil_garden) + 8 cm mounded ridges + 24 real 3-D
 crop-row scatters (Quaternius Crops, slots recoloured through the foliage shader: bean=Carrot_4 sunk 76 cm so the
