@@ -2,31 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 15 (area)
-- Area round on the R14 base (best 62.12). Job = critic fix #1 restricted to a proven lever: the cabin
-  roof reads as a flat tan slab while the reference front/back slopes are weathered brown shingle with
-  horizontal course lines. Targeted worst cell #2 upper-left (delta 0.40). The critic's ~45 deg gable
-  pitch was NOT taken: the eave (z=230) / apex (z=540) reprojection picks pin the 35 deg slope, and a
-  steeper gable would move both off the reference pixels (fix_plan S1 note).
-- Change (Content/Data/Areas/training_yard.py only): new shingle_seam material
-  (0.28,0.19,0.12, roughness 0.9) and 24 thin course strips - 12 per slope, 9 cm wide x 4 cm proud,
-  pitched with the slab, standing +18 cm above the eave-ridge line so they clear the visible top face
-  of the 14 cm slab (centreline is already +8; the tilted 7 cm half-thickness adds ~5.8), collide=False
-  per the R10 lesson. No geometry/pick/material-shingle changes; reprojection mean 4.3 px unchanged.
-- A/B trail (pixel-deterministic): +3 cm strips buried (62.09, invisible); +10 buried (62.09); +18
-  visible with 0.24 dark seams -> 62.15; seams lightened to 0.28 -> 62.17 = NEW BEST; 0.31 -> 62.16
-  (reverted to 0.28). Upper-left worst cell 0.40 -> 0.39; other cells unchanged.
-- Proof: extended Content/Data/Scenarios/area_refcam.json with 7 R15 checks - Roof_Course_F6 u in
-  [0.191,0.231] / v in [0.412,0.452], Roof_Course_F12 u >= 0.239 / v >= 0.316, Roof_Course_F1.onscreen
-  == 1 - bounds set from the generator's own projection (+-0.02). Opened compare.png and a 2x roof crop
-  of the final render: both slopes now read coursed like the reference; nothing else changed.
-- tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-220856); area_refcam+proportions rerun
-  (loop/runs/20261212-220834, score 62.17, proportions PASS: door 203, rail 95, fence 115, bag min_z
-  90 / h 110, ring 650); tools\build.ps1 BUILD OK + UNIT 9/9 (loop/runs/build-20261212-220922).
-  FSTuning.h untouched, so no build-log entry. No commit (loop policy).
-- Next: S1 remainder - porch read (top-10 #5), pergola open structure (#8); orchard crowns (top-10 #3);
-  ring-stone warmth in bottom-centre-right must be re-tried cautiously (R9 rolled back warmer stones).
-
 ## Round 16 (bugs)
 - Bug round on the R15 base (best 62.17). Exhaustive re-review of ALL of Source/ (subsystem step
   machine/shot/result path, area builder parse/build/prism, GAS abilities, attribute clamps, character
@@ -909,3 +884,25 @@ ock_wall is the owner-note pick.
   lawn beyond the fence. -All 13/13 PASS (20261213-111156), proportions green (door 203.5, rail 140, fence 115.2,
   bag bottom 85 vs 175.4 Manny). No C++ / FSTuning.h change. Nothing committed.
 - Next: top-10 #1 - upper band too bright/cool (roof tint + sky) and the too-tall chimney totem.
+
+## Round 55 (build) - top-10 #1 GEOMETRY: roof pitch 36 -> 29 deg + chimney ~1.2 m over the ridge
+- BUILD OK + UNIT 27/27 first (build-20261213-111933). owner item 6 / top-10 #1: ref roof + chimney sat
+  ~50-75 px too high (36 deg ridge 6.2 m + chimney to 8.0 m). Patch-sampled R54 refcam vs the photo first:
+  roof FRONT tint ratio ~1.0 (already right - left alone), sky bands 0.82-0.95 (darker, deferred to the
+  sky half of top-10 #1).
+- scripts/blender/arch/cabin.py: PITCH = 29 deg (ZR rides the porch beam top 2.60 m, so the ridge falls to
+  ~5.5 m with the pitch) and CH_TOP = ZR + TH_V + 1.20 (was +1.50). Headless Blender re-export (SM_Cabin
+  1177.0 x 1017.6 x 684.4 cm, was 800.3) + UE headless re-import via Content/Data/import_yard_meshes.py
+  (report PASS, ratio 1.0, slots match); preview eyeballed - shallower gable, chimney no longer a totem.
+- Content/Data: training_yard.py ARCH_BOUNDS[SM_Cabin] -> new measured min/max, CABIN_FEATS Apex_R z 625 -> 550
+  and Chimney_Top z 775 -> 670 (expect() pins), comments updated; area JSON regenerated (gen_area.py). Pins
+  re-derived to measured values: area_refcam object.Cabin_Body.height 760/840 -> 674/695, yard_meshes
+  Prev_SM_Cabin.height 790/812 -> 674/695, yard_meshes_preview.json Prev_SM_Cabin size/pos z -> 684.4/341.3.
+- Proof: area_refcam + proportions + yard_meshes PASS (20261213-112902/113003): VISUAL 62.99 -> 65.07 (above
+  the old best 64.10); reprojection residuals Cabin_Apex_R ~45 -> 24 px, Chimney_Top ~75 -> 31 px (verify()
+  n=40 mean 10.5). compare.png + refcam.png opened: the roof plane is shallower and the chimney ends just
+  above the ridge like the photo; worst cells are now the pre-existing upper-left brightness + layout diffs,
+  no new cabin artefacts. -All 13/13 PASS (20261213-113043), proportions green (door 203.5, rail 140, fence
+  115.2, bag bottom 85 vs 175.4 Manny). No C++ / FSTuning.h change. Nothing committed.
+- Next: top-10 #1 sky half - the upper bands render ~15% dark/cool vs the photo's pale warm haze (ENV
+  skylight/fog, NOT the roof tint).

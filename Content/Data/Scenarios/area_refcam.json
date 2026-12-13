@@ -658,14 +658,14 @@
     {
       "check": "object.Cabin_Body.height",
       "op": ">=",
-      "value": 760,
-      "label": "overhaul: SM_Cabin real size (ridge ~6.2 m, chimney top ~8 m)"
+      "value": 674,
+      "label": "R55: SM_Cabin real size (29 deg roof, ridge ~5.5 m, chimney top ~6.8 m)"
     },
     {
       "check": "object.Cabin_Body.height",
       "op": "<=",
-      "value": 840,
-      "label": "Cabin_Body.height <= 840"
+      "value": 695,
+      "label": "Cabin_Body.height <= 695"
     },
     {
       "check": "object.Deck.height",

@@ -18,13 +18,13 @@
     {
       "check": "object.Prev_SM_Cabin.height",
       "op": ">=",
-      "value": 790,
-      "label": "/Game/Meshes/Yard/Arch/SM_Cabin loads at real size (manifest 801.6 cm)"
+      "value": 674,
+      "label": "/Game/Meshes/Yard/Arch/SM_Cabin loads at real size (R55 manifest 684.4 cm, 29 deg roof)"
     },
     {
       "check": "object.Prev_SM_Cabin.height",
       "op": "<=",
-      "value": 812,
+      "value": 695,
       "label": "cabin not rescaled"
     },
     {

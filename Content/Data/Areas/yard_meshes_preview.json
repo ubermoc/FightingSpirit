@@ -538,7 +538,7 @@
    "pos": [
     0,
     -1500,
-    400.8
+    341.3
    ],
    "rot": [
     0,
@@ -548,7 +548,7 @@
    "size": [
     1177.0,
     1017.6,
-    801.6
+    684.4
    ],
    "mat": "/Game/Meshes/Yard/Arch/SM_Cabin",
    "collide": false

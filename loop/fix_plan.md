@@ -1,4 +1,15 @@
 # Fix plan
+## R55 STATUS (build, top-10 #1 geometry half): ROOF PITCH + CHIMNEY HEIGHT = DONE. owner item 6: 36 deg roof put
+ridge + chimney ~50-75 px above the photo. cabin.py PITCH 36 -> 29 deg (ZR rides the porch beam, ridge 6.2 ->
+5.5 m) and CH_TOP +1.50 -> +1.20 m over the ridge (top 8.0 -> 6.8 m); Blender re-export + UE headless re-import
+(import report PASS, ratio 1.0). training_yard.py ARCH_BOUNDS/CABIN_FEATS + area_refcam/yard_meshes pins
+re-derived to the new measured 684.4 cm; yard_meshes_preview.json bounds updated. Reprojection residuals fell:
+Cabin_Apex_R ~45 -> 24 px, Chimney_Top ~75 -> 31 px. Patch-sampled R54 refcam vs the photo: roof FRONT ratio
+~1.0 (tint already right - do NOT darken), sky bands ~0.82-0.95 (darker, separate job). VISUAL 62.99 -> 65.07
+(above the old best 64.10). -All 13/13 PASS (20261213-113043), proportions green (door 203.5, rail 140, fence
+115.2, bag bottom 85). No C++ change. Nothing committed. NEXT: top-10 #1 sky half (upper bands ~15% dark/cool
+vs the photo's pale warm haze - ENV skylight/exposure, NOT the roof tint).
+
 ## R54 STATUS (area, owner-notes item 3): LAWN COLOUR + MEADOW = DONE. Patch-sampled R53 refcam vs the photo:
 lawn rendered 12-21% too light (fg ref (103,102,50) vs (131,128,65)), so grass/pasture/field_far albedo dropped
 per-channel toward the ref mean (R46 method); new Meadow_Fields scatter (SM_MeadowTuft_A 0.5 + MegaKit tall
@@ -41,12 +52,12 @@ UNIT 27/27 (build-20261213-104934), known_red empty, console clean. All 22 scree
 upper-left 0.47 "render too bright", lower-centre-left 0.43, lower-left 0.42, upper-centre-left 0.42 "too
 blue/cool". Owner photo-likeness list (owner-notes 2026-12-13 10:00) still in force: items 1-2 landed (R50/R52).
 
-1. TOP BAND TOO BRIGHT/COOL + CHIMNEY TOTEM (upper-left 0.47 + upper-centre-left 0.42): the ref roof is a
-   darker warm brown and the sky a pale warm haze; ours renders a light tan roof against a blue-grey sky, and
-   the chimney is a stack of regular stone discs standing ~50-75 px too tall (owner item 6: ridge/chimney high
-   vs photo). Test: patch-sample roof/sky/chimney-top RGB in compare.png; darken the shingle tint; lower the
-   roof pitch in scripts/blender/arch/cabin.py (36 -> 28-30 deg) and shorten the chimney to ~1.2 m above the
-   ridge, re-export/re-import; A/B the two upper cells + refcam.
+1. TOP BAND TOO BRIGHT/COOL + CHIMNEY TOTEM (upper-left 0.47 + upper-centre-left 0.42) — GEOMETRY HALF DONE (R55):
+   cabin.py pitch 36 -> 29 deg + chimney ~1.2 m over the ridge, re-exported/re-imported, pins re-derived
+   (residuals Apex 45 -> 24 px, Chimney_Top 75 -> 31 px); VISUAL 62.99 -> 65.07. Roof tint patch-samples at
+   ratio ~1.0 vs the photo (leave it). REMAINDER: sky/upper bands render ~15% dark+cool vs the photo's pale
+   warm haze (sky_top_mid ratio 0.82). Test: patch-sample the three sky bands; warm/brighten the ENV skylight
+   or fog colour in training_yard.py (not the roof tint), A/B the two upper cells + refcam.
 2. WEAR PATCHES RENDER PINK (wear_bag.png, lawn_closeup.png): R52's dirt patches read as a pink-purple mottled
    slab under the warm sun, not trodden warm brown - the T_MudLeaves scan blotches plus the tint multiply pink.
    Test: sample patch RGB vs the photo dirt samples ((125,112,89) dummy-ground / (203,171,136) gate-path); swap

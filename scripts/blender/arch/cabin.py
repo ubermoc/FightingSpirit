@@ -19,7 +19,8 @@ HX = 4.0             # main walls x -4..4
 HY = 3.0             # main walls y -3..3
 PORCH_Y = -5.0       # porch front edge
 FLOOR = 0.45         # floor / porch deck top
-PITCH = math.radians(36.0)
+PITCH = math.radians(29.0)  # R55 (owner item 6 / top-10 #1): 36 deg rendered the ridge + chimney
+                            # ~50-75 px too high against the photo; 29 deg lands them on the picks.
 T = math.tan(PITCH)
 EAVE = 0.40          # eave overhang
 RAKE = 0.40          # gable overhang
@@ -46,7 +47,7 @@ def zwb(y):
 CH_BASE = (HX, HX + 0.90, -0.70, 0.70)
 CH_SHAFT = (HX + 0.05, HX + 0.75, -0.50, 0.50)
 CH_SHOULDER = 3.55
-CH_TOP = ZR + TH_V + 1.50
+CH_TOP = ZR + TH_V + 1.20   # R55: ~1.2 m above the ridge (was 1.5; refchimney read ~75 px too tall)
 
 
 # ---------------------------------------------------------------- walls
@@ -522,7 +523,7 @@ def run():
     cab, door, rail = build_all()
     shared_pivot = 'ground level (z=0) at the centre of the main enclosed footprint (walls x -400..400, y -300..300 cm); porch/front faces -Y. All SM_Cabin* parts share this pivot: place them with identical transforms.'
     infos = {
-        'SM_Cabin': 'Hero cabin 8x6 m + 2 m porch: board-and-batten walls (real boards, gaps, battens, corner boards), ONE continuous 36deg gable roof ridge along X sweeping over the porch to the eave, gable faces +X, 40 cm eaves, fascia + rake boards, ridge cap, real shingle course geometry, rear wing (same pitch, lower) with stoop shed roof on one post over the back door, fieldstone chimney outside the +X gable (irregular rounded stones, stepped shoulder, thin cap), 5 six-pane windows with 10 cm pale trim, back plank door, porch floor boards, six 15 cm posts with knee braces, beam, 3-tread steps at left-front. Front door leaf and porch rail are separate meshes.',
+        'SM_Cabin': 'Hero cabin 8x6 m + 2 m porch: board-and-batten walls (real boards, gaps, battens, corner boards), ONE continuous 29deg gable roof ridge along X sweeping over the porch to the eave, gable faces +X, 40 cm eaves, fascia + rake boards, ridge cap, real shingle course geometry, rear wing (same pitch, lower) with stoop shed roof on one post over the back door, fieldstone chimney outside the +X gable (irregular rounded stones, stepped shoulder, thin cap), 5 six-pane windows with 10 cm pale trim, back plank door, porch floor boards, six 15 cm posts with knee braces, beam, 3-tread steps at left-front. Front door leaf and porch rail are separate meshes.',
         'SM_Cabin_Door': 'Front plank door leaf only (5 boards, ledges + Z-brace, strap hinges, handle), 205 cm tall, sits at porch-floor level (z 45..250 cm) in the front wall. Name the actor Cabin_Door.',
         'SM_Cabin_PorchRail': 'Porch rail runs (front, except the step opening, + both porch ends): bottom rail on floor blocks, 3.8 cm balusters at 12 cm o.c., sub-rail, 13 cm handrail cap; height 95 cm above the porch floor (z 45..140 cm). Name the actor Porch_Rail.',
     }

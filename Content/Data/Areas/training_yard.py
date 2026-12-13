@@ -332,7 +332,7 @@ def mesh_mat(path, tint):
 # ----------------------------------------------------------------------------------------------
 ARCH = "/Game/Meshes/Yard/Arch/"
 ARCH_BOUNDS = {
-    "SM_Cabin": ((-443.5, -428.0, -1.3), (733.5, 589.6, 800.3)),
+    "SM_Cabin": ((-443.5, -428.0, -0.9), (733.5, 589.6, 683.5)),
     "SM_Cabin_Door": ((-127.1, 294.0, 46.0), (-37.9, 304.0, 249.5)),
     "SM_Cabin_PorchRail": ((-398.5, 303.5, 45.0), (398.5, 496.5, 140.0)),
     "SM_SideDeck": ((-253.9, -175.0, 0.0), (306.0, 231.0, 40.2)),
@@ -641,17 +641,17 @@ def build_ground():
 
 # Hero cabin = SM_Cabin (+ SM_Cabin_Door, SM_Cabin_PorchRail; all three share ONE pivot = ground centre
 # of the 8 x 6 m enclosed footprint). Mesh-local (UE axes): walls x +-400, y +-300, porch to y +500
-# (front = +Y), ridge along X at y=0 (36 deg, one slope over cabin + porch), gable + fieldstone
+# (front = +Y), ridge along X at y=0 (R55: 29 deg, one slope over cabin + porch), gable + fieldstone
 # chimney on +X, rear wing + stoop behind it (x 400..700, y -90..-390), porch floor 45 cm, steps at the
 # left-front. CABIN_YAW aims the front at the camera (+Y -> -yard axis) with +X toward the deck; the
 # extra 3 deg and the pivot come from a least-squares fit of the mesh's porch posts, eaves and chimney
 # base to the picks (yaw 124 -> 127 halves the FL post / eave error). The mesh
-# is real-size (ridge ~6.2 m, chimney top ~7.75 m): the old 5.4 m apex / 6.15 m chimney picks were
-# height GUESSES, so Cabin_Apex_R / Chimney_Top keep a ~45 / ~75 px residual (verify()).
+# is real-size (R55: ridge ~5.5 m, chimney top ~6.7 m after the owner item-6 pitch/chimney pass;
+# 36 deg put them ~50-75 px above the photo picks).
 CABIN_YAW = YARD_YAW + 93.0
 CABIN_FEATS = {"Porch_Post_FR": (392, 490, 0), "Porch_Post_FL": (-392, 490, 0),
                "Cabin_Eave_FL": (-440, 540, 225), "Cabin_Eave_FR": (440, 540, 225),
-               "Cabin_Apex_R": (440, 0, 625), "Chimney_Base": (445, 70, 0), "Chimney_Top": (440, 0, 775)}
+               "Cabin_Apex_R": (440, 0, 550), "Chimney_Base": (445, 70, 0), "Chimney_Top": (440, 0, 670)}
 DECK_OFFSET = (775.0, 90.0)     # deck pivot in cabin-mesh coords: back edge at the wing wall. Designed x 745; the
                                 # ref span (px 545..805) wants ~915, but past ~775 the step box enters the start
                                 # walk line (yaw 86.9, smoke / walk_ring), so 775 = furthest walk-clear spot

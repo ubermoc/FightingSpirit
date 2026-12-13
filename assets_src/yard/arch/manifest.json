@@ -14,17 +14,17 @@
       "bbox_cm": [
         1177.0,
         1017.6,
-        801.6
+        684.4
       ],
       "bbox_min_cm": [
         -443.5,
         -589.6,
-        -1.3
+        -0.9
       ],
       "bbox_max_cm": [
         733.5,
         428.0,
-        800.3
+        683.5
       ],
       "material_slots": [
         "wall_backing",
@@ -43,8 +43,8 @@
         "stone_chimney",
         "wood_deck"
       ],
-      "triangles": 50144,
-      "notes": "Hero cabin 8x6 m + 2 m porch: board-and-batten walls (real boards, gaps, battens, corner boards), ONE continuous 36deg gable roof ridge along X sweeping over the porch to the eave, gable faces +X, 40 cm eaves, fascia + rake boards, ridge cap, real shingle course geometry, rear wing (same pitch, lower) with stoop shed roof on one post over the back door, fieldstone chimney outside the +X gable (irregular rounded stones, stepped shoulder, thin cap), 5 six-pane windows with 10 cm pale trim, back plank door, porch floor boards, six 15 cm posts with knee braces, beam, 3-tread steps at left-front. Front door leaf and porch rail are separate meshes.",
+      "triangles": 46316,
+      "notes": "Hero cabin 8x6 m + 2 m porch: board-and-batten walls (real boards, gaps, battens, corner boards), ONE continuous 29deg gable roof ridge along X sweeping over the porch to the eave, gable faces +X, 40 cm eaves, fascia + rake boards, ridge cap, real shingle course geometry, rear wing (same pitch, lower) with stoop shed roof on one post over the back door, fieldstone chimney outside the +X gable (irregular rounded stones, stepped shoulder, thin cap), 5 six-pane windows with 10 cm pale trim, back plank door, porch floor boards, six 15 cm posts with knee braces, beam, 3-tread steps at left-front. Front door leaf and porch rail are separate meshes.",
       "preview": "assets_src/yard/arch/previews/SM_Cabin.png"
     },
     "SM_Cabin_Door": {
