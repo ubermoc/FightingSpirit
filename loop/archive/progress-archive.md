@@ -438,3 +438,26 @@
   restyle) got a dated status line.
 - Next: S8 step (1) - gen_textures.py + 4 tiling PNGs + unit test (top-10 #1). No commit (loop policy).
 
+## Round 18 (build)
+- S8 step (1): the procedural texture generator. tools/ is frozen, so the generator lives at
+  Content/Data/gen_textures.py (deterministic, fixed seeds, PIL+numpy): four seamless 1024x1024 sRGB albedo
+  PNGs into Content/Textures/ - T_Wood (plank bands + horizontal grain), T_Shingle (staggered half-drop rows,
+  smooth lip shadow), T_Grass (mottled turf + 9000 wrapped blade strokes), T_Stone (toroidal fieldstone
+  voronoi + mortar joints). Looked at all four: wood reads as planked boards, shingle as staggered seams,
+  grass as turf, stone as clean cells (first stone pass had sliver cells from near-duplicate centers; fixed
+  with a 110 cm min toroidal spacing).
+- Tiling gotcha found the hard way: structurally periodic patterns still fail a wrap-seam check when hard
+  features (plank gap, shingle notches) land exactly at phase 0 - shingle col wrap was 27.4 vs adjacent 0.0
+  with a "correct" periodic pattern. Fix: phase-shift every hard feature off the tile edge; all four now wrap
+  <= 4.3 vs tol 15.
+- New unit test FS.Textures.TilingPngs (FSTests.cpp): FImageUtils::LoadImage each PNG (Engine module was
+  already a dependency), check 1024x1024, wrap seam (col W-1 vs 0, row H-1 vs 0) <= max(15, 4x max adjacent
+  row/col diff), std > 5 (non-flat). Pixels read via FImage::RawData - FImageView::GetPixelPointer /
+  ERawImageFormat::GetBytesPerPixel are IMAGECORE_API but not linked into game modules (LNK2019).
+  BUILD OK, UNIT 10/10 (loop/runs/build-20261212-224654).
+- test.ps1 -All: 6/6 PASS, VISUAL SCORE 62.2 (best 62.17, rendering untouched so unchanged). No scenario
+  added/extended this round: step (1) ships no rendering change and nothing in-game reads the PNGs yet;
+  the scenario proof comes with S8 steps 3/4 when the builder consumes them. compare.png unchanged - same
+  four worst cells, "colour close; shapes/layout differ" (flat colour waiting on textures, as R17 predicted).
+- Next: S8 step (2) - M_FS_Textured (texture param + tint, tiling by world scale) via editor Python.
+

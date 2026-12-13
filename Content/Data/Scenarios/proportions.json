@@ -14,6 +14,7 @@
         "object.Fence_Front_Post_1.height",
         "object.HeavyBag.min_z",
         "object.HeavyBag.height",
+        "object.WingChunDummy.height",
         "object.SandRing.width"
       ]
     },
@@ -88,6 +89,18 @@
       "op": "<=",
       "value": 125,
       "label": "bag <= 125"
+    },
+    {
+      "check": "object.WingChunDummy.height",
+      "op": ">=",
+      "value": 200,
+      "label": "R58 owner item 7: dummy x1.25 (ref crop 210 vs 170 sheet px) -> >= 200 cm"
+    },
+    {
+      "check": "object.HeavyBag.min_z",
+      "op": ">=",
+      "value": 88,
+      "label": "R58: bag bottom at the brief/photo 90 cm (PICKS z), not 85"
     },
     {
       "check": "object.SandRing.width",

@@ -2,29 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 18 (build)
-- S8 step (1): the procedural texture generator. tools/ is frozen, so the generator lives at
-  Content/Data/gen_textures.py (deterministic, fixed seeds, PIL+numpy): four seamless 1024x1024 sRGB albedo
-  PNGs into Content/Textures/ - T_Wood (plank bands + horizontal grain), T_Shingle (staggered half-drop rows,
-  smooth lip shadow), T_Grass (mottled turf + 9000 wrapped blade strokes), T_Stone (toroidal fieldstone
-  voronoi + mortar joints). Looked at all four: wood reads as planked boards, shingle as staggered seams,
-  grass as turf, stone as clean cells (first stone pass had sliver cells from near-duplicate centers; fixed
-  with a 110 cm min toroidal spacing).
-- Tiling gotcha found the hard way: structurally periodic patterns still fail a wrap-seam check when hard
-  features (plank gap, shingle notches) land exactly at phase 0 - shingle col wrap was 27.4 vs adjacent 0.0
-  with a "correct" periodic pattern. Fix: phase-shift every hard feature off the tile edge; all four now wrap
-  <= 4.3 vs tol 15.
-- New unit test FS.Textures.TilingPngs (FSTests.cpp): FImageUtils::LoadImage each PNG (Engine module was
-  already a dependency), check 1024x1024, wrap seam (col W-1 vs 0, row H-1 vs 0) <= max(15, 4x max adjacent
-  row/col diff), std > 5 (non-flat). Pixels read via FImage::RawData - FImageView::GetPixelPointer /
-  ERawImageFormat::GetBytesPerPixel are IMAGECORE_API but not linked into game modules (LNK2019).
-  BUILD OK, UNIT 10/10 (loop/runs/build-20261212-224654).
-- test.ps1 -All: 6/6 PASS, VISUAL SCORE 62.2 (best 62.17, rendering untouched so unchanged). No scenario
-  added/extended this round: step (1) ships no rendering change and nothing in-game reads the PNGs yet;
-  the scenario proof comes with S8 steps 3/4 when the builder consumes them. compare.png unchanged - same
-  four worst cells, "colour close; shapes/layout differ" (flat colour waiting on textures, as R17 predicted).
-- Next: S8 step (2) - M_FS_Textured (texture param + tint, tiling by world scale) via editor Python.
-
 ## Round 19 (area)
 - Worst cell bottom-centre-right (0.46): ref crop vs render crop showed the ref's close-set warm pebble
   band + slim weathered rails + lit grass vs the render's sparse cool-blue eggs, thick pale rails and a
@@ -917,3 +894,25 @@ ock_wall is the owner-note pick.
   committed.
 - Next: top-10 #3 neon shard bushes (mesh-side leaf-card darkening) or #4 pergola shadow triangle (data-side
   cast_shadow:false - cheap).
+
+## Round 58 (area) - owner item 7: WING CHUN DUMMY + HEAVY BAG re-check vs the photo
+- BUILD OK + UNIT 28/28 first (build-20261213-121448). Item picked from the owner's photo-likeness order:
+  items 1-4, 6 done in R50-R56, so item 7 ("dummy and heavy bag read too small against the photo") is next.
+- MEASUREMENT (aligned refcam crops, same zoom both halves): wing_chun ref dummy 210 sheet px tall (trunk top
+  at the deck board line) vs render 170 px (trunk top ~40 px below it) -> x1.24; bag_stand: pin-derived scale
+  (beam top row 337 @ z260, bag bottom row 425 @ z90 -> 1.93 cm/px at bag depth) puts the ref bag at ~122 cm
+  = the current 123.6, i.e. the LENGTH is right and at the proportions cap (<=125); the ref bag only hangs
+  lower (bottom z90 per PICKS/brief, was 85).
+- CHANGE (Content/Data only, training_yard.py + regen via tools/gen_area.py): WingChunDummy place_mesh
+  scale x1.25 (178 -> 222.4 cm; no proportions check covered it); HeavyBag BAG_BOTTOM 85 -> 90 (rope re-span);
+  proportions.json extended with object.WingChunDummy.height >= 200 and object.HeavyBag.min_z >= 88.
+  GOTCHA: `python Content/Data/Areas/training_yard.py` (the round prompt's regen command) only prints the
+  reprojection table - the JSON writer is tools/gen_area.py; first test run measured the old sizes until I
+  caught it.
+- PROOF: area_refcam + proportions PASS (20261213-122650); crops wing_chun 39.3 -> 41.1, bag_stand 42.1 ->
+  42.2; opened wing_chun sheet: render dummy now reaches the ref's trunk-top height beside the deck step,
+  stand legs read at the ref's spread. -All 13/13 PASS (20261213-122741), VISUAL 65.07 vs best 65.08 (inside
+  the 1.0 ratchet), proportions green (door 203.5, rail 140, fence 115.2, bag bottom 90, dummy 222.4, Manny
+  175.4). known_red empty. No C++ / FSTuning.h change -> no build-log entry. Nothing committed.
+- Next: bag canvas CONSTRUCTION (cream skirt + visible rope hang, critic bag_stand 4.0) or worst crop lawn_fg
+  tuft geometry; sky band rows 0-60 stays C++ for a review/build round.

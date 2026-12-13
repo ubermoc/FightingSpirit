@@ -705,8 +705,11 @@ def build_training():
     # bag / dummy / posts / stumps keep collision (complex-as-simple mesh collision).
     # Wing Chun dummy (SM_WingChunDummy): red-brown trunk, 3 arms + bent leg on a splayed sawhorse stand.
     # Mesh front (+Y, the arms) aims at YARD_YAW + 180 like the old primitive arms (toward camera-left).
+    # R58 (owner item 7, photo wins over the brief's 1.6 m trunk): on the aligned wing_chun crop the ref
+    # dummy's trunk top reaches the deck board line while the render's sits ~40 px below it (210 vs 170
+    # sheet px, x1.24) -> uniform x1.25 (178 -> 222 cm total). No proportions check covers the dummy.
     d = P("WingChunDummy")
-    place_mesh("WingChunDummy", "SM_WingChunDummy", d, YARD_YAW + 90)["gas_target"] = 500
+    place_mesh("WingChunDummy", "SM_WingChunDummy", d, YARD_YAW + 90, scale=(1.25, 1.25, 1.25))["gas_target"] = 500
     expect("WingChunDummy", d)
 
     # Heavy-bag A-frame (SM_BagStand: 280 cm beam along X, A ends splayed along Y, beam top 260 cm) with
@@ -717,9 +720,12 @@ def build_training():
     af = Frame(mid, beam_yaw)        # x along beam, y across (leg spread)
     # First render: the 36 x 100 cm bag read half the ref's bag (crop bag_stand: ref bag fills ~2/3 of
     # the frame height) -> 45 cm wide (x1.25) and 108 cm body (z x1.08: proportions caps the bag mesh
-    # incl. its top hardware at 125 cm), bottom 85 cm (75..105), rope z-scaled to span hang point ->
-    # beam underside (~247 cm).
-    HALF, HGT, BAG_BOTTOM, BAG_S, BAG_W, BEAM_UNDER = 125.0, 260.0, 85.0, 1.08, 1.25, 247.0
+    # incl. its top hardware at 125 cm), rope z-scaled to span hang point -> beam underside (~247 cm).
+    # R58 (owner item 7 re-check): the pin-derived photo scale (beam top row 337 @ z260, bag bottom row
+    # 425 @ z90 -> 1.93 cm/px at bag depth) puts the ref bag at ~122 cm = the current 123.6, i.e. the
+    # length is at the proportions cap and right per the photo; the ref bag only hangs lower -> bottom
+    # 85 -> 90 cm, matching the PICKS z and the brief's "bottom about 90 cm".
+    HALF, HGT, BAG_BOTTOM, BAG_S, BAG_W, BEAM_UNDER = 125.0, 260.0, 90.0, 1.08, 1.25, 247.0
     place_mesh("BagFrame", "SM_BagStand", mid, beam_yaw)
     hang_z = BAG_BOTTOM + 100.0 * BAG_S
     place_mesh("HeavyBag", "SM_HeavyBag", af.w(0, 0, hang_z), beam_yaw, scale=(BAG_W, BAG_W, BAG_S))["gas_target"] = 400

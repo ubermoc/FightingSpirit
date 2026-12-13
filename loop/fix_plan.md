@@ -1,4 +1,17 @@
 # Fix plan
+## R58 STATUS (area, owner item 7: dummy + bag re-check vs photo): DONE (size half).
+Wing Chun dummy uniform x1.25 (178 -> 222 cm): on the aligned wing_chun crop the ref trunk top reaches the
+deck board line while the render's sat ~40 px below (210 vs 170 sheet px) - photo wins over the brief's 1.6 m
+trunk. HeavyBag bottom 85 -> 90 cm (PICKS z + brief "about 90 cm"); bag LENGTH left at 123.6 because the
+pin-derived photo scale (beam top row 337 @ z260, bag bottom row 425 @ z90 = 1.93 cm/px at bag depth) puts the
+ref bag at ~122 cm = current, and proportions caps it at 125 - the remaining bag gap is canvas CONSTRUCTION
+(cream canvas skirt vs smooth capsule), a separate item. proportions extended: dummy >= 200, bag bottom >= 88.
+VISUAL 65.07 (best 65.08, inside the 1.0 ratchet); crops wing_chun 39.3 -> 41.1, bag_stand 42.1 -> 42.2.
+-All 13/13 PASS (20261213-122741), proportions green (door 203.5, rail 140, fence 115.2, bag bottom 90,
+dummy 222.4). NOTE: the area JSON regenerates with tools/gen_area.py (the module's __main__ only verifies).
+No C++ / FSTuning.h change. Nothing committed. NEXT: bag canvas construction (skirt + rope hang) or worst
+crop lawn_fg tufts / stump_field wood tone; sky band rows 0-60 still C++ (review/build round).
+
 ## R56 STATUS (area, owner item 4 hills+haze = top-10 #1 sky half): FAR-HAZE ALBEDO LIFT = DONE, sky band remains.
 Patch-sampled R55 refcam vs the photo in 20-row bands (rows 0-180): sky 0-60 renders 0.82-0.87x (dark/cool;
 only SkyAtmosphere reaches it - C++, deferred), horizon 60-140 0.75-0.98 (B channel worst, left 0.66),
