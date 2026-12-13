@@ -5,17 +5,28 @@ round and copies it into the worktree. Write new notes at the TOP, dated. Agents
 - 2026-12-13 TEXTURE/LIGHTING MODERNISATION (owner, after objection that the loop uses old-way texturing with no
   current-technique research). Applies from the first round AFTER the R66 golden-hour lighting tune finishes;
   overrides the photo-likeness ordering below for texture/ground work until the critic and crop scores move.
-  First round = RESEARCH, then one technique per round, each proven with tools/crops.py before/after plus the
-  score.json component deltas (SSIM/color/hist/edges) and judged by the same critic model as the baseline:
-  0. Research against the official UE 5.9 docs (this project is on 5.9, now released): Runtime Virtual Textures +
-     Landscape material layers, triplanar normal mapping, Lumen GI/reflections + Virtual Shadow Maps settings,
-     Nanite settings, Two-Sided Foliage shading model, deferred decals. Cite the doc pages used in progress.md;
-     log reusable gotchas in lessons.md; log any plugin actually adopted in docs/ASSETS.md. No technique by hearsay.
+  Research is PREPARATION inside each modernisation round, not a standalone repeated topic: every such round
+  starts with a short research prep on THAT round's technique, then implements its smallest testable slice in
+  the same round (a docs-only round would fail the claim check on build/area/bugs jobs). The prep angle rotates
+  by round number (angle = round mod 6) so repeat passes attack differently: 1 official Epic 5.9 docs deep-dive,
+  2 engine source + actual defaults grep, 3 failure modes and performance costs, 4 A/B experiment design
+  (baseline samples, which score components must move, revert threshold), 5 interactions (Lumen/VSM/exposure and
+  the score components), 6 alternative-approach comparison (why this way, not the other). Before researching,
+  grep lessons.md and progress.md for prior research on the technique and cite what is NEW this time (source +
+  finding); if nothing new, say so in one line and go straight to implementation. Log gotchas in lessons.md and
+  adopted plugins in docs/ASSETS.md. FULL RE-SWEEP: the first REVIEW round after every 5 modernisation rounds
+  consolidates all research so far at the top of fix_plan.md (technique, source, verdict, next angle). Official
+  docs first; third-party tools/videos are leads, not evidence -- anything needing payment or a new account
+  (e.g. Marso AI PBR, see item 1) goes to needs-owner.md and is never adopted silently. Each technique round is
+  proven with tools/crops.py before/after plus score.json component deltas, judged by the baseline's critic model:
   1. PBR TEXTURES: the current sets are diffuse-only 1k (see docs/ASSETS.md) and M_FS_Textured connects only
      BaseColor + scalar Roughness -- every surface renders as flat printed colour. Download the matching
      normal + roughness maps for the SAME CC0 packs (Poly Haven/ambientCG, 1k min, 2k for ground), extend
      M_FS_Textured and the builder's material JSON with optional normal/roughness texture params (flat fallback
      when absent, unit test), keep the mean-colour tint calibration so scores stay comparable. A/B cabin + deck first.
+     The item-1 research prep must also evaluate AI PBR generators (e.g. Marso from the owner's research video:
+     prompt/photo -> full PBR set, in-place retexture, library reuse) against the free CC0 download route on cost,
+     licence for commercial use, and fit to the mean-tint pipeline -- evaluation only, adoption needs owner sign-off.
   2. GROUND BRUSH REPLACEMENT: replace the flat 48 km plane + tiling triplanar ground and the sphere hills with
      the modern brush path: evaluate Landscape + Runtime Virtual Textures vs RVT on the existing plane, build the
      first slice (RVT blend of grass/dirt/gravel/path, wear via RVT or deferred decals instead of flat patch
