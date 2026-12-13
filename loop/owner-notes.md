@@ -2,6 +2,33 @@
 The loop reads this file from the owner's checkout (`..\FightingSpirit\loop\owner-notes.md`) at the start of every
 round and copies it into the worktree. Write new notes at the TOP, dated. Agents: never edit this file.
 
+- 2026-12-13 TEXTURE/LIGHTING MODERNISATION (owner, after objection that the loop uses old-way texturing with no
+  current-technique research). Applies from the first round AFTER the R66 golden-hour lighting tune finishes;
+  overrides the photo-likeness ordering below for texture/ground work until the critic and crop scores move.
+  First round = RESEARCH, then one technique per round, each proven with tools/crops.py before/after plus the
+  score.json component deltas (SSIM/color/hist/edges) and judged by the same critic model as the baseline:
+  0. Research against the official UE 5.9 docs (this project is on 5.9, now released): Runtime Virtual Textures +
+     Landscape material layers, triplanar normal mapping, Lumen GI/reflections + Virtual Shadow Maps settings,
+     Nanite settings, Two-Sided Foliage shading model, deferred decals. Cite the doc pages used in progress.md;
+     log reusable gotchas in lessons.md; log any plugin actually adopted in docs/ASSETS.md. No technique by hearsay.
+  1. PBR TEXTURES: the current sets are diffuse-only 1k (see docs/ASSETS.md) and M_FS_Textured connects only
+     BaseColor + scalar Roughness -- every surface renders as flat printed colour. Download the matching
+     normal + roughness maps for the SAME CC0 packs (Poly Haven/ambientCG, 1k min, 2k for ground), extend
+     M_FS_Textured and the builder's material JSON with optional normal/roughness texture params (flat fallback
+     when absent, unit test), keep the mean-colour tint calibration so scores stay comparable. A/B cabin + deck first.
+  2. GROUND BRUSH REPLACEMENT: replace the flat 48 km plane + tiling triplanar ground and the sphere hills with
+     the modern brush path: evaluate Landscape + Runtime Virtual Textures vs RVT on the existing plane, build the
+     first slice (RVT blend of grass/dirt/gravel/path, wear via RVT or deferred decals instead of flat patch
+     planes, mesh/sculpted ridges instead of Hill_* spheres). Implement through FSAreaBuilder-spawned geometry and
+     headless-generated assets (Content/Data scripts, area JSON) -- agents must not hand-edit .umap/Blueprints;
+     if a Landscape actor in the level is truly required, stop and write loop/needs-owner.md instead.
+  3. RENDERER SETTINGS AUDIT: pin explicit Lumen GI/reflection quality, VSM, texture pool/streaming settings in
+     Config/DefaultEngine.ini (today only VSM + AllowStaticLighting are set), each change A/B-scored.
+  4. FOLIAGE SHADING: switch grass/bush/crop scatter materials to the Two-Sided Foliage shading model with
+     subsurface tint (masked), wind WPO only if it stays cheap.
+  5. NANITE: enable Nanite on the yard static meshes in the importers (mind masked-material caveats), A/B score/perf.
+  Free assets only, logged in docs/ASSETS.md, as before. Keep every scenario pin and measured name working.
+
 - 2026-12-13 (15:30) The lighting env fields now EXIST on main (owner commit 81950d4), so no build round is needed for them. The keys are:
   - `sun_source_angle` (deg, default 0.5357; the photo's soft shadows want about 2-4)
   - `sun_source_soft_angle` (default 0)
