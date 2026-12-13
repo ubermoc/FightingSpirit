@@ -331,15 +331,18 @@ ARCH_GRASS_EXCLUDE = ("SM_Cabin", "SM_SideDeck", "SM_Pergola", "SM_SteppingStone
 # weathered grey-brown). Per-slot overrides swap the wood/stone/roof slots to area materials on the SAME
 # M_FS_Textured scans + tiling, tinted with the scene-calibrated means used by the old primitives
 # (wood_cabin, shingle, fieldstone, wood_deck, fence_wood); trim, glass, metal, backing, thatch stay native.
+# Second pass (patch means ref vs render, half the sRGB^2.2 ratio): siding/chimney/posts/fence rendered
+# cool grey in the skylit shade ((56,62,61) gable vs ref (61,55,47); chimney (65,73,75) vs (81,76,66);
+# rail/gate (67,67,59) vs (96,77,56)) -> warmer, lighter tints; the deck read too white -> mid value.
 ARCH_SLOT_MATS = {
-    "wood_siding":     {"color": [0.46, 0.38, 0.29], "roughness": 0.85, "texture": "T_CabinSiding", "tiling_cm": 200},
+    "wood_siding":     {"color": [0.51, 0.36, 0.24], "roughness": 0.85, "texture": "T_CabinSiding", "tiling_cm": 200},
     "roof_shingle":    {"color": [0.34, 0.24, 0.17], "roughness": 0.9, "texture": "T_RoofShingle", "tiling_cm": 290},
-    "stone_chimney":   {"color": [0.42, 0.39, 0.34], "roughness": 0.95, "texture": "T_ChimneyStone", "tiling_cm": 200},
-    "wood_deck":       {"color": [0.62, 0.48, 0.37], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180},
-    "wood_post":       {"color": [0.46, 0.36, 0.25], "roughness": 0.85, "texture": "T_FencePost", "tiling_cm": 100},
-    "wood_fence_post": {"color": [0.44, 0.32, 0.2], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100},
-    "wood_rail":       {"color": [0.44, 0.32, 0.2], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100},
-    "wood_gate":       {"color": [0.44, 0.32, 0.2], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100},
+    "stone_chimney":   {"color": [0.53, 0.41, 0.3], "roughness": 0.95, "texture": "T_ChimneyStone", "tiling_cm": 200},
+    "wood_deck":       {"color": [0.56, 0.47, 0.38], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180},
+    "wood_post":       {"color": [0.6, 0.42, 0.26], "roughness": 0.85, "texture": "T_FencePost", "tiling_cm": 100},
+    "wood_fence_post": {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100},
+    "wood_rail":       {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100},
+    "wood_gate":       {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100},
 }
 ARCH_MESH_SLOTS = {
     "SM_Cabin": ("wood_siding", "roof_shingle", "stone_chimney", "wood_deck", "wood_post"),
@@ -525,7 +528,9 @@ CABIN_YAW = YARD_YAW + 93.0
 CABIN_FEATS = {"Porch_Post_FR": (392, 490, 0), "Porch_Post_FL": (-392, 490, 0),
                "Cabin_Eave_FL": (-440, 540, 225), "Cabin_Eave_FR": (440, 540, 225),
                "Cabin_Apex_R": (440, 0, 625), "Chimney_Base": (445, 70, 0), "Chimney_Top": (440, 0, 775)}
-DECK_OFFSET = (745.0, 90.0)     # deck pivot in cabin-mesh coords (Blender (745,-90)): back edge at the wing wall
+DECK_OFFSET = (775.0, 90.0)     # deck pivot in cabin-mesh coords: back edge at the wing wall. Designed x 745; the
+                                # ref span (px 545..805) wants ~915, but past ~775 the step box enters the start
+                                # walk line (yaw 86.9, smoke / walk_ring), so 775 = furthest walk-clear spot
 
 
 def build_cabin():
@@ -544,7 +549,8 @@ def build_cabin():
 
 def build_deck(cab_piv):
     # brief 2: SM_SideDeck (5 x 3.5 m, 40 cm, planks along the long X axis = cabin right, two step
-    # boxes) at its designed cabin-relative spot, against the rear wing under the stoop. The old
+    # boxes) against the rear wing under the stoop. First render: the deck's wood_deck tint (0.62,0.48,0.37)
+    # read near-white on the plank mesh vs the ref's mid weathered grey -> slot tint lowered to (0.5,0.42,0.34). The old
     # Deck_* picks sit ~2 m further back, which would push the platform into the wing (verify()).
     piv = mesh_point(cab_piv, CABIN_YAW, (*DECK_OFFSET, 0))
     place_mesh("Deck", "SM_SideDeck", piv, CABIN_YAW)
