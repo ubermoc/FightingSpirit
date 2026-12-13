@@ -11,7 +11,9 @@
 #include "Engine/PostProcessVolume.h"
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "ImageUtils.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "GameFramework/PlayerStart.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -126,6 +128,18 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 			ReadColor(*M, TEXT("color"), Mat.Color);
 			ReadFloat(*M, TEXT("roughness"), Mat.Roughness);
 			(*M)->TryGetBoolField(TEXT("cast_shadow"), Mat.CastShadow);
+			(*M)->TryGetStringField(TEXT("texture"), Mat.Texture);
+			ReadFloat(*M, TEXT("tiling_cm"), Mat.TilingCm);
+			if (!Mat.Texture.IsEmpty() && AFSAreaBuilder::TextureFilePath(Mat.Texture).IsEmpty())
+			{
+				OutError = FString::Printf(TEXT("materials.%s.texture '%s' must be a plain name like T_Wood"), *Pair.Key, *Mat.Texture);
+				return false;
+			}
+			if (Mat.TilingCm <= 1.f)
+			{
+				OutError = FString::Printf(TEXT("materials.%s.tiling_cm must be > 1 cm"), *Pair.Key);
+				return false;
+			}
 			Out.Materials.Add(Pair.Key, Mat);
 		}
 	}
@@ -267,6 +281,139 @@ const TCHAR* AFSAreaBuilder::ShapeMeshPath(const FString& Shape)
 const TCHAR* AFSAreaBuilder::BaseMaterialPath() { return TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"); }
 const TCHAR* AFSAreaBuilder::FallbackMaterialPath() { return TEXT("/Engine/EngineMaterials/DefaultMaterial.DefaultMaterial"); }
 FName AFSAreaBuilder::ColorParamName() { return FName(TEXT("Color")); }
+UTexture2D* AFSAreaBuilder::FindLoadedTexture(const FString& Name) const
+{
+	const TObjectPtr<UTexture2D>* T = TextureCache.Find(Name);
+	return T ? T->Get() : nullptr;
+}
+
+const TCHAR* AFSAreaBuilder::TexturedMaterialPath() { return TEXT("/Game/Materials/M_FS_Textured.M_FS_Textured"); }
+
+FString AFSAreaBuilder::TextureFilePath(const FString& Name)
+{
+	if (Name.IsEmpty() || Name.Len() > 64) { return FString(); }
+	for (const TCHAR C : Name)
+	{
+		if (!FChar::IsAlnum(C) && C != TEXT('_')) { return FString(); }   // no paths, dots or traversal
+	}
+	return FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Textures"), Name + TEXT(".png"));
+}
+
+FLinearColor AFSAreaBuilder::TextureTint(const FLinearColor& TargetMean, const FLinearColor& TextureMeanLinear)
+{
+	constexpr float MinMean = 1e-3f;   // a ~black texture cannot be tinted up to a colour: leave it white
+	constexpr float MaxTint = 8.f;     // HDR headroom; a 1k albedo mean below 1/8 of the target is a data error
+	auto Ch = [](float Target, float Mean) { return Mean < MinMean ? 1.f : FMath::Clamp(Target / Mean, 0.f, MaxTint); };
+	return FLinearColor(Ch(TargetMean.R, TextureMeanLinear.R), Ch(TargetMean.G, TextureMeanLinear.G), Ch(TargetMean.B, TextureMeanLinear.B), 1.f);
+}
+
+UTexture2D* AFSAreaBuilder::LoadTilingTexture(const FString& Name, UObject* Outer, FLinearColor& OutMeanLinear)
+{
+	OutMeanLinear = FLinearColor::Black;
+	const FString Path = TextureFilePath(Name);
+	FImage Img;
+	if (Path.IsEmpty() || !FImageUtils::LoadImage(*Path, Img))
+	{
+		UE_LOG(LogFSArea, Warning, TEXT("Texture '%s' not loadable (%s)"), *Name, *Path);
+		return nullptr;
+	}
+	if (Img.Format != ERawImageFormat::BGRA8 || Img.SizeX <= 0 || Img.SizeY <= 0 || Img.NumSlices != 1)
+	{
+		UE_LOG(LogFSArea, Warning, TEXT("Texture '%s' must be an 8-bit RGB(A) PNG (format %d, %dx%d)"), *Name, (int32)Img.Format, Img.SizeX, Img.SizeY);
+		return nullptr;
+	}
+
+	// Linear working copy: the mean and the box-filtered mips are computed in linear light (averaging sRGB
+	// bytes would darken every mip and shift the distant colour away from the calibrated mean).
+	int32 W = Img.SizeX, H = Img.SizeY;
+	const FColor* Src = reinterpret_cast<const FColor*>(Img.RawData.GetData());
+	TArray<FLinearColor> Lin;
+	Lin.SetNumUninitialized(W * H);
+	FLinearColor Sum = FLinearColor(0.f, 0.f, 0.f, 0.f);
+	for (int32 i = 0; i < W * H; ++i) { Lin[i] = FLinearColor(Src[i]); Sum += Lin[i]; }
+	OutMeanLinear = Sum / static_cast<float>(W * H);
+	OutMeanLinear.A = 1.f;
+
+	UTexture2D* Tex = NewObject<UTexture2D>(Outer ? Outer : GetTransientPackage(), NAME_None, RF_Transient);
+	FTexturePlatformData* PD = new FTexturePlatformData();
+	PD->SizeX = W;
+	PD->SizeY = H;
+	PD->SetNumSlices(1);
+	PD->PixelFormat = PF_B8G8R8A8;
+	Tex->SetPlatformData(PD);
+	Tex->bNotOfflineProcessed = true;
+
+	auto AddMip = [PD](int32 MW, int32 MH, const FColor* Data)
+	{
+		FTexture2DMipMap* Mip = new FTexture2DMipMap(MW, MH, 1);
+		PD->Mips.Add(Mip);
+		Mip->BulkData.Lock(LOCK_READ_WRITE);
+		void* Dst = Mip->BulkData.Realloc(static_cast<int64>(MW) * MH * sizeof(FColor));
+		FMemory::Memcpy(Dst, Data, static_cast<int64>(MW) * MH * sizeof(FColor));
+		Mip->BulkData.Unlock();
+	};
+	AddMip(W, H, Src);
+	TArray<FColor> Bytes;
+	while (W > 1 || H > 1)
+	{
+		const int32 NW = FMath::Max(1, W / 2), NH = FMath::Max(1, H / 2);
+		TArray<FLinearColor> Next;
+		Next.SetNumUninitialized(NW * NH);
+		Bytes.SetNumUninitialized(NW * NH);
+		for (int32 y = 0; y < NH; ++y)
+		{
+			for (int32 x = 0; x < NW; ++x)
+			{
+				const int32 x0 = FMath::Min(2 * x, W - 1), x1 = FMath::Min(2 * x + 1, W - 1);
+				const int32 y0 = FMath::Min(2 * y, H - 1), y1 = FMath::Min(2 * y + 1, H - 1);
+				const FLinearColor C = (Lin[y0 * W + x0] + Lin[y0 * W + x1] + Lin[y1 * W + x0] + Lin[y1 * W + x1]) * 0.25f;
+				Next[y * NW + x] = C;
+				Bytes[y * NW + x] = C.ToFColor(true);
+			}
+		}
+		AddMip(NW, NH, Bytes.GetData());
+		Lin = MoveTemp(Next);
+		W = NW;
+		H = NH;
+	}
+
+	Tex->SRGB = true;
+	Tex->AddressX = TA_Wrap;
+	Tex->AddressY = TA_Wrap;
+	Tex->Filter = TF_Trilinear;
+	Tex->NeverStream = true;
+	Tex->UpdateResource();
+	return Tex;
+}
+
+UMaterialInstanceDynamic* AFSAreaBuilder::MakeTexturedMaterial(const FString& MatName, const FFSAreaMaterial& M)
+{
+	UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, TexturedMaterialPath());
+	if (!Parent)
+	{
+		UE_LOG(LogFSArea, Warning, TEXT("%s missing (run Content/Data/make_textured_material.py); '%s' falls back to flat colour"), TexturedMaterialPath(), *MatName);
+		return nullptr;
+	}
+	TObjectPtr<UTexture2D>* Cached = TextureCache.Find(M.Texture);
+	UTexture2D* Tex = Cached ? Cached->Get() : nullptr;
+	if (!Tex)
+	{
+		FLinearColor Mean;
+		Tex = LoadTilingTexture(M.Texture, this, Mean);
+		if (!Tex) { return nullptr; }
+		TextureCache.Add(M.Texture, Tex);
+		TextureMeans.Add(M.Texture, Mean);
+	}
+	const FLinearColor Tint = TextureTint(M.Color, TextureMeans.FindRef(M.Texture));
+	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Parent, this, FName(*(TEXT("MIDT_") + MatName)));
+	MID->SetTextureParameterValue(TEXT("BaseTexture"), Tex);
+	MID->SetVectorParameterValue(TEXT("Tint"), Tint);
+	MID->SetScalarParameterValue(TEXT("TileSize"), M.TilingCm);
+	MID->SetScalarParameterValue(TEXT("Roughness"), M.Roughness);
+	UE_LOG(LogFSArea, Log, TEXT("Material '%s': texture %s tile %.0f cm, tint (%.3f, %.3f, %.3f) for mean (%.3f, %.3f, %.3f)"),
+		*MatName, *M.Texture, M.TilingCm, Tint.R, Tint.G, Tint.B, M.Color.R, M.Color.G, M.Color.B);
+	return MID;
+}
 
 UMaterialInterface* AFSAreaBuilder::GetMaterial(const FString& MatName)
 {
@@ -281,6 +428,15 @@ UMaterialInterface* AFSAreaBuilder::GetMaterial(const FString& MatName)
 	FFSAreaMaterial Def_;
 	if (const FFSAreaMaterial* Found = Def.Materials.Find(MatName)) { Def_ = *Found; }
 	else if (!MatName.IsEmpty()) { UE_LOG(LogFSArea, Warning, TEXT("Unknown material '%s', using grey"), *MatName); }
+
+	if (!Def_.Texture.IsEmpty())
+	{
+		if (UMaterialInstanceDynamic* Textured = MakeTexturedMaterial(MatName, Def_))
+		{
+			MaterialCache.Add(MatName, Textured);
+			return Textured;
+		}
+	}
 
 	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Base, this, FName(*(TEXT("MID_") + MatName)));
 	MID->SetVectorParameterValue(ColorParamName(), Def_.Color);
@@ -574,5 +730,14 @@ bool AFSAreaBuilder::GetObjectNumber(const FString& Name, const FString& Key, do
 	if (Key == TEXT("x")) { Out = Center.X; return true; }
 	if (Key == TEXT("y")) { Out = Center.Y; return true; }
 	if (Key == TEXT("z")) { Out = Center.Z; return true; }
+	if (Key == TEXT("textured"))
+	{
+		// S8: 1 when slot 0 is an M_FS_Textured instance with a bound BaseTexture (not the flat-colour fallback).
+		const UMaterialInstanceDynamic* MID = Cast<UMaterialInstanceDynamic>(Comp->GetMaterial(0));
+		UTexture* Bound = nullptr;
+		Out = (MID && MID->Parent && MID->Parent->GetPathName() == TexturedMaterialPath()
+			&& MID->GetTextureParameterValue(FHashedMaterialParameterInfo(TEXT("BaseTexture")), Bound) && Bound) ? 1.0 : 0.0;
+		return true;
+	}
 	return false;
 }

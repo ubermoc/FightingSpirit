@@ -9,6 +9,7 @@ class UStaticMesh;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
 class UPrimitiveComponent;
+class UTexture2D;
 class AFSCharacter;
 
 /** Parsed area file (docs/PLAN.md contract 3a). Units: cm, degrees, Z up, ground at Z = 0. */
@@ -32,6 +33,12 @@ struct FIGHTINGSPIRIT_API FFSAreaMaterial
 	// R12: casters whose hard shadow stripes a surface the reference keeps clean (e.g. the striking posts
 	// banding the sand ring) opt out here; default true keeps every existing area unchanged.
 	bool CastShadow = true;
+	// S8 step 3 (owner 2026-12-13): optional tiling albedo. Texture names a PNG in Content/Textures
+	// (e.g. "T_Wood" -> Content/Textures/T_Wood.png); empty keeps the flat-colour material. With a texture
+	// the builder instances M_FS_Textured and Color stays the TARGET MEAN albedo: Tint = Color / mean(texture),
+	// so swapping a flat colour for a texture keeps the calibrated average and only adds variation.
+	FString Texture;
+	float TilingCm = 200.f;               // world cm covered by one texture tile (M_FS_Textured TileSize)
 };
 
 struct FIGHTINGSPIRIT_API FFSAreaCamera
@@ -109,6 +116,17 @@ public:
 	static const TCHAR* BaseMaterialPath();
 	static const TCHAR* FallbackMaterialPath();
 	static FName ColorParamName();
+	/** S8: triplanar textured parent (Content/Data/make_textured_material.py; contract pinned by FS.Assets.TexturedMaterial). */
+	static const TCHAR* TexturedMaterialPath();
+	/** Content/Textures/<Name>.png; empty when Name is not a plain asset-style identifier ([A-Za-z0-9_]). */
+	static FString TextureFilePath(const FString& Name);
+	/** Tint that makes mean(texture) * Tint == TargetMean per channel (linear); white when the mean is ~black. */
+	static FLinearColor TextureTint(const FLinearColor& TargetMean, const FLinearColor& TextureMeanLinear);
+	/**
+	 * Loads a tiling albedo PNG as a transient sRGB UTexture2D with a full box-filtered mip chain (wrap
+	 * addressing) and returns its mean linear colour. nullptr when the file is missing or unreadable.
+	 */
+	static UTexture2D* LoadTilingTexture(const FString& Name, UObject* Outer, FLinearColor& OutMeanLinear);
 
 	void Build(const FFSAreaDef& Def);
 
@@ -118,12 +136,16 @@ public:
 	bool FindCamera(const FString& Name, FFSAreaCamera& Out) const;
 	UPrimitiveComponent* FindObject(const FString& Name) const;
 	AActor* FindNamedActor(const FString& Name) const;
-	/** object.<Name>.<height|width|depth|min_z|max_z|x|y|z> from world bounds. */
+	/** object.<Name>.<height|width|depth|min_z|max_z|x|y|z> from world bounds; .textured = 1 when on M_FS_Textured with a texture. */
 	bool GetObjectNumber(const FString& Name, const FString& Key, double& Out) const;
 	int32 NumSpawnedObjects() const { return ObjectCount; }
+	/** A texture this builder loaded for a textured material (nullptr if none). */
+	UTexture2D* FindLoadedTexture(const FString& Name) const;
 
 private:
 	UMaterialInterface* GetMaterial(const FString& MatName);
+	/** MID of M_FS_Textured for a textured material; nullptr (caller falls back to flat colour) when anything is missing. */
+	UMaterialInstanceDynamic* MakeTexturedMaterial(const FString& MatName, const FFSAreaMaterial& M);
 	void SpawnEnvironment(const FFSAreaEnv& Env);
 	UPrimitiveComponent* SpawnObject(const FFSAreaObject& Obj);
 	UPrimitiveComponent* SpawnPrism(const FFSAreaObject& Obj);
@@ -134,6 +156,8 @@ private:
 
 	UPROPERTY() TObjectPtr<USceneComponent> Root;
 	UPROPERTY() TMap<FString, TObjectPtr<UMaterialInterface>> MaterialCache;
+	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> TextureCache;
+	TMap<FString, FLinearColor> TextureMeans;
 	UPROPERTY() TMap<FString, TObjectPtr<UPrimitiveComponent>> NamedObjects;
 	UPROPERTY() TMap<FString, TObjectPtr<AActor>> NamedActors;
 	UPROPERTY() TArray<TObjectPtr<AActor>> SpawnedActors;

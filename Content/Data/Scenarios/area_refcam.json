@@ -632,6 +632,39 @@
       "op": "<=",
       "value": 14,
       "label": "R21: porch rail is a thin top bar (10 cm), replacing the solid 95 cm slab"
+    },
+    {
+      "measure": [
+        "object.Cabin_Body.textured",
+        "object.Cabin_Gable_Wall_R.textured",
+        "object.Cabin_Roof_L.textured",
+        "object.Cabin_Roof_R.textured",
+        "object.Deck.textured"
+      ]
+    },
+    {
+      "check": "object.Cabin_Body.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R24 S8: cabin walls render the tiling plank texture (M_FS_Textured + T_Wood), not flat colour"
+    },
+    {
+      "check": "object.Cabin_Gable_Wall_R.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R24 S8: the porch-side gable wall is textured too"
+    },
+    {
+      "check": "object.Cabin_Roof_L.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R24 S8: front roof slope renders the shingle texture (T_Shingle)"
+    },
+    {
+      "check": "object.Cabin_Roof_R.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R24 S8: back roof slope renders the shingle texture"
     }
   ]
 }

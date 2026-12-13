@@ -11,7 +11,7 @@ Material contract (FSAreaBuilder step (3) will drive these through dynamic insta
   Roughness    scalar parameter, default 0.85
 
 UVs are world-scale triplanar: AbsoluteWorldPosition / TileSize projected on XY/XZ/YZ and blended by
-the normal-axis weights, so the tile size is constant in the world on every face orientation
+the L1-normalised, sharpened (|N|^4) normal-axis weights, so the tile size is constant in the world on every face orientation
 (BasicShapes are scaled per object, mesh UVs would stretch). Idempotent: re-running overwrites.
 
 Deterministic: no clock, no randomness. Pure asset generation; nothing is rendered by this script.
@@ -102,8 +102,21 @@ conn(tile, "", pos, "b")
 nrm = expr(unreal.MaterialExpressionVertexNormalWS, -1400, -200)
 nabs = expr(unreal.MaterialExpressionAbs, -1200, -200)
 conn(nrm, "", nabs, "a")
-nnrm = expr(unreal.MaterialExpressionNormalize, -1100, -200)
-conn(nabs, "", nnrm, "a")
+# R24: weights must SUM to 1 (L1), not have unit length: Normalize(|N|) summed to up to 1.41 on faces between
+# two axes (1.39 at the cabin's 34 deg yaw), brightening every non-axis-aligned face and breaking the builder's
+# mean-preserving Tint. Sharpen (|N|^4) so one projection dominates (less ghosting of the two plank patterns),
+# then divide by the component sum.
+npow = expr(unreal.MaterialExpressionPower, -1150, -200)
+conn(nabs, "", npow, "base")
+npow.set_editor_property("const_exponent", 4.0)
+ones = expr(unreal.MaterialExpressionConstant3Vector, -1150, -100)
+ones.set_editor_property("constant", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+nsum = expr(unreal.MaterialExpressionDotProduct, -1100, -150)
+conn(npow, "", nsum, "a")
+conn(ones, "", nsum, "b")
+nnrm = expr(unreal.MaterialExpressionDivide, -1050, -200)   # w = |N|^4 / sum(|N|^4)
+conn(npow, "", nnrm, "a")
+conn(nsum, "", nnrm, "b")
 
 
 def weight(ch, x, y):

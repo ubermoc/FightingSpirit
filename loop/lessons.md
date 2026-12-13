@@ -81,3 +81,9 @@
   incidental side effect: the R22 camera leak (bAutoManageActiveCameraTarget=false + view target on the
   spawned camera) survived rounds only because the per-scenario level reload reset the PC - do not rely on
   that; ReleaseCameraOwnership + FS.Scenario.CameraOwnership pin it.
+- Triplanar weights must SUM to 1: Normalize(|N|) gives unit LENGTH, so faces between two axes come out up to 1.41x
+  too bright (1.39x at a 34 deg yaw); use |N|^k / dot(|N|^k, 1). MaterialExpressionPower pins: "base", const_exponent (R24).
+- Runtime textures from PNG: FImageUtils::LoadImage + a hand-built FTexturePlatformData mip chain (box filter in linear,
+  ToFColor(true)) + SRGB/TA_Wrap + UpdateResource works in -game and -nullrhi tests; CreateTexture2DFromImage makes ONE
+  mip only (shimmer at distance). Keep "color" as the target mean: Tint = color / mean_linear(texture) (R24).
+- UTexture has no GetSizeX (that is UTexture2D); compare a bound texture parameter against the builder's cache instead (R24).

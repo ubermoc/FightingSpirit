@@ -141,6 +141,11 @@ MATERIALS = {
     # pergola cool grey (porch patch (53,57,55) vs ref (63,45,29)) -> lift R, drop B on the main wood.
     "wood":         {"color": [0.46, 0.38, 0.29], "roughness": 0.85},
     "wood_sun":     {"color": [0.42, 0.3, 0.2], "roughness": 0.85},
+    # R24 (S8 step 3, owner 2026-12-13 "textures are the job"): cabin walls get the tiling plank albedo.
+    # FSAreaBuilder instances M_FS_Textured and keeps "color" as the MEAN (tint = color / mean(texture)),
+    # so this is the calibrated "wood" average plus plank bands/gaps/grain; tiling_cm = world cm per tile
+    # (8 planks per tile -> 25 cm siding boards). Own material so the wing-chun dummy keeps flat "wood".
+    "wood_cabin":   {"color": [0.46, 0.38, 0.29], "roughness": 0.85, "texture": "T_Wood", "tiling_cm": 200},
     # R13 (worst cells): every fence line rendered cool grey (lit rail ~ (150,150,145) vs the ref's
     # warm weathered brown ~ (170,150,110)-(220,200,170)); "wood" is too desaturated for the rails.
     # fence_wood = warmer, slightly lighter than wood_sun so split-rail reads like the reference.
@@ -161,7 +166,9 @@ MATERIALS = {
     "deck_seam":    {"color": [0.3, 0.23, 0.16], "roughness": 0.9},
     "wood_porch":   {"color": [0.52, 0.4, 0.28], "roughness": 0.85},
     "wood_dark":    {"color": [0.057, 0.057, 0.013], "roughness": 0.9},
-    "shingle":      {"color": [0.34, 0.24, 0.17], "roughness": 0.9},
+    # R24 (S8 step 3): roof slopes + side-porch roof take the staggered shingle albedo (same mean colour).
+    # A/B tiling: 200 cm (25 cm courses) read busy/aliased at refcam, 62.83; 300 cm (37 cm courses) 62.87.
+    "shingle":      {"color": [0.34, 0.24, 0.17], "roughness": 0.9, "texture": "T_Shingle", "tiling_cm": 300},
     # R15 (critic: roof reads flat tan vs the ref's weathered brown shingle): the ref slopes carry
     # horizontal shingle courses; a darker warm strip per course reads as the course lines at refcam
     # distance. Same recipe as the R14 deck seams (soft+warm trim gains, hard near-black costs).
@@ -337,10 +344,10 @@ def build_cabin():
     slope = math.degrees(math.atan2(RIDGE - EAVE, run))
     slope_len = math.hypot(run, RIDGE - EAVE) + 15
     # body
-    cab.box("Cabin_Body", PD + BD / 2, -CW / 2, 150, BD, CW, 300, "wood")
-    cab.box("Cabin_Gable_R", D / 2, -6, EAVE + (RIDGE - EAVE) / 2 - 10, D, 12, RIDGE - EAVE - 20, "wood", shape="prism")
-    cab.box("Cabin_Gable_L", D / 2, -CW + 6, EAVE + (RIDGE - EAVE) / 2 - 10, D, 12, RIDGE - EAVE - 20, "wood", shape="prism")
-    cab.box("Cabin_Gable_Wall_R", D / 2 + PD / 2, -6, (EAVE) / 2, BD, 12, EAVE, "wood")
+    cab.box("Cabin_Body", PD + BD / 2, -CW / 2, 150, BD, CW, 300, "wood_cabin")
+    cab.box("Cabin_Gable_R", D / 2, -6, EAVE + (RIDGE - EAVE) / 2 - 10, D, 12, RIDGE - EAVE - 20, "wood_cabin", shape="prism")
+    cab.box("Cabin_Gable_L", D / 2, -CW + 6, EAVE + (RIDGE - EAVE) / 2 - 10, D, 12, RIDGE - EAVE - 20, "wood_cabin", shape="prism")
+    cab.box("Cabin_Gable_Wall_R", D / 2 + PD / 2, -6, (EAVE) / 2, BD, 12, EAVE, "wood_cabin")
     # roof slopes (front slope L covers the porch; back slope R)
     zc = (EAVE + RIDGE) / 2 + 8
     cab.box("Cabin_Roof_L", D / 2 - run / 2, -CW / 2, zc, slope_len, CW + 70, 14, "shingle", pitch=slope)

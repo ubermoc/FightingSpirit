@@ -9,6 +9,7 @@
 #include "Engine/Engine.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "ImageUtils.h"
 #include "Components/CapsuleComponent.h"
@@ -578,6 +579,92 @@ bool FFSTexturedMaterialTest::RunTest(const FString& Parameters)
 	AddErrorIfFalse(MID->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Roughness")), Roughness)
 		&& FMath::IsNearlyEqual(Roughness, 0.7f), TEXT("Roughness did not round-trip"));
 	AddInfo(TEXT("M_FS_Textured: BaseTexture/Tint/TileSize/Roughness contract OK"));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaTexturedMaterialTest, "FS.Area.TexturedMaterials", FSTest::Flags)
+bool FFSAreaTexturedMaterialTest::RunTest(const FString& Parameters)
+{
+	// S8 step 3 (owner 2026-12-13): an area material may name a tiling PNG; the builder then instances
+	// M_FS_Textured with BaseTexture + a mean-preserving Tint, and falls back to flat colour when the texture
+	// is missing. Pins parse, name validation, the tint maths, the mip chain and the fallback.
+	FFSAreaDef Def;
+	FString Error;
+	const FString Json = TEXT(R"JSON({ "name": "tex",
+	  "materials": { "siding": {"color": [0.30,0.20,0.10], "roughness": 0.8, "texture": "T_Wood", "tiling_cm": 150},
+	                 "ghost":  {"color": [0.20,0.40,0.60], "texture": "T_DoesNotExist"},
+	                 "plain":  {"color": [0.5,0.5,0.5]} },
+	  "objects": [
+	    { "name": "Wall", "shape": "cube", "pos": [0,0,100], "size": [400,20,200], "mat": "siding" },
+	    { "name": "Ghost", "shape": "cube", "pos": [600,0,50], "size": [100,100,100], "mat": "ghost" },
+	    { "name": "Plain", "shape": "cube", "pos": [900,0,50], "size": [100,100,100], "mat": "plain" }
+	  ] })JSON");
+	if (!FFSAreaDef::Parse(Json, Def, Error)) { AddError(TEXT("parse failed: ") + Error); return true; }
+	AddErrorIfFalse(Def.Materials[TEXT("siding")].Texture == TEXT("T_Wood") && FMath::IsNearlyEqual(Def.Materials[TEXT("siding")].TilingCm, 150.f),
+		TEXT("texture / tiling_cm parsed"));
+	AddErrorIfFalse(Def.Materials[TEXT("plain")].Texture.IsEmpty() && FMath::IsNearlyEqual(Def.Materials[TEXT("plain")].TilingCm, 200.f),
+		TEXT("untextured material keeps defaults"));
+	FFSAreaDef Bad;
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"materials":{"m":{"color":[1,1,1],"texture":"../../secret"}}})"), Bad, Error), TEXT("path-like texture name rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"materials":{"m":{"color":[1,1,1],"texture":"T_Wood","tiling_cm":0}}})"), Bad, Error), TEXT("tiling_cm 0 rejected"));
+
+	// Tint maths: mean(texture) * tint == target colour; a black texture is left white.
+	const FLinearColor T = AFSAreaBuilder::TextureTint(FLinearColor(0.3f, 0.2f, 0.1f), FLinearColor(0.6f, 0.4f, 0.05f));
+	AddErrorIfFalse(FMath::IsNearlyEqual(T.R, 0.5f) && FMath::IsNearlyEqual(T.G, 0.5f) && FMath::IsNearlyEqual(T.B, 2.f), TEXT("tint = target / mean"));
+	AddErrorIfFalse(AFSAreaBuilder::TextureTint(FLinearColor(0.3f, 0.2f, 0.1f), FLinearColor::Black).Equals(FLinearColor::White), TEXT("black mean -> white tint"));
+
+	// Loader: 1024^2 PNG -> 11 mips, wrap addressing, sRGB, plausible linear mean.
+	FLinearColor Mean;
+	UTexture2D* Tex = AFSAreaBuilder::LoadTilingTexture(TEXT("T_Wood"), GetTransientPackage(), Mean);
+	AddErrorIfFalse(Tex != nullptr, TEXT("T_Wood loads"));
+	if (Tex)
+	{
+		AddErrorIfFalse(Tex->GetSizeX() == 1024 && Tex->GetSizeY() == 1024 && Tex->GetNumMips() == 11,
+			FString::Printf(TEXT("T_Wood %dx%d with %d mips, expected 1024x1024 x 11"), Tex->GetSizeX(), Tex->GetSizeY(), Tex->GetNumMips()));
+		AddErrorIfFalse(Tex->SRGB && Tex->AddressX == TA_Wrap && Tex->AddressY == TA_Wrap, TEXT("sRGB + wrap"));
+		AddErrorIfFalse(Mean.R > 0.02f && Mean.R < 0.9f && Mean.G > 0.02f && Mean.B > 0.005f, FString::Printf(TEXT("T_Wood mean %s"), *Mean.ToString()));
+	}
+	FLinearColor Unused;
+	AddErrorIfFalse(AFSAreaBuilder::LoadTilingTexture(TEXT("T_DoesNotExist"), GetTransientPackage(), Unused) == nullptr, TEXT("missing PNG -> nullptr"));
+
+	// Builder: textured MID on the wall, flat fallback on the ghost, untouched flat material on the plain box.
+	FSTest::FScopedTestWorld TW;
+	AFSAreaBuilder* B = TW.World->SpawnActor<AFSAreaBuilder>();
+	if (!B) { AddError(TEXT("builder spawn failed")); return true; }
+	B->Build(Def);
+	auto MidOf = [B](const TCHAR* Name) -> UMaterialInstanceDynamic*
+	{
+		UPrimitiveComponent* C = B->FindObject(Name);
+		return C ? Cast<UMaterialInstanceDynamic>(C->GetMaterial(0)) : nullptr;
+	};
+	const FString TexturedParent = FString(AFSAreaBuilder::TexturedMaterialPath());
+	UMaterialInstanceDynamic* Wall = MidOf(TEXT("Wall"));
+	AddErrorIfFalse(Wall && Wall->Parent && Wall->Parent->GetPathName() == TexturedParent,
+		FString::Printf(TEXT("Wall parent %s, expected %s"), Wall && Wall->Parent ? *Wall->Parent->GetPathName() : TEXT("<none>"), *TexturedParent));
+	if (Wall)
+	{
+		UTexture* Bound = nullptr;
+		AddErrorIfFalse(Wall->GetTextureParameterValue(FHashedMaterialParameterInfo(TEXT("BaseTexture")), Bound) && Bound
+			&& Bound == B->FindLoadedTexture(TEXT("T_Wood")), TEXT("Wall BaseTexture bound to the loaded PNG"));
+		float Tile = 0.f;
+		AddErrorIfFalse(Wall->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("TileSize")), Tile) && FMath::IsNearlyEqual(Tile, 150.f),
+			TEXT("Wall TileSize = tiling_cm"));
+		FLinearColor Tint;
+		const bool bTint = Wall->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("Tint")), Tint);
+		AddErrorIfFalse(bTint && Tex && FMath::IsNearlyEqual(Tint.R * Mean.R, 0.3f, 1e-3f) && FMath::IsNearlyEqual(Tint.G * Mean.G, 0.2f, 1e-3f)
+			&& FMath::IsNearlyEqual(Tint.B * Mean.B, 0.1f, 1e-3f), FString::Printf(TEXT("Wall tint %s keeps the mean"), *Tint.ToString()));
+	}
+	double WallTex = -1, GhostTex = -1;
+	AddErrorIfFalse(B->GetObjectNumber(TEXT("Wall"), TEXT("textured"), WallTex) && WallTex == 1.0
+		&& B->GetObjectNumber(TEXT("Ghost"), TEXT("textured"), GhostTex) && GhostTex == 0.0,
+		FString::Printf(TEXT("object.<Name>.textured: Wall %.0f (want 1), Ghost %.0f (want 0)"), WallTex, GhostTex));
+	const FString FlatParent = FString(AFSAreaBuilder::BaseMaterialPath());
+	for (const TCHAR* Name : { TEXT("Ghost"), TEXT("Plain") })
+	{
+		UMaterialInstanceDynamic* M = MidOf(Name);
+		AddErrorIfFalse(M && M->Parent && M->Parent->GetPathName() == FlatParent, FString::Printf(TEXT("%s falls back to the flat-colour material"), Name));
+	}
 	return true;
 }
 

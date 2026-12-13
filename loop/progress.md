@@ -587,3 +587,29 @@ score before/after if any, what is next.
   (< 150 cap) with no stale or duplicate entries after a full pass - left untouched.
 - No FSTuning.h change -> no build-log entry. Next: S8 step (3) - builder texture consumption, then
   step (4) per-material A/B (cabin walls/roof first). No commit (loop policy).
+
+## Round 24 (build)
+- Owner note 2026-12-13 step (1) / fix_plan S8 step (3): textures are now actually USED. Area-JSON materials
+  take optional `texture` (PNG name, validated [A-Za-z0-9_]) + `tiling_cm`; FSAreaBuilder loads
+  Content/Textures/<Name>.png at runtime into a transient sRGB, wrap-addressed UTexture2D with a full mip chain
+  (box filter in linear light), instances /Game/Materials/M_FS_Textured with BaseTexture/TileSize/Roughness and
+  Tint = color / mean(texture), so the JSON colour stays the calibrated mean. Missing texture or material ->
+  warning + flat colour. New measure key object.<Name>.textured.
+- Fixed M_FS_Textured (Content/Data/make_textured_material.py, regenerated headless): the triplanar weights were
+  Normalize(|N|) (unit length, sum up to 1.41) -> now |N|^4 / sum(|N|^4) (sum 1, one projection dominates).
+  Without this every 34 deg-yawed cabin face would render ~1.39x too bright and break the mean-preserving tint.
+- Area: new wood_cabin (T_Wood, 200 cm tile = 25 cm boards) on Cabin_Body/Gable_R/Gable_L/Gable_Wall_R; shingle
+  gets T_Shingle at 300 cm (A/B: 200 cm 62.83 busy/aliased, 300 cm 62.87).
+- Proof: unit test FS.Area.TexturedMaterials (parse + bad-name/tiling rejection, tint maths, 1024^2 -> 11 mips +
+  sRGB + wrap, builder binds the texture with a mean-preserving tint, missing PNG falls back to flat colour,
+  .textured 1/0). BUILD OK + UNIT 13/13 (loop/runs/build-20261213-000935). area_refcam extended with 4 checks
+  (Cabin_Body, Cabin_Gable_Wall_R, Cabin_Roof_L/R textured == 1; Deck measured 0). tools\test.ps1 -All 6/6 PASS
+  (loop/runs/20261213-001108), VISUAL 62.87 (best 62.93, -0.06; worst cells unchanged 0.40/0.39/0.35/0.34).
+- Looked: refcam/compare.png - the roof now carries brown staggered shingle rows instead of a flat tan slab, and
+  the cabin walls show weathered horizontal plank boards with gaps and grain instead of a flat grey wall; a side-by-side
+  crop vs the R23 render is clearly closer to the reference's weathered cabin. Still off: the ref walls are warm
+  brown VERTICAL boards (ours cool-grey horizontal), and the chimney is a flat grey box vs ref fieldstone.
+  proportions/walk_chase/smoke shots do not frame the cabin and look as before (Manny at scale, ring, posts, garden).
+  No error lines from our code in the log; the only "Error" text is engine self-test noise (UnifiedErrorTest).
+- No FSTuning.h change -> no build-log entry. Next: owner step (2) - download CC0 1k textures (Poly Haven /
+  ambientCG), log in docs/ASSETS.md, A/B vs the procedural ones; then texture deck/fence/grass/ring/gravel/chimney.

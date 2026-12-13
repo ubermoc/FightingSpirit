@@ -7,9 +7,20 @@ wrap-seam, non-flat); (2) DONE R20 - Content/Data/make_textured_material.py (hea
 creates /Game/Materials/M_FS_Textured: triplanar world-scale UVs (WorldPosition/TileSize projected XY/XZ/YZ,
 blended by |normal| axis weights) + params BaseTexture (texture), Tint (vector, white), TileSize (scalar, 200 cm),
 Roughness (scalar, 0.85); unit test FS.Assets.TexturedMaterial pins the parameter contract + MID round-trip;
-(3) FSAreaBuilder loads the PNGs and applies them via a material->texture field in the area JSON (data, not
-hard-coded) - the FS.Assets.TexturedMaterial test already pins the MID parameter names to use; (4) apply to Cabin
-walls/roof first, then deck, grass; A/B on visual score and critic palette each time.
+(3) DONE R24 - area-JSON materials take optional "texture" (PNG name in Content/Textures, validated plain
+identifier) + "tiling_cm"; FSAreaBuilder loads the PNG at runtime as a transient sRGB/wrap UTexture2D with a
+linear-light box-filtered mip chain, instances M_FS_Textured (BaseTexture/Tint/TileSize/Roughness) with
+Tint = color / mean(texture) so "color" stays the calibrated mean, falls back to flat colour if the texture or
+material is missing; new measure key object.<Name>.textured; unit test FS.Area.TexturedMaterials; material
+triplanar weights fixed to sharpened L1 (|N|^4 / sum) - L2 brightened non-axis faces up to 1.41x. Applied:
+wood_cabin (T_Wood, 200 cm) on Cabin_Body/Gables/Gable_Wall_R, shingle (T_Shingle, 300 cm) on both roof
+slopes + side-porch roof; area_refcam pins 4 x textured==1. Score 62.93 -> 62.87 (shingle 200 cm 62.83).
+(4) NEXT (owner order): DOWNLOAD real CC0 textures (Poly Haven api.polyhaven.com/files/<id> 1k png diffuse;
+ambientCG 1K-JPG) -> Content/Textures/T_<Name>.png 1024 8-bit RGB (the loader rejects 16-bit), log in
+docs/ASSETS.md; A/B each vs the procedural one. Then (5) apply to deck, fence/porch wood, grass ground, stone
+ring edge, gravel drive, chimney (T_Stone - ref chimney is fieldstone, ours flat grey). Seen in R24: ref cabin
+walls are warm brown VERTICAL board-and-batten, ours cool-grey horizontal planks; the triplanar is world-axis
+so rows on 34 deg-yawed faces do not follow the eave (needs a per-material rotation or local-space UVs later).
 Also free: tree / bush / rock meshes (replace the sphere trees) and a skybox or HDRI for the hazy morning sky.
 ## Top-10 worst problems (round 23 review, 2026-12-12; most important first, each with a test idea)
 Basis: full suite run 20261212-234823 - 6/6 PASS, VISUAL SCORE 62.93 (== best), BUILD OK + UNIT 12/12,
@@ -22,7 +33,7 @@ texture, silhouette and structure - i.e. the S8 path. Closed since the R17 list:
 rail (R21), fence shadow wedge (R21), ring band densified + warmer (R19), determinism (R8),
 strike-post shadow bands (R12), stray mannequin (R9).
 
-1. FLAT-COLOUR PLATEAU - finish S8 now. Steps (1)-(2) DONE (gen_textures.py, M_FS_Textured, both
+1. FLAT-COLOUR PLATEAU - finish S8 now (R24: step 3 DONE, cabin walls+roof textured; next = real CC0 downloads). Steps (1)-(2) DONE (gen_textures.py, M_FS_Textured, both
    unit-pinned); steps (3)-(4) remain: FSAreaBuilder must load the 4 T_* PNGs and apply them via a
    material->texture field in the area JSON (data, not hard-coded; FS.Assets.TexturedMaterial pins the
    MID parameter names BaseTexture/Tint/TileSize/Roughness), then per-material A/B starting with cabin
