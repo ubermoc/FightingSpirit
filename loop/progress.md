@@ -2,31 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 28 (bugs -> textures per owner note)
-- Job label was "bugs", but owner note 2026-12-13 says textures override round rotation regardless of label, and no
-  known_red scenario / ENGINE error / failing check existed (suite 6/6, console clean). Continued S8 step (5):
-  downloaded Poly Haven gravel (Dimitrios Savva, 2 m) -> T_GravelDrive and 
-ock_wall (Charlotte Baglioni, 2 m)
-  -> T_ChimneyStone (1k JPG -> 1024 8-bit RGB PNG, logged in docs/ASSETS.md); applied to materials gravel
-  (GravelDrive) and ieldstone (Chimney, Chimney_Base), tiling 200 cm, colours unchanged (mean-preserving tint).
-- GOTCHA: python Content/Data/Areas/training_yard.py only VERIFIES (prints reprojection); the JSON is written by
-  python tools/gen_area.py Content/Data/Areas/training_yard.py. First test run pinned textured==0 on both objects
-  because the JSON still had the old materials - regenerating fixed it. Poly Haven has no ieldstone id (404);
-  
-ock_wall is the owner-note pick.
-- area_refcam + 2 pins (Chimney.textured, GravelDrive.textured == 1). tools\build.ps1 BUILD OK + UNIT 13/13
-  (TilingPngs now checks 13 PNGs); tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-003606), VISUAL 63.02 -> 63.10
-  (new best); proportions unchanged (door 203, rail 125, fence post 115, bag bottom 90, Manny 175.6).
-- Looked: chimney crop - the shaft/base now read as fieldstone masonry (stone clumps + mortar shading, warm-grey)
-  vs the previous flat grey slab; gravel drive crop - fine aggregate grain instead of flat dark brown. compare.png:
-  worst cells unchanged (bottom-centre-right 0.40, upper-left 0.39, bottom-centre-left 0.35, upper-centre-right
-  0.34); the +0.08 came from the chimney (upper-left cell region) and the drive. gas_basics shows the stone chimney
-  in the distance; walk_ring/proportions/smoke/walk_yard look as before (posts/fences/sand ring, Manny at scale);
-  no error lines in console.txt.
-- No FSTuning.h change -> no build-log entry. Next: S8 (5) rest - porch/pergola wood (wood_porch/wood_sun/wood incl.
-  foot-post stumps), then free tree meshes for the sphere crowns.
-
-
 ## Round 29 (review label -> textures per owner note 2026-12-13, which overrides round rotation)
 - Job label was "review", but the owner note says TEXTURES ARE THE JOB NOW and overrides the round rotation
   regardless of label (same as R28), and the suite was 6/6 with a clean console (no known_red, no ENGINE errors).
@@ -899,3 +874,29 @@ ock_wall is the owner-note pick.
   vs 38.8 = noise). -All 13/13 PASS (20261213-163259), VISUAL 65.19, known_red empty, nothing committed.
 - Research angle (round mod 6 = 1, Epic 5.9 docs): nothing new beyond the R30 FBXNIM note - MP_NORMAL +
   tangent-space DX normals via transient UTexture2D is the documented path; no engine-side change needed.
+
+## Round 68 (area) - PBR maps on the fence/prop wood slots (owner modernisation item 1, "extend to other slots").
+- Owner modernisation item 1, "extend to the other textured slots": old_planks_02 (the pack T_FencePost/
+  T_FenceRail albedos already come from) nor_dx + Rough 2k downloaded via api.polyhaven.com/files and converted
+  by the new reusable Content/Data/make_pbr_maps.py (1024 8-bit RGB, 16-bit Rough rescaled *255/65535, prints
+  the FS.Textures.TilingPngs seam/std pre-check so nothing lands that the suite would reject).
+- Rotation: T_FenceRail is T_FencePost rotated 90 deg CCW, verified MAD 0.0 (other directions ~10.6) - the
+  rail/gate map copies (T_FenceRail_NM/_R) were generated with the same np.rot90 k=1 as the R67 cabin maps.
+- Area: ARCH_SLOT_MATS wood_post/wood_fence_post (raw) + wood_rail/wood_gate (rotated) and PROP_SLOT_MATS
+  wood_rough/wood_grey (raw T_FencePost maps) + wood_weathered (existing T_DeckPlanks maps) gained
+  normal_texture/roughness_texture; training_yard.json regenerated via tools/gen_area.py (7 material lines).
+- Scenario extension: new object.<Name>.pbr measure key in AFSAreaBuilder::GetObjectNumber - 1 when slot 0's
+  M_FS_Textured has BOTH NormalTexture and RoughnessTexture really bound (unset params resolve to the engine
+  DefaultTexture, R67 gotcha, so excluded by name); area_refcam pins Fence_Front_Post_1.pbr and
+  StrikePost_1.pbr == 1 (raw-map and prop-slot paths both covered).
+- Proof: BUILD OK + UNIT 29/29 (build-20261213-165046; first attempt hit LNK1104 - the just-exited suite's
+  UnrealEditor still held the DLL, retry passed). -Scenario area_refcam,proportions PASS (20261213-164529)
+  VISUAL 65.25 vs best 65.19 (+0.06, new best); console logs arch_wood_post/wood_fence_post/wood_rail/
+  wood_gate/prop_* "+normal +rough". Crops (20261213-164529): front_fence_gate 42.4->42.5, strike_posts
+  ~51.0, side_deck 38.9->38.6, lawn_fg 31.4->31.6 - flat per the R27 mip lesson (fine wood grain vanishes at
+  refcam distance; the binding is pinned and pays at ground level). compare.png opened: layout/palette
+  unchanged, worst cells unchanged (sky-band C++ blocker). -All 13/13 PASS (20261213-165131) with the pbr
+  checks in measures (=1), VISUAL 65.25, known_red empty, nothing committed.
+- Research angle (round mod 6 = 2, engine source + defaults): nothing new - Engine/Source Texture.cpp
+  L810-818 forces SRGB=false for TC_Normalmap/Masks/Alpha compression and mips come from texture groups,
+  i.e. the R67 transient-loader choices match the engine defaults; went straight to implementation.

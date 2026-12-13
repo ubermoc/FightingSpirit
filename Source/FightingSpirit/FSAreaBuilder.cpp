@@ -1506,5 +1506,26 @@ bool AFSAreaBuilder::GetObjectNumber(const FString& Name, const FString& Key, do
 			&& MID->GetTextureParameterValue(FHashedMaterialParameterInfo(TEXT("BaseTexture")), Bound) && Bound) ? 1.0 : 0.0;
 		return true;
 	}
+	if (Key == TEXT("pbr"))
+	{
+		// R68 (owner modernisation item 1): 1 when slot 0 is an M_FS_Textured instance with BOTH
+		// NormalTexture and RoughnessTexture really bound. An unset param resolves to the engine
+		// DefaultTexture, not null (R67 gotcha), so exclude it by name.
+		const UMaterialInstanceDynamic* MID = Cast<UMaterialInstanceDynamic>(Comp->GetMaterial(0));
+		bool bNorm = false, bRough = false;
+		if (MID && MID->Parent && MID->Parent->GetPathName() == TexturedMaterialPath())
+		{
+			auto Binds = [MID](const TCHAR* Param)
+			{
+				UTexture* Tex = nullptr;
+				return MID->GetTextureParameterValue(FHashedMaterialParameterInfo(Param), Tex)
+					&& Tex && Tex->GetName() != TEXT("DefaultTexture");
+			};
+			bNorm = Binds(TEXT("NormalTexture"));
+			bRough = Binds(TEXT("RoughnessTexture"));
+		}
+		Out = (bNorm && bRough) ? 1.0 : 0.0;
+		return true;
+	}
 	return false;
 }

@@ -436,6 +436,24 @@
       "label": "R27 S8: the striking posts render T_FencePost"
     },
     {
+      "measure": [
+        "object.Fence_Front_Post_1.pbr",
+        "object.StrikePost_1.pbr"
+      ]
+    },
+    {
+      "check": "object.Fence_Front_Post_1.pbr",
+      "op": "==",
+      "value": 1,
+      "label": "R68: the front fence post carries the old_planks_02 normal+roughness maps (T_FencePost_NM/_R)"
+    },
+    {
+      "check": "object.StrikePost_1.pbr",
+      "op": "==",
+      "value": 1,
+      "label": "R68: the strike post wood slot carries the same PBR maps (prop_wood_grey)"
+    },
+    {
       "check": "object.GravelDrive.textured",
       "op": "==",
       "value": 1,

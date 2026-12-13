@@ -679,3 +679,28 @@
 - Next: S8 (5) rest - gravel drive (Poly Haven `gravel`/`gravel_floor`, pale warm), chimney fieldstone, porch/pergola
   wood + foot-post stumps (`wood_porch`/`wood_sun`/`wood`), then tree meshes for the sphere crowns.
 
+## Round 28 (bugs -> textures per owner note)
+- Job label was "bugs", but owner note 2026-12-13 says textures override round rotation regardless of label, and no
+  known_red scenario / ENGINE error / failing check existed (suite 6/6, console clean). Continued S8 step (5):
+  downloaded Poly Haven gravel (Dimitrios Savva, 2 m) -> T_GravelDrive and 
+ock_wall (Charlotte Baglioni, 2 m)
+  -> T_ChimneyStone (1k JPG -> 1024 8-bit RGB PNG, logged in docs/ASSETS.md); applied to materials gravel
+  (GravelDrive) and ieldstone (Chimney, Chimney_Base), tiling 200 cm, colours unchanged (mean-preserving tint).
+- GOTCHA: python Content/Data/Areas/training_yard.py only VERIFIES (prints reprojection); the JSON is written by
+  python tools/gen_area.py Content/Data/Areas/training_yard.py. First test run pinned textured==0 on both objects
+  because the JSON still had the old materials - regenerating fixed it. Poly Haven has no ieldstone id (404);
+  
+ock_wall is the owner-note pick.
+- area_refcam + 2 pins (Chimney.textured, GravelDrive.textured == 1). tools\build.ps1 BUILD OK + UNIT 13/13
+  (TilingPngs now checks 13 PNGs); tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-003606), VISUAL 63.02 -> 63.10
+  (new best); proportions unchanged (door 203, rail 125, fence post 115, bag bottom 90, Manny 175.6).
+- Looked: chimney crop - the shaft/base now read as fieldstone masonry (stone clumps + mortar shading, warm-grey)
+  vs the previous flat grey slab; gravel drive crop - fine aggregate grain instead of flat dark brown. compare.png:
+  worst cells unchanged (bottom-centre-right 0.40, upper-left 0.39, bottom-centre-left 0.35, upper-centre-right
+  0.34); the +0.08 came from the chimney (upper-left cell region) and the drive. gas_basics shows the stone chimney
+  in the distance; walk_ring/proportions/smoke/walk_yard look as before (posts/fences/sand ring, Manny at scale);
+  no error lines in console.txt.
+- No FSTuning.h change -> no build-log entry. Next: S8 (5) rest - porch/pergola wood (wood_porch/wood_sun/wood incl.
+  foot-post stumps), then free tree meshes for the sphere crowns.
+
+

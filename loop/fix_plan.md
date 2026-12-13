@@ -5,6 +5,13 @@
    builder loads them sRGB-off; T_CabinSiding_NM/_R + T_DeckPlanks_NM/_R (dark_planks + weathered_brown_planks,
    1k, DX normals, cabin rotated 90 deg to match the albedo) bound on arch_wood_siding + arch_wood_deck.
    Score 65.19 (best 65.08). Remaining: extend the same pattern to the other textured slots as the packs allow.
+   R68 did the fence/prop slots: old_planks_02 nor_dx + Rough 2k -> T_FencePost_NM/_R (raw) + T_FenceRail_NM/_R
+   (rot 90 CCW to match T_FenceRail, MAD 0.0 verified) via the new reusable Content/Data/make_pbr_maps.py;
+   bound on arch_wood_post/wood_fence_post/wood_rail/wood_gate + prop_wood_rough/wood_grey (raw T_FencePost maps)
+   and prop_wood_weathered (existing T_DeckPlanks maps). New object.<Name>.pbr measure key (both maps bound,
+   DefaultTexture excluded by name) pinned by area_refcam (Fence_Front_Post_1.pbr/StrikePost_1.pbr == 1).
+   Score 65.25 (best 65.19). Remaining: arch_roof_shingle (ambientCG normals need a green-channel flip first)
+   and wood_brown/T_PorchWood (no map in a matching pack yet).
 2. (rest of the owner's modernisation list unchanged - see owner-notes.md.)
 
 ## Top-10 worst problems (round 65 review, 2026-12-13; most important first, each with a test idea)

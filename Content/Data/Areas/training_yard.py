@@ -387,10 +387,18 @@ ARCH_SLOT_MATS = {
     # R67: same pack's nor_dx + rough maps (NO rotation - the albedo's grey/high-pass is colour-only).
     "wood_deck":       {"color": [0.61, 0.47, 0.36], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180,
                         "normal_texture": "T_DeckPlanks_NM", "roughness_texture": "T_DeckPlanks_R"},
-    "wood_post":       {"color": [0.6, 0.42, 0.26], "roughness": 0.85, "texture": "T_FencePost", "tiling_cm": 100},
-    "wood_fence_post": {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100},
-    "wood_rail":       {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100},
-    "wood_gate":       {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100},
+    "wood_post":       {"color": [0.6, 0.42, 0.26], "roughness": 0.85, "texture": "T_FencePost", "tiling_cm": 100,
+                        # R68 (owner modernisation item 1, "extend to other slots"): same-pack old_planks_02
+                        # nor_dx + Rough 2k -> 1024 8-bit, RAW (the post albedo is unrotated).
+                        "normal_texture": "T_FencePost_NM", "roughness_texture": "T_FencePost_R"},
+    "wood_fence_post": {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100,
+                        "normal_texture": "T_FencePost_NM", "roughness_texture": "T_FencePost_R"},
+    # R68: rail/gate maps rotated 90 deg CCW to match T_FenceRail (T_FencePost rotated CCW, MAD 0.0
+    # verified in R68 - same rule as the R67 cabin maps).
+    "wood_rail":       {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100,
+                        "normal_texture": "T_FenceRail_NM", "roughness_texture": "T_FenceRail_R"},
+    "wood_gate":       {"color": [0.6, 0.42, 0.27], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100,
+                        "normal_texture": "T_FenceRail_NM", "roughness_texture": "T_FenceRail_R"},
 }
 ARCH_MESH_SLOTS = {
     "SM_Cabin": ("wood_siding", "roof_shingle", "stone_chimney", "wood_deck", "wood_post"),
@@ -455,10 +463,17 @@ ARCH_BOUNDS.update(PROP_BOUNDS)
 # scene-calibrated means (rope, canvas, metal, foliage, flowers, plastic stay native). Slot 0 of the
 # GAS / textured-checked meshes (posts, stumps, dummy, ring stones) is one of these textured overrides.
 PROP_SLOT_MATS = {
-    "wood_rough":      {"color": [0.55, 0.38, 0.22], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100},
-    "wood_grey":       {"color": [0.6, 0.45, 0.31], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100},
+    # R68 (owner modernisation item 1): the old_planks_02 / weathered_brown_planks packs now have
+    # nor_dx + rough maps too (raw for the T_FencePost slots, no rotation on the T_DeckPlanks ones -
+    # the deck albedo's grey/high-pass is colour-only), so the strike posts / stumps / bag stand /
+    # benches stop reading as smooth boxes like the critic flagged.
+    "wood_rough":      {"color": [0.55, 0.38, 0.22], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100,
+                        "normal_texture": "T_FencePost_NM", "roughness_texture": "T_FencePost_R"},
+    "wood_grey":       {"color": [0.6, 0.45, 0.31], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100,
+                        "normal_texture": "T_FencePost_NM", "roughness_texture": "T_FencePost_R"},
     "wood_brown":      {"color": [0.46, 0.31, 0.19], "roughness": 0.85, "texture": "T_PorchWood", "tiling_cm": 100},
-    "wood_weathered":  {"color": [0.56, 0.47, 0.38], "roughness": 0.85, "texture": "T_DeckPlanks", "tiling_cm": 120},
+    "wood_weathered":  {"color": [0.56, 0.47, 0.38], "roughness": 0.85, "texture": "T_DeckPlanks", "tiling_cm": 120,
+                        "normal_texture": "T_DeckPlanks_NM", "roughness_texture": "T_DeckPlanks_R"},
     "wood_dark_red":   {"color": [0.3, 0.11, 0.055], "roughness": 0.8, "texture": "T_PorchWood", "tiling_cm": 100},
     "rope":            {"color": [0.78, 0.55, 0.28], "roughness": 0.95, "texture": "T_FenceRail", "tiling_cm": 40},
     "stone_pale":      {"color": [0.66, 0.6, 0.48], "roughness": 0.95, "texture": "T_RingPebbles", "tiling_cm": 60},
