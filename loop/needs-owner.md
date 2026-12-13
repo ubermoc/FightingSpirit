@@ -14,3 +14,8 @@ The runner also appends flaky-scenario quarantine notes and convergence sign-off
   geometry stays in force; (b) wing-chun dummy restyle - still awaiting owner confirmation (dummy is currently
   kept, offscreen in refcam); (c) sign-off - visual score is 62.2 and every scenario is green, so whenever the
   owner is ready, the convergence decision (3 kept area rounds with critic >= 8) is theirs to make.
+- 2026-12-12 (round 23 review): no new judgement calls. Status: (a) refcam pitch - still open, unchanged;
+  (b) wing-chun dummy restyle - still awaiting confirmation; (c) sign-off - visual score is 62.93 (best),
+  6/6 scenarios green and known_red empty, so the convergence decision (3 kept area rounds with critic >= 8)
+  remains the owner's/runner's next step. The score plateau is now texture-limited: the next real lever is
+  S8 steps 3-4 (already owner-consented downloads), no owner decision needed to proceed.

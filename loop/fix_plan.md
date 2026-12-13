@@ -11,73 +11,60 @@ Roughness (scalar, 0.85); unit test FS.Assets.TexturedMaterial pins the paramete
 hard-coded) - the FS.Assets.TexturedMaterial test already pins the MID parameter names to use; (4) apply to Cabin
 walls/roof first, then deck, grass; A/B on visual score and critic palette each time.
 Also free: tree / bush / rock meshes (replace the sphere trees) and a skybox or HDRI for the hazy morning sky.
-## Top-10 worst problems (round 17 review, 2026-12-12; most important first, each with a test idea)
-Basis: full suite run 20261212-223221 - 6/6 PASS, VISUAL SCORE 62.2 (best 62.17), build BUILD OK + UNIT 9/9.
-(R19 area: ring band densified + slimmer fence rails, 62.7. R21 area: open porch rail + shadow-free fence
-rails, run 20261212-231359 6/6 PASS, VISUAL 62.93 - new best.)
-All four worst cells say "colour close; shapes/layout differ" with deltaE <= 6.2: the palette is spent and
-the score has plateaued (61.95 -> 62.2 over six area rounds). The remaining delta is silhouette, layout and
-texture - i.e. the S8/S5 path. Closed items from the R11 list: ring shadow bands (R12, cast_shadow:false),
-deck albedo+seams (R14), roof shingle courses (R15), proportions shot (R16), chimney width (pinned R9).
+## Top-10 worst problems (round 23 review, 2026-12-12; most important first, each with a test idea)
+Basis: full suite run 20261212-234823 - 6/6 PASS, VISUAL SCORE 62.93 (== best), BUILD OK + UNIT 12/12,
+known_red empty, no ENGINE errors in console.txt (only engine noise: TextureGraph serialize warning,
+MCP-plugin licence note, EditorDataStorageUI widget warnings). All 6 screenshots opened and reviewed.
+(R22 bugs: camera-ownership leak fixed, rendering unchanged.)
+All four worst cells say "colour close; shapes/layout differ" with deltaE <= 4.5: the palette is spent
+and the score has plateaued (61.95 -> 62.93 over the last 8 area rounds). The remaining delta is
+texture, silhouette and structure - i.e. the S8 path. Closed since the R17 list: porch slab -> open
+rail (R21), fence shadow wedge (R21), ring band densified + warmer (R19), determinism (R8),
+strike-post shadow bands (R12), stray mannequin (R9).
 
-1. FLAT-COLOUR PLATEAU - start S8 now. Every worst cell reports colour done (deltaE <= 6.2) and six rounds
-   of albedo tweaks moved the score only 61.95 -> 62.2; surfaces read as flat tints up close. The owner's
-   S8 section (free CC0 PBR textures, procedural fallback) is the highest-leverage item: wood, shingle,
-   fieldstone, grass. Test: S8 step (1) - gen_textures.py writes 4 tiling PNGs with a size/tiling unit test;
-   then A/B visual score + critic palette per material applied (cabin walls/roof first).
-   (R18 DONE part: step (1) - Content/Data/gen_textures.py + 4 seamless PNGs in Content/Textures/ +
-   FS.Textures.TilingPngs, UNIT 10/10. R20 DONE part: step (2) - Content/Data/make_textured_material.py ->
-   /Game/Materials/M_FS_Textured (BaseTexture/Tint/TileSize/Roughness, triplanar world-scale UVs) +
-   FS.Assets.TexturedMaterial, UNIT 11/11. REMAINING: steps 3-4 - builder consumption,
-   per-material A/B.)
-2. bottom-centre-right 0.46 (worst cell, ssim 0.20): the strike-post band + ring edge renders as chunky
-   cool-grey posts and grey-white ring stones with loose extras; the reference shows slim warm-brown posts,
-   warm sand and warm stones, and the bag-swing frame behind. Silhouette/layout work now (shadow fix landed
-   R12; the cell is clean sand with one soft diagonal shadow like the ref). Test: crop the cell in
-   compare.png; measure post radius and stone colour against Manny in proportions.png; A/B each sub-change
-   (the R7/R9 clustering lesson: score can punish a "more ref-like" change).
-   (R19 DONE part: ring band 40 -> 56 same-size pebbles (close-set like the ref) + ring-only warmer
-   stone_ring mat; fence rails 14x16 -> 10x10 slimmer boards. Cell 0.46 -> 0.41, global 62.2 -> 62.7.
-   (R21 DONE part: the residual fence shadow wedge - rails now use a fence_rail mat (fence_wood albedo,
-   cast_shadow:false), the wedge is GONE from the near grass like the ref; stone_ring lifted again
-   [0.55,0.5,0.4] -> [0.6,0.545,0.42]. Cell 0.41 -> 0.40, global 62.7 -> 62.93.
-   REMAINING: post warmth/shade contrast, flat grass texture -> S8.)
-3. upper-left 0.39 (deltaE 1.9 - colour fully done): background crowns are smooth spheres vs the reference's
-   soft hazy tree line; the cabin porch still does not read (posts/rail vanish against the shaded cool-grey
-   wall) and the chimney is a cold grey slab off the gable (old #7, still open). Test: crop the porch + top
-   strip of compare.png; lighten/thicken porch rail or lift wall albedo, break crown silhouettes, warm the
-   fieldstone toward the sampled ref stone RGB; A/B.
-   (R21 DONE part: the porch read as a CLOSED GREY BOX because Porch_Rail/Porch_Rail_Side were solid
-   95 cm slabs; replaced with the ref's open structure - thin 10 cm top rail at 95 cm above the porch
-   floor + bottom rail + 11x5 cm front balusters (54.8 cm pitch) + 4 side balusters, all collide=False.
-   The lit porch floor now shows through; proportions re-pinned via object.Porch_Rail.max_z 115..135
-   (measured 125). Cell 0.39 -> 0.39 (silhouette now right; the rest of the cell is tree-line texture).
-   REMAINING: crown silhouettes + chimney warmth -> S8/S5.)
-4. upper-centre-right 0.36: orchard rows read as 4x10 identical lollipop spheres vs the reference's smaller,
-   denser, darker fruit trees. Test: crop the orchard band; shrink crowns, darken the orchard foliage
-   material, vary spacing; A/B on score.
-5. bottom-centre-left 0.35: the deck top still reads pale cool grey up close (steps pinned onscreen but
-   barely readable) and the gravel drive is a flat pale plane - the stepping-stone chain stops after the
-   first few stones and there is no flower-bed edging (old #9, still open). Test: patch-sample the deck-top
-   RGB vs the reference; screen checks that the PathStone chain spreads v across the lower band; add bed
+1. FLAT-COLOUR PLATEAU - finish S8 now. Steps (1)-(2) DONE (gen_textures.py, M_FS_Textured, both
+   unit-pinned); steps (3)-(4) remain: FSAreaBuilder must load the 4 T_* PNGs and apply them via a
+   material->texture field in the area JSON (data, not hard-coded; FS.Assets.TexturedMaterial pins the
+   MID parameter names BaseTexture/Tint/TileSize/Roughness), then per-material A/B starting with cabin
+   walls/roof. Test: apply T_Wood to Cabin walls; A/B visual score + critic palette; worst-cell hint
+   must stay "colour close" while delta drops.
+2. bottom-centre-right 0.40 (worst cell, ssim 0.28, deltaE 4.49): the strike-post band + ring edge
+   still renders as chunky cool-grey/tan posts and pale ring stones vs the reference's slim warm-brown
+   posts, warm sand and the bag-swing frame behind; posts are pinned by reprojection, so this is a
+   material/silhouette job: warm wood_post toward the ref post RGB and give the posts T_Wood.
+   Test: crop the cell in compare.png; sample ref-vs-render post-band RGB; A/B per post material.
+3. upper-left 0.39 (deltaE 1.96 - colour fully done): background crowns are smooth spheres vs the
+   reference's soft hazy tree line, and the cabin gable/porch side reads as a big flat grey wall vs
+   the ref's weathered siding. Test: swap one background crown row to a free CC0 tree mesh (S8
+   "also free"); A/B + critic; log in docs/ASSETS.md; then T_Wood on the gable wall.
+4. lower-centre-right 0.34 (deltaE 4.47): the pergola reads as a closed grey box - Pergola_Wall is a
+   solid dark panel and the bench/table are unreadable; the reference pergola is an open
+   posts-and-rafters structure with a readable bench. Test: crop-compare; open/remove the wall,
+   lighten the slat wood; A/B on score.
+5. bottom-centre-left 0.35: the deck top still reads pale cool grey up close (steps pinned onscreen
+   but barely readable) and the gravel drive is a flat pale plane - the stepping-stone chain stops
+   after the first few stones and there is no flower-bed edging. Test: patch-sample the deck-top RGB
+   vs the reference; screen checks that the PathStone chain spreads v across the lower band; add bed
    edging in the generator; A/B.
-6. Pergola reads as a closed grey box: Pergola_Wall is a solid dark panel and the bench/table are
-   unreadable; the reference pergola is an open posts-and-rafters structure with a readable bench. Test:
-   crop-compare; open/remove the wall, lighten the slat wood; A/B on score.
-7. Garden rows are high-contrast bright-green bars on bare tan soil (unmistakable in walk_chase.png); the
-   reference garden is dense, multi-tone crop rows where soil is a thin line. Test: crop the garden band;
-   narrow the soil bed further and add a third row tone; A/B.
-8. Fence/gate read as solid slabs at close range: proportions.png foreground shows the gate/fence as
+6. Orchard rows read as ~4x10 identical lollipop spheres (upper-right of refcam.png, unmistakable in
+   walk_chase.png) vs the reference's smaller, denser, darker fruit trees. Test: shrink crowns,
+   darken the orchard foliage material, vary spacing; A/B on score.
+7. Fence/gate read as solid slabs at close range: proportions.png foreground shows the gate/fence as
    unbroken tan panels with no plank gaps or grain vs the reference's individual weathered rails and
    slatted gate. Test: crop the fence line in proportions.png; check plank separation (gap geometry or
    seam strips on the R14 deck_seam / R15 roof_seam pattern, collide=False); A/B.
+8. Garden rows are high-contrast bright-green bars on bare tan soil (unmistakable in walk_chase.png);
+   the reference garden is dense, multi-tone crop rows where soil is a thin line. Test: crop the
+   garden band; narrow the soil bed further and add a third row tone; A/B.
 9. All vegetation and terrain backdrop is primitive spheres/ellipsoids (crowns, bushes, hills as grey
-   blobs): free CC0 tree/bush meshes plus a hazy morning sky HDRI would replace whole background bands at
-   once (the S8 "also free" items). Test: swap one background row to a mesh; A/B + critic palette; log in
-   docs/ASSETS.md.
-10. The far hills render as a hard dark grey-green horizon strip vs the reference's layered pale hazy hills
-    (top row of refcam.png). Test: crop the top strip; push the hills material toward pale blue-grey and
-    stack 2-3 haze layers (R7 showed flattening alone did not help - pair it with the haze).
+   blobs) and the far hills render as a hard dark grey-green horizon strip vs the reference's layered
+   pale hazy hills: free CC0 tree/bush meshes plus a hazy morning sky HDRI would replace whole
+   background bands at once (the S8 "also free" items). Test: swap one background row to a mesh; crop
+   the top strip and push the hills material toward pale blue-grey with 2-3 haze layers (R7 showed
+   flattening alone did not help - pair it with the haze); A/B + critic palette; log in docs/ASSETS.md.
+10. Chimney is a cold grey slab off the gable vs the reference's warm fieldstone, and the roof
+    shingle courses read flat without texture (both wait on S8 T_Stone / T_Shingle). Test: crop the
+    chimney + roof in compare.png; sample ref fieldstone RGB and warm the stone material; A/B.
 
 ## SPRINT (take the first line that is not DONE; one per round; rewrite a line when you split it)
 - [ ] S1 Training Yard blockout matches the refcam composition: `area_refcam` scenario + `refcam` camera (elevated
@@ -184,7 +171,7 @@ deck albedo+seams (R14), roof shingle courses (R15), proportions shot (R16), chi
 
 ## Backlog / found problems
 (round 11 review rewrote them as the Top-10 above; future review rounds replace that section)
-(R22 bugs round: the scenario camera step took camera ownership (bAutoManageActiveCameraTarget=false,
-view target on the spawned ScenarioCamera) and nothing gave it back - masked only by the per-scenario
-level reload. Fixed via UFSScenarioSubsystem::ReleaseCameraOwnership at StartScenario + unit test
-FS.Scenario.CameraOwnership; rendering unchanged, VISUAL 62.93 == best.)
+(R22 bugs round: camera-ownership leak fixed via ReleaseCameraOwnership + FS.Scenario.CameraOwnership;
+rendering unchanged, VISUAL 62.93 == best. R23 review: no code changes; top-10 rewritten above; the
+plateau is confirmed at 62.93 - S8 steps 3-4 (builder texture consumption + per-material A/B) is the
+next lever and nothing in the current data can move the worst cells further.)
