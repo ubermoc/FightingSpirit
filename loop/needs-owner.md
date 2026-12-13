@@ -53,3 +53,12 @@ The runner also appends flaky-scenario quarantine notes and convergence sign-off
   work from the fix_plan top-10 (sky band C++, bush leaf-card mesh, ground-disc horizon, ring shadow wedge,
   flower bed, garden cabbages, deck, ring stones, overview lawn/gravel) - tell us if you want a different
   order.
+- 2026-12-13 (round 65 review): no new judgement calls. Status: (a) refcam pitch (25-30 deg DESIGN vs -13 deg
+  photo geometry) - still open, photo geometry in force; (b) wing-chun dummy restyle - still awaiting owner
+  confirmation; (c) MetaHuman base (mhc_base.mhpkg) still needs the owner's editor MetaHuman plugin import if
+  a Tom-driven playable fighter is wanted; (d) sign-off - VISUAL 64.73 (best 65.08), 13/13 green, known_red
+  empty, so convergence (score_target 85 + critic 8.5 on 3 kept area rounds) remains far and proceeds without
+  owner input; (e) FYI: per the 14:25 LIGHTING IS NEXT note the next rounds are planned as a BUILD round
+  first (add sun_source_angle / skylight_intensity / sun_shadow_amount env fields + unit tests, defaults =
+  old behaviour) then an AREA round tuning them vs the photo - the fields do not exist yet (R64 grep), so
+  lighting cannot be tuned before that build round; tell us if you want a different order.

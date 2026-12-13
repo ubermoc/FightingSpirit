@@ -610,3 +610,23 @@
 - No FSTuning.h change -> no build-log entry. Next: owner step (2) - download CC0 1k textures (Poly Haven /
   ambientCG), log in docs/ASSETS.md, A/B vs the procedural ones; then texture deck/fence/grass/ring/gravel/chimney.
 
+## Round 25 (area)
+- Owner note 2026-12-13 step (2) inside the area job: first REAL CC0 textures. Worst cell (bottom-centre-right,
+  delta 0.405) is a flat olive lawn + flat beige sand ring vs the ref's patchy mown grass and trampled sand.
+  Downloaded with curl from Poly Haven (CC0, no login): sparse_grass (Amal Kumar, 2 m scan) -> Content/Textures/
+  T_GrassLawn.png and sand_01 (Rob Tuytel, 1.5 m scan) -> T_SandRing.png (1k JPG -> 1024 8-bit RGB PNG); both
+  logged in docs/ASSETS.md. training_yard.py only: material grass/pasture -> T_GrassLawn @200 cm, sand ->
+  T_SandRing @150 cm (real-world scan sizes); the builder's mean-preserving tint keeps the calibrated colours.
+- A/B (area_refcam): 62.87 -> 62.95 (lawn) -> 62.99 (+ sand ring) -> 63.00 (+ pasture ground). New best (old 62.93).
+  Worst cells after: bottom-centre-right 0.401, upper-left 0.390, bottom-centre-left 0.354, upper-centre-right 0.339.
+- Proof: area_refcam extended with 4 checks (Yard_Lawn, Front_Lawn, Ground, SandRing textured == 1). tools\test.ps1
+  -All 6/6 PASS (loop/runs/20261213-001623), VISUAL 63.0; proportions unchanged (door 203, rail top 125, fence post
+  115, bag bottom 90, Manny 175.5). No C++ change.
+- Looked: compare.png + a bottom-right crop vs the R24 render: the lawn now has fine blade grain and soft straw/green
+  patches, the ring is patchy trampled sand instead of a flat disc - clearly closer to the ref. Mid-field crop: the
+  pasture shows a subtle grain with no visible tile repeat. Ground-level shots (walk_ring, smoke, proportions,
+  walk_chase, gas_basics) show real-looking grass with brown straw patches and sand with footprint-like mottling;
+  Manny/props at the same scale as before. Still flat: fence/post wood, deck, bushes/tree spheres, chimney.
+- Next: (4) rest - real CC0 cabin siding (vertical boards) + roof to replace procedural T_Wood/T_Shingle; then (5)
+  deck/fence wood, gravel drive, chimney fieldstone; tree meshes.
+

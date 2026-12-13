@@ -1,71 +1,57 @@
 # Fix plan
-## Top-10 worst problems (round 59 review, 2026-12-13; most important first, each with a test idea)
-Basis: round 60 (area) - full suite loop/runs/20261213-131145 - 13/13 PASS, VISUAL 64.92 (best 65.08, -0.16,
-ratchet safe), BUILD OK + UNIT 28/28 (build-20261213-124559), known_red empty. Round 60 landed owner addendum
-B (mulched fence-line planting strip: SM_Bush_Common shrubs + SM_Plant_1 spiky clumps + SM_Fern_1 + SM_Clover_2
-on a "mulch" patch band right of the gate, plus yellow BlackEyedSusan dots on the lawn): worst crop lawn_fg
-29.74 -> 30.8; the strip now reads on the NEAR side of the fence like the ref. Worst cells unchanged:
-upper-left 0.46 "render too bright", lower-centre-left 0.43, lower-left 0.43, upper-right 0.37. The owner's
-photo-likeness list (items 1-7) is fully DONE; the remaining yard work is this list, then the gameplay gap.
+## Top-10 worst problems (round 65 review, 2026-12-13; most important first, each with a test idea)
+Basis: round 65 (review) - full suite loop/runs/20261213-152311 - 13/13 PASS, VISUAL 64.73 (best 65.08, -0.35,
+ratchet safe), BUILD OK + UNIT 29/29 (build-20261213-152154), known_red empty, console clean (only editor-plugin
+MCP port-8000 bind noise + engine DLL probes). All 23 screenshots opened. Worst cells unchanged: upper-left 0.47
+"render too bright", lower-left 0.43, lower-centre-left 0.42, upper-right 0.37. Owner-notes 2026-12-13 14:25
+"LIGHTING IS NEXT" overrides the rest, and R64 proved the C++ env fields it needs do not exist yet, so the
+lighting BUILD round is first and the area tune second.
 
-1. SKY / UPPER BAND + CABIN SILHOUETTE (upper-left 0.46) - geometry half DONE (R55 pitch/chimney); R61 landed the
-   C++ levers (env.sky_luminance = SkyAtmosphere SkyLuminanceFactor, env.sky_multi_scatter) + unit test, but the
-   A/B showed SkyLuminanceFactor is COUPLED to the foreground (it feeds the captured skylight) and the tonemapper
-   compresses the lift: [1.6,1.6,1.8] -> sky 0.85->0.885 but fg 1.17-1.36, score 61.5; [1.25,1.25,1.45]+sky1.8 ->
-   63.89. Neutral [1,1,1] kept (64.92/64.96, baseline). REMAINDER: a sky-band-only lift needs a decoupled knob
-   (e.g. sky-and-aerial-perspective factor vs skylight capture, or a sky-only post-process), and the roof cell
-   "render too bright" hint still wants a patch-sample of the roof front itself.
-   Test: patch-sample the three sky bands + roof front ref-vs-render; A/B the ENV skylight tint/intensity (NOT
-   the roof tint); look at compare.png upper-left + refcam top band.
-2. NEON SHARD BUSHES (SM_Bush) - LANDED R62 (mesh side, per R35): import_nature_pack.py creates
-   /Game/Materials/MI_Bush (M_FS_Foliage parent x white BaseTexture x flat Tint (0.11,0.105,0.02),
-   VertexColorAmount 0, Roughness 0.9) and assigns it to SM_Bush's only slot; the area key for the
-   mesh path carries "native": true (pinned by FS.Area.ShippedBushTint) so ApplyMeshMaterials keeps
-   the mesh slot instead of stamping the flat BasicShapeMaterial MID over the leaf cards. Lit cards
-   (172,173,77) -> (152,136,59) vs ref clumps (138,120,58), hue matched (R/G 1.12 vs 1.15). A darker
-   second pass x(0.80,0.75,0.96) hit the clump sample dead-on but cost -0.43 (64.8 -> 64.37): REVERTED
-   per R7, kept value is the kept A/B winner. Full suite 13/13 (20261213-141309), VISUAL 64.8 vs best
-   65.08 (ratchet -0.28), lawn_fg flat 30.8, proportions green. Test done: A/B smoke.png right band +
-   bush_closeup.png patch + score; the pale flat slab top-left of lawn_fg is pre-existing (round-060
-   sheet identical), not SM_Bush. REMAINDER: none for #2; leaf-card DENSITY (vs the ref's dense lit
-   foliage mass) is the lawn_fg residual and stays open.
-3. HORIZON AT GROUND LEVEL: GROUND-DISC EDGE - DONE (R63, ground half); MISSING LAYERED HILLS still open.
-   R63 extended the Ground plane 6 km -> 48 km across (24 km radius) so its hard edge + dark grazing-angle band
-   sit inside the height fog (walk_ring regression check object.Ground.width >= 4000000; full suite 13/13,
-   VISUAL 64.73 vs best 65.08, ratchet-safe). Ceiling is measured: >= +-36 km the huge plane stops rendering
-   past a straight boundary (black horizon band, refcam crashed to 57.7); +-24 km is the largest clean size.
-   Ridge layers fading to #bfc7c2 / valley mist remain open BUT are blocked from the refcam view (refcam rows
-   5-45 are pure white sky in the ref - any ridge would print against it); only ground-plane-based haze work
-   is viable there. Test: crop the horizon band of walk_chase.png / walk_ring.png; walk_ring groundextent check.
-4. HARD TRIANGULAR SHADOW WEDGE ON THE SAND RING (overview/smoke/refcam) - the ref ring reads clean and
-   sunlit; old #4 never landed. Test: crop the ring in compare.png; try cast_shadow:false on the pergola
-   roof/slats (wood_nocast lever) or nudge the pergola; A/B the ring cell + look at walk_ring.
-5. FOREGROUND FLOWER BED (lower-left 0.43 + lower-centre-left 0.43) - lavender spikes read tall saturated
-   purple and the white hydrangea blobs read bright white clumps vs the ref's low green edging (gas_props.png,
-   proportions.png, refcam bottom band). Test: crop the bottom band of compare.png; shorten/desaturate the
-   lavender + white caps and green-dominant the bed tint; A/B.
-6. GARDEN: PALE GREY-TEAL CABBAGES + PINK/PURPLE FLOWER CAPS BETWEEN ROWS (garden_plot.png, crop_row.png,
-   walk_chase.png; upper-right 0.37). Test: crops.py garden_beds + garden_plot.png; warm/green the cabbage
-   slot tints (B <= G*0.65), shrink or drop the caps inside vegetable rows.
-7. DECK READS PALE COOL GREY vs the ref's warm brown (gas_props.png, refcam, proportions.png) - PARTIAL R64:
-   patch medians ref (107.5,105,102) vs render (98,105,107); arch_wood_deck tint rotated warm per-channel
-   (0.56,0.47,0.38) -> (0.61,0.47,0.36), pinned by FS.Area.ShippedDeckTint - but the deck moved ~1/255 on
-   screen (it sits in the cabin's shadow; albedo is nearly clipped out there) so score stayed flat 64.73.
-   Restoring R14 deck_seam plank strips A/B'd WORSE both ways: proud strips zebra'd (lit ridge + cast-shadow
-   band, side_deck 39.0 -> 31.9, score -0.30) and flush 0.7 cm strips still read as hard lines (35.8, -0.11);
-   REVERTED per R7 (kept as a comment in training_yard.py). Verdict: the deck's cool-grey read at refcam is
-   SHADOW/LIGHTING + texture minification, not tint or missing seams - blocked on the owner's lighting round
-   (sun_source_angle / skylight_intensity / shadow C++ fields, see owner-notes 14:25). Next attempt must go
-   through lighting, not the material.
-8. RING EDGE = PALE WHITE PEBBLES (walk_ring.png, proportions.png) - old #8 never landed; swap RingStone_1-56
-   to free CC0 rock meshes, keep the measured names. Test: A/B the ring cell + look at walk_ring.
-9. OVERVIEW: LAWN CROSS-HATCH + SLAB-FLAT GRAVEL DRIVE (overview.png) - the 200 cm grass repeat reads as a
-   regular weave from the air and the gravel is a flat slab with a hard edge. Test: crop the overview right
-   band + gravel; larger tiling_cm and/or a second offset grass texture; score + look.
+1. LIGHTING (owner 14:25, overrides; build half then area half). BUILD: add env fields sun_source_angle
+   (UDirectionalLightComponent::LightSourceAngle; the photo's soft shadows need ~2-4 deg, engine default 0.5357),
+   skylight_intensity (USkyLightComponent intensity), sun_shadow_amount if useful + a unit test for parse and
+   defaults (= old behaviour). AREA: tune against the photo by patch-sampling - soft light shadows (post/fence
+   edge blur + darkness), shadow direction toward the lower right ~2-3x post height (check sun_yaw against the
+   post shadows in the stump field), warm late-afternoon sun_color, pull the foreground down with exposure_ev
+   while keeping the far haze pale. Measured wrong now: fence/post shadows hard-edged and dark (meadow_band,
+   walk_chase); ground-level sky saturated blue vs the photo's pale haze (smoke/walk_ring/proportions); foreground
+   1.08-1.12x too bright per the owner. Test: patch-sample shadow-edge blur + darkness vs the photo; crops
+   strike_posts, stump_field, side_deck, front_fence_gate; before/after compare.png; -All ratchet.
+2. SKY / UPPER BAND + TREE-LINE (upper-left 0.47 "render too bright"; ref (108,107,72) vs render (136,131,91)):
+   the upper-left trees + sky read brighter and more saturated than the photo's hazy pale band; R61 showed
+   SkyLuminanceFactor feeds the skylight capture, so a sky/tree-line-only fix needs a decoupled knob or albedo
+   toward the photo's pale tone (tree-line, NOT global exposure - the foreground is the too-bright side).
+   Test: patch-sample the three sky bands + tree-line rows ref-vs-render; A/B tree-line albedo; look at
+   compare.png upper-left + refcam top band.
+3. FOREGROUND FLOWER BED (lower-left 0.43 + lower-centre-left 0.42, ssim 0.26-0.35): tall saturated purple
+   lavender spikes + bright white hydrangea blobs + yellow dots read as bright clumps vs the photo's low green
+   edging on the mulch strip (gas_props, proportions, refcam bottom band). Test: crop the bottom band of
+   compare.png; shorten/desaturate lavender + white caps, green-dominant bed tint; A/B score + look.
+4. GARDEN CABBAGES + CAPS (upper-right 0.37): cabbages render pale grey-teal and magenta/pink caps sit between
+   the rows vs the photo's green-gold rows (garden_plot, crop_row, walk_chase). Test: crops.py garden_beds + open
+   garden_plot.png; warm/green the cabbage slot tints (B <= G*0.65), shrink or drop the caps inside vegetable
+   rows; A/B.
+5. SAND-RING SHADOW WEDGE (overview/smoke/refcam): a distinct dark triangular wedge covers about a quarter of
+   the ring vs the photo's clean sunlit ring. Test: crop the ring in overview + compare.png; back-project the
+   wedge pixels to their caster (R12 lesson) before choosing cast_shadow:false or a nudge; A/B ring cell +
+   walk_ring.
+6. DECK PALE COOL GREY (proportions/gas_props/refcam): R64 verdict = shadow/lighting + distance minification;
+   tint and plank seams are exhausted (both strip A/Bs cost and were reverted, comments in training_yard.py);
+   blocked on item 1. Test: after item 1, patch-sample deck-top medians vs the photo (ref 107.5,105,102);
+   side_deck crop similarity before/after.
+7. RING EDGE PALE WHITE PEBBLES (walk_ring/props): swap RingStone_1-56 to free CC0 rock meshes, keeping the
+   measured names so proportions keeps measuring. Test: A/B the ring cell + walk_ring crop.
+8. OVERVIEW LAWN CROSS-HATCH + SLAB-FLAT GRAVEL (overview): the 200 cm grass repeat reads as a regular weave from
+   the air and the gravel drive is a flat slab with a hard edge. Test: crop the overview right band + gravel;
+   larger tiling_cm and/or an offset second grass texture; score + look.
+9. LAWN_FG RESIDUAL = LEAF-CARD DENSITY (worst crop nine rounds; lawn_closeup/bush_closeup/smoke): shrubs read
+   as angular pale-green shard piles at ground level vs the photo's dense lit foliage mass (the flat pale slab
+   top-left of lawn_fg is pre-existing). Mesh-side leaf pass on the SM_Bush_Common / SM_Bush family. Test:
+   bush_closeup.png patch + lawn_fg crop similarity before/after.
 10. GAMEPLAY GAP + BAG CANVAS: S6 remainder (sand-ring sparring circle, plum-post footwork course) + S7 talent
     trees (core of docs/DESIGN.md); the heavy bag still reads a smooth cream capsule (no canvas skirt / rope
-    hang, critic bag_stand 4.0). Owner order: photo-likeness first until critic 8.5. Test: a scenario per
-    remaining prop asserting the GAS effect; FS.Talents.* unit tests; crops bag_stand.
+    hang, wear_bag/walk_chase/props). Owner order: photo-likeness first until critic 8.5 on 3 kept area rounds.
+    Test: a scenario per remaining prop asserting the GAS effect; FS.Talents.* unit tests; crops bag_stand.
 
 ## R58 STATUS (area, owner item 7: dummy + bag re-check vs photo): DONE (size half).
 Wing Chun dummy uniform x1.25 (178 -> 222 cm): on the aligned wing_chun crop the ref trunk top reaches the
