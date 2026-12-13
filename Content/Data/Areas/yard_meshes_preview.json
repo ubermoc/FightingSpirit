@@ -1,0 +1,1545 @@
+{
+ "name": "yard_meshes_preview",
+ "env": {
+  "sun_pitch": -40,
+  "sun_yaw": 200,
+  "sun_intensity": 10,
+  "sun_color": [
+   1,
+   0.95,
+   0.88
+  ],
+  "sky_intensity": 1.5,
+  "fog_density": 0.002,
+  "fog_height_falloff": 0.2,
+  "fog_color": [
+   0.8,
+   0.82,
+   0.85
+  ],
+  "exposure_ev": 0.8
+ },
+ "materials": {
+  "ground": {
+   "color": [
+    0.25,
+    0.32,
+    0.12
+   ],
+   "roughness": 0.95
+  },
+  "/Game/Meshes/Yard/Arch/SM_Cabin": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_Pergola": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_SideDeck": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_Fence_Post": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_Fence_SplitRail_2": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_Fence_SplitRail_3": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_Gate_Plank": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_Cabin_Door": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_SteppingStone_1": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_SteppingStone_2": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_SteppingStone_3": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_SteppingStone_4": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_BagRope": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_BagStand": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Barrel": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_BarrelTable": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_BlackEyedSusan": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_FlowerPot": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_HangingBasket": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_HeavyBag": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Hoe": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Hydrangea": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Lavender": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Rake": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_RockingChair": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Shrub_Low": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_StaffRack": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_StaffRack_Ladder": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_StrikePost_Wrapped_A": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_StrikePost_Wrapped_B": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_StrikePost_Wrapped_C": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Stump_2": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Stump_3": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Stump_4": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_WingChunDummy": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_WorkTable": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Bench_Plank": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Bucket_Blue": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Crate": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_RingStone_1": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_RingStone_2": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_RingStone_3": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_RingStone_4": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_RingStone_5": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_RingStone_6": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_Stump_1": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Props/SM_WoodTub": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  },
+  "/Game/Meshes/Yard/Arch/SM_Cabin_PorchRail": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.85,
+   "native": true
+  }
+ },
+ "player_start": {
+  "pos": [
+   -3000,
+   3000,
+   2
+  ],
+  "yaw": 0
+ },
+ "cameras": {
+  "props": {
+   "pos": [
+    300,
+    1650,
+    170
+   ],
+   "rot": [
+    -12,
+    -90,
+    0
+   ],
+   "fov": 75
+  },
+  "arch": {
+   "pos": [
+    0,
+    1300,
+    450
+   ],
+   "rot": [
+    -12,
+    -90,
+    0
+   ],
+   "fov": 80
+  },
+  "cabin": {
+   "pos": [
+    0,
+    -150,
+    500
+   ],
+   "rot": [
+    -12,
+    -90,
+    0
+   ],
+   "fov": 80
+  }
+ },
+ "objects": [
+  {
+   "name": "Ground",
+   "shape": "cube",
+   "pos": [
+    0,
+    0,
+    -10
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    20000,
+    20000,
+    20
+   ],
+   "mat": "ground",
+   "collide": true
+  },
+  {
+   "name": "Prev_SM_Cabin",
+   "shape": "cube",
+   "pos": [
+    0,
+    -1500,
+    400.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1177.0,
+    1017.6,
+    801.6
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_Cabin",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Pergola",
+   "shape": "cube",
+   "pos": [
+    -919.4,
+    0,
+    149.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    561.3,
+    459.1,
+    299.3
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_Pergola",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_SideDeck",
+   "shape": "cube",
+   "pos": [
+    -258.8,
+    0,
+    20.1
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    559.9,
+    406.0,
+    40.2
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_SideDeck",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Fence_Post",
+   "shape": "cube",
+   "pos": [
+    129.2,
+    0,
+    57.6
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    16.0,
+    15.4,
+    115.2
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_Fence_Post",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Fence_SplitRail_2",
+   "shape": "cube",
+   "pos": [
+    307.6,
+    0,
+    57.5
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    260.9,
+    16.9,
+    115.1
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_Fence_SplitRail_2",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Fence_SplitRail_3",
+   "shape": "cube",
+   "pos": [
+    608.1,
+    0,
+    57.5
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    260.0,
+    15.6,
+    115.0
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_Fence_SplitRail_3",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Gate_Plank",
+   "shape": "cube",
+   "pos": [
+    829.0,
+    0,
+    53.1
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    101.9,
+    6.2,
+    106.2
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_Gate_Plank",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Cabin_Door",
+   "shape": "cube",
+   "pos": [
+    964.6,
+    0,
+    101.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    89.2,
+    10.0,
+    203.5
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_Cabin_Door",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_SteppingStone_1",
+   "shape": "cube",
+   "pos": [
+    1070.9,
+    0,
+    4.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    43.5,
+    46.6,
+    9.4
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_SteppingStone_1",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_SteppingStone_2",
+   "shape": "cube",
+   "pos": [
+    1157.9,
+    0,
+    4.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    50.5,
+    48.5,
+    9.4
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_SteppingStone_2",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_SteppingStone_3",
+   "shape": "cube",
+   "pos": [
+    1245.3,
+    0,
+    4.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    44.2,
+    47.8,
+    9.4
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_SteppingStone_3",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_SteppingStone_4",
+   "shape": "cube",
+   "pos": [
+    1330.3,
+    0,
+    4.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    45.9,
+    50.2,
+    9.4
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_SteppingStone_4",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_BagRope",
+   "shape": "cube",
+   "pos": [
+    -897.5,
+    700,
+    30.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    5.1,
+    20.6,
+    61.6
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_BagRope",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_BagStand",
+   "shape": "cube",
+   "pos": [
+    -724.8,
+    700,
+    130.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    280.1,
+    144.1,
+    260.6
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_BagStand",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Barrel",
+   "shape": "cube",
+   "pos": [
+    -524.6,
+    700,
+    42.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    60.4,
+    60.6,
+    85.5
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Barrel",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_BarrelTable",
+   "shape": "cube",
+   "pos": [
+    -437.1,
+    700,
+    33.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    54.5,
+    55.6,
+    65.9
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_BarrelTable",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_BlackEyedSusan",
+   "shape": "cube",
+   "pos": [
+    -341.6,
+    700,
+    33.5
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    76.5,
+    74.9,
+    67.1
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_BlackEyedSusan",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_FlowerPot",
+   "shape": "cube",
+   "pos": [
+    -249.3,
+    700,
+    28.9
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    48.2,
+    47.3,
+    57.7
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_FlowerPot",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_HangingBasket",
+   "shape": "cube",
+   "pos": [
+    -170.1,
+    700,
+    40.4
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    50.2,
+    49.3,
+    80.7
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_HangingBasket",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_HeavyBag",
+   "shape": "cube",
+   "pos": [
+    -96.8,
+    700,
+    57.2
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    36.4,
+    36.8,
+    114.4
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_HeavyBag",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Hoe",
+   "shape": "cube",
+   "pos": [
+    -40.6,
+    700,
+    75.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    16.0,
+    9.7,
+    150.0
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Hoe",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Hydrangea",
+   "shape": "cube",
+   "pos": [
+    52.5,
+    700,
+    41.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    110.2,
+    101.4,
+    82.6
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Hydrangea",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Lavender",
+   "shape": "cube",
+   "pos": [
+    179.1,
+    700,
+    39.9
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    83.0,
+    84.9,
+    79.7
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Lavender",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Rake",
+   "shape": "cube",
+   "pos": [
+    268.6,
+    700,
+    80.1
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    36.0,
+    5.2,
+    160.2
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Rake",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_RockingChair",
+   "shape": "cube",
+   "pos": [
+    344.2,
+    700,
+    55.9
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    55.3,
+    94.4,
+    111.8
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_RockingChair",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Shrub_Low",
+   "shape": "cube",
+   "pos": [
+    450.9,
+    700,
+    29.9
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    98.0,
+    76.6,
+    59.9
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Shrub_Low",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_StaffRack",
+   "shape": "cube",
+   "pos": [
+    603.9,
+    700,
+    95.4
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    148.0,
+    62.8,
+    190.8
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_StaffRack",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_StaffRack_Ladder",
+   "shape": "cube",
+   "pos": [
+    777.2,
+    700,
+    98.6
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    138.6,
+    78.0,
+    197.2
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_StaffRack_Ladder",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_StrikePost_Wrapped_A",
+   "shape": "cube",
+   "pos": [
+    891.1,
+    700,
+    76.5
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    29.2,
+    28.8,
+    153.1
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_StrikePost_Wrapped_A",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_StrikePost_Wrapped_B",
+   "shape": "cube",
+   "pos": [
+    951.9,
+    700,
+    86.5
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    32.3,
+    31.8,
+    173.0
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_StrikePost_Wrapped_B",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_StrikePost_Wrapped_C",
+   "shape": "cube",
+   "pos": [
+    1015.7,
+    700,
+    96.6
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    35.4,
+    34.8,
+    193.2
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_StrikePost_Wrapped_C",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Stump_2",
+   "shape": "cube",
+   "pos": [
+    1074.0,
+    700,
+    36.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    21.1,
+    22.5,
+    72.0
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Stump_2",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Stump_3",
+   "shape": "cube",
+   "pos": [
+    1126.8,
+    700,
+    46.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    24.7,
+    24.6,
+    91.9
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Stump_3",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Stump_4",
+   "shape": "cube",
+   "pos": [
+    1180.6,
+    700,
+    56.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    22.8,
+    22.3,
+    111.9
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Stump_4",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_WingChunDummy",
+   "shape": "cube",
+   "pos": [
+    1280.9,
+    700,
+    89.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    117.8,
+    93.4,
+    177.9
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_WingChunDummy",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_WorkTable",
+   "shape": "cube",
+   "pos": [
+    1450.0,
+    700,
+    31.2
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    160.5,
+    63.4,
+    62.4
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_WorkTable",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Bench_Plank",
+   "shape": "cube",
+   "pos": [
+    -129.8,
+    1000,
+    22.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    140.4,
+    30.5,
+    45.4
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Bench_Plank",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Bucket_Blue",
+   "shape": "cube",
+   "pos": [
+    -18.8,
+    1000,
+    21.9
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    31.6,
+    30.4,
+    43.9
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Bucket_Blue",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Crate",
+   "shape": "cube",
+   "pos": [
+    47.2,
+    1000,
+    16.1
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    50.3,
+    35.4,
+    32.3
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Crate",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_RingStone_1",
+   "shape": "cube",
+   "pos": [
+    108.7,
+    1000,
+    6.4
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    22.8,
+    17.6,
+    12.8
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_RingStone_1",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_RingStone_2",
+   "shape": "cube",
+   "pos": [
+    156.4,
+    1000,
+    5.2
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    22.6,
+    18.6,
+    10.4
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_RingStone_2",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_RingStone_3",
+   "shape": "cube",
+   "pos": [
+    208.5,
+    1000,
+    7.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    31.5,
+    25.0,
+    14.6
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_RingStone_3",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_RingStone_4",
+   "shape": "cube",
+   "pos": [
+    261.0,
+    1000,
+    6.1
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    23.5,
+    21.2,
+    12.2
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_RingStone_4",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_RingStone_5",
+   "shape": "cube",
+   "pos": [
+    311.4,
+    1000,
+    6.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    27.4,
+    20.1,
+    13.4
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_RingStone_5",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_RingStone_6",
+   "shape": "cube",
+   "pos": [
+    363.3,
+    1000,
+    6.7
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    26.4,
+    21.5,
+    13.3
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_RingStone_6",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Stump_1",
+   "shape": "cube",
+   "pos": [
+    413.4,
+    1000,
+    25.9
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    23.7,
+    24.5,
+    51.9
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_Stump_1",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_WoodTub",
+   "shape": "cube",
+   "pos": [
+    481.7,
+    1000,
+    18.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    63.0,
+    59.7,
+    36.0
+   ],
+   "mat": "/Game/Meshes/Yard/Props/SM_WoodTub",
+   "collide": false
+  },
+  {
+   "name": "Prev_SM_Cabin_PorchRail",
+   "shape": "cube",
+   "pos": [
+    0,
+    -2400,
+    47.5
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    797.0,
+    193.0,
+    95.0
+   ],
+   "mat": "/Game/Meshes/Yard/Arch/SM_Cabin_PorchRail",
+   "collide": false
+  }
+ ],
+ "spawns": []
+}

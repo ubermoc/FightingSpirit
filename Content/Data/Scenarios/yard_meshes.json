@@ -1,0 +1,70 @@
+{
+  "name": "yard_meshes",
+  "area": "yard_meshes_preview",
+  "timeout": 40,
+  "steps": [
+    {
+      "wait": 3.0
+    },
+    {
+      "measure": [
+        "object.Prev_SM_Cabin.height",
+        "object.Prev_SM_HeavyBag.height",
+        "object.Prev_SM_Fence_Post.height",
+        "object.Prev_SM_WingChunDummy.height",
+        "object.Prev_SM_RingStone_1.height"
+      ]
+    },
+    {
+      "check": "object.Prev_SM_Cabin.height",
+      "op": ">=",
+      "value": 790,
+      "label": "/Game/Meshes/Yard/Arch/SM_Cabin loads at real size (manifest 801.6 cm)"
+    },
+    {
+      "check": "object.Prev_SM_Cabin.height",
+      "op": "<=",
+      "value": 812,
+      "label": "cabin not rescaled"
+    },
+    {
+      "check": "object.Prev_SM_HeavyBag.height",
+      "op": ">=",
+      "value": 110,
+      "label": "/Game/Meshes/Yard/Props/SM_HeavyBag loads (114.4 cm)"
+    },
+    {
+      "check": "object.Prev_SM_Fence_Post.height",
+      "op": ">=",
+      "value": 110,
+      "label": "fence post loads (115.2 cm)"
+    },
+    {
+      "camera": "props"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "props"
+    },
+    {
+      "camera": "arch"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "arch"
+    },
+    {
+      "camera": "cabin"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "cabin"
+    }
+  ]
+}
