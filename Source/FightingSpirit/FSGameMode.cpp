@@ -18,7 +18,7 @@ AFSGameMode::AFSGameMode()
 
 TArray<FString> AFSGameMode::DefaultAreaCandidates()
 {
-	return { TEXT("training_yard"), TEXT("farmstead") };
+	return { TEXT("training_yard") };   // then the flat test ground
 }
 
 void AFSGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)

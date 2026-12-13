@@ -9,7 +9,7 @@ class AFSAreaBuilder;
 /**
  * Default game mode (Config/DefaultEngine.ini GlobalDefaultGameMode). The map is the empty
  * /Engine/Maps/Entry; InitGame builds the area from Content/Data/Areas/<area>.json before the
- * player spawns. Area choice: the running scenario's "area", else training_yard (else farmstead),
+ * player spawns. Area choice: the running scenario's "area", else training_yard,
  * else a flat 100 x 100 m test ground.
  */
 UCLASS()

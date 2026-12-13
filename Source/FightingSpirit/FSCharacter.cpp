@@ -51,6 +51,9 @@ AFSCharacter::AFSCharacter()
 	Move->MaxWalkSpeed = FSTuning::WalkSpeed;
 	Move->JumpZVelocity = FSTuning::JumpZVelocity;
 	Move->AirControl = 0.35f;
+	// Unpossessed fighters (training dummies, test worlds) still need gravity/walking physics;
+	// without this their movement mode stays MOVE_None and Launch()/falling do nothing.
+	Move->bRunPhysicsWithNoController = true;
 
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> MeshFinder(FSCharacterAssets::Mesh);
 	static ConstructorHelpers::FClassFinder<UAnimInstance> AnimFinder(FSCharacterAssets::AnimClass);
@@ -271,8 +274,8 @@ void AFSCharacter::OnKiChargeCompleted(const FInputActionValue&)
 {
 	if (AbilitySystem)
 	{
-		FGameplayTagContainer Tags(FFSTags::KiCharge());
-		AbilitySystem->CancelAbilities(&Tags);
+		FGameplayTagContainer CancelTags(FFSTags::KiCharge());
+		AbilitySystem->CancelAbilities(&CancelTags);
 	}
 }
 

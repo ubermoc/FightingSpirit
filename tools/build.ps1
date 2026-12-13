@@ -55,7 +55,8 @@ if ($SkipTests) { Write-Output "UNIT skipped"; exit 0 }
 $logFile = Join-Path $ProjectDir "Saved\Logs\FightingSpirit.log"
 $tlog = Join-Path $OutDir "unit-stdout.log"
 $t1 = Get-Date
-$targs = '"{0}" -ExecCmds="Automation RunTests {1}" -testexit="Automation Test Queue Empty" -unattended -nullrhi -nosound -nosplash -nopause -stdout -NoLogTimes' -f $U, $TestFilter
+$pre = $TestFilter.TrimEnd('.') + "."
+$targs = '"{0}" -ExecCmds="Automation RunTests {1}" -testexit="Automation Test Queue Empty" -unattended -nullrhi -nosound -nosplash -nopause -stdout -NoLogTimes' -f $U, $pre
 $proc = Start-Process -FilePath $EditorCmd -ArgumentList $targs -RedirectStandardOutput $tlog -RedirectStandardError ($tlog + ".err") -PassThru -WindowStyle Hidden
 $timedOut = -not $proc.WaitForExit($TestTimeoutMin * 60 * 1000)
 Stop-Tree $proc
@@ -75,6 +76,9 @@ if ($pass.Count + $fail.Count -eq 0) {
   $pass = @([regex]::Matches([string]$ltext, 'Result=\{Success\}') | ForEach-Object { "?" })
   $fail = @([regex]::Matches([string]$ltext, 'Result=\{Fail\}') | ForEach-Object { "?" })
 }
+# RunTests matches substrings anywhere in the path (e.g. 'FS' hits Audio...AnalyzeSoundWaves); count only our tree.
+$pass = @($pass | Where-Object { $_ -eq "?" -or $_.StartsWith($pre) })
+$fail = @($fail | Where-Object { $_ -eq "?" -or $_.StartsWith($pre) })
 $total = $pass.Count + $fail.Count
 Write-Output ("UNIT {0}/{1}   ({2})" -f $pass.Count, $total, $OutDir)
 $fail | Select-Object -First 15 | ForEach-Object { Write-Output "  FAILED $_" }

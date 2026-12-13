@@ -220,7 +220,12 @@ UFSAbility_LightAttack::UFSAbility_LightAttack()
 {
 	SetAssetTags(FGameplayTagContainer(FFSTags::MeleeLight()));
 	ActivationOwnedTags.AddTag(FFSTags::StateAttacking());
-	ActivationBlockedTags.AddTag(FFSTags::StateCharging());
+	// Attacking out of a ki charge interrupts the charge (instead of being blocked by it): a release
+	// of KiCharge and an Attack press arriving in the same input frame must still swing.
+	CancelAbilitiesWithTag.AddTag(FFSTags::KiCharge());
+	// A press during the swing starts the next hit of the string (restarts this instance);
+	// without this, presses inside LightAttackDuration are rejected and the combo never advances.
+	bRetriggerInstancedAbility = true;
 }
 
 void UFSAbility_LightAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,

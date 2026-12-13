@@ -517,8 +517,11 @@ void AFSAreaBuilder::SpawnEnvironment(const FFSAreaEnv& Env)
 		PPV->bUnbound = true;
 		PPV->Priority = 10.f;
 		FPostProcessSettings& S = PPV->Settings;
-		// Fixed exposure: manual mode, no physical camera (EV100 = 0) and a bias of -exposure_ev,
-		// i.e. the image is exposed as for a fixed EV100 = exposure_ev.
+		// Contract 3a: env.exposure_ev = manual EV100, auto exposure off. Manual mode with the
+		// physical camera disabled exposes for EV100 = 0; the engine then multiplies by
+		// 2^AutoExposureBias, so a bias of -exposure_ev gives exactly EV100 = exposure_ev
+		// (PostProcessEyeAdaptation.cpp CalculateManualAutoExposure). The sun is
+		// UDirectionalLightComponent::Intensity = env.sun_intensity in lux.
 		S.bOverride_AutoExposureMethod = true;
 		S.AutoExposureMethod = EAutoExposureMethod::AEM_Manual;
 		S.bOverride_AutoExposureApplyPhysicalCameraExposure = true;

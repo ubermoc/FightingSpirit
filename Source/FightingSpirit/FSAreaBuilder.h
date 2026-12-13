@@ -21,7 +21,7 @@ struct FIGHTINGSPIRIT_API FFSAreaEnv
 	float FogDensity = 0.02f;
 	float FogHeightFalloff = 0.2f;
 	FLinearColor FogColor = FLinearColor(0.75f, 0.8f, 0.85f);
-	float ExposureEV = 1.5f;              // fixed EV100 (auto-exposure min = max)
+	float ExposureEV = 1.5f;              // manual-exposure EV100 (auto exposure off)
 };
 
 struct FIGHTINGSPIRIT_API FFSAreaMaterial

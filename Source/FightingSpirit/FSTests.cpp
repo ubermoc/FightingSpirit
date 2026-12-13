@@ -8,6 +8,8 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "FSAbilities.h"
 #include "FSAreaBuilder.h"
@@ -314,6 +316,13 @@ bool FFSGasDashTest::RunTest(const FString& Parameters)
 	ASC->CancelAbilities(&KiTags);
 	AddErrorIfFalse(!ASC->HasMatchingGameplayTag(FFSTags::StateCharging()), TEXT("charge ends on cancel"));
 	AddErrorIfFalse(FMath::IsNearlyEqual(C->GetCharacterMovement()->MaxWalkSpeed, FSTuning::WalkSpeed), TEXT("walk speed restored"));
+
+	// Attacking out of a charge interrupts it.
+	ASC->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::KiCharge()));
+	const bool bAttackFromCharge = ASC->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::MeleeLight()));
+	AddErrorIfFalse(bAttackFromCharge, TEXT("light attack activates while charging"));
+	AddErrorIfFalse(!ASC->HasMatchingGameplayTag(FFSTags::StateCharging()), TEXT("attack cancels the ki charge"));
+	AddErrorIfFalse(FMath::IsNearlyEqual(C->GetCharacterMovement()->MaxWalkSpeed, FSTuning::WalkSpeed), TEXT("walk speed restored after attack-cancel"));
 	return true;
 }
 
@@ -356,6 +365,13 @@ bool FFSGasDamageTest::RunTest(const FString& Parameters)
 	double TagAttacking = 0;
 	Attacker->GetDebugNumber(TEXT("tag.State.Attacking"), TagAttacking);
 	AddErrorIfFalse(TagAttacking == 1, TEXT("debug tag.State.Attacking"));
+
+	// A second press during the swing chains the string (combo 2, second hit lands).
+	const bool bSecond = Src->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::MeleeLight()));
+	AddErrorIfFalse(bSecond, TEXT("second light attack activates during the swing"));
+	Attacker->GetDebugNumber(TEXT("hits_dealt"), Dealt);
+	Attacker->GetDebugNumber(TEXT("combo"), Combo);
+	AddErrorIfFalse(Dealt == 2 && Combo == 2, FString::Printf(TEXT("after 2nd press: hits dealt %g combo %g"), Dealt, Combo));
 	return true;
 }
 
