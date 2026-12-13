@@ -2,39 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 13 (area)
-- Area round on the R12 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
-  (loop/runs/build-20261212-213540); baseline VISUAL SCORE 61.89, both target scenarios PASS
-  (loop/runs/20261212-213613). Cropped and analysed the 4 worst cells side by side with the reference:
-  bottom-centre-right (0.47) had three giant bright smooth ellipsoid bushes on the near side of the front
-  fence where the reference has open mown grass with yellow flowers and ONE dark leafy clump on the fence
-  line; every fence line rendered cool grey vs the reference's warm weathered brown split-rail.
-- Fixed in Content/Data/Areas/training_yard.py only (generator + regenerated JSON, 412 objects, 34
-  materials, reprojection mean 4.3 px unchanged):
-  1. Bush clump: deleted the three stray foreground entries ((580,690)/(650,715)/(740,745)); the clump is
-     now two overlapping ~1 m spheres at back-projected px (610,668)/(648,680) with tops at row ~610-620,
-     sitting on the fence line like the reference clump. New material "bush" = (0.13,0.18,0.03) dark
-     yellow-green: "foliage" renders the clump area (186,188,101) too bright and "foliage_dark" has B~G so
-     it renders teal-blue; the reference clump is G >> B (lit ~(140,150,80), shaded ~(60,70,25)).
-  2. Fence wood: new material "fence_wood" = (0.44,0.32,0.2) roughness 0.9 on every build_fence_line
-     post+rail (was the desaturated shared "wood" (0.46,0.38,0.29) which renders cool grey against the
-     reference's warm rails ~(170,150,110)-(220,200,170)). Cabin/porch/gable keep "wood" untouched.
-- A/B trail (runs are pixel-deterministic): 2-sphere clump + fence_wood with foliage_dark -> 62.05;
-  same with "bush" (0.16,0.21,0.05) -> 62.05; 3-lobe ragged clump (wpx 45) + darker bush -> 61.96
-  (lobes cost 0.09 - REVERTED); 2-sphere wpx 55 + darker bush -> 62.00; final 2-sphere wpx 60 + bush
-  (0.13,0.18,0.03) -> 62.04 = NEW BEST (previous best 61.95, baseline 61.89, floor 60.95). Worst cell
-  bottom-centre-right 0.47 -> 0.46 (residual is now the lollipop orchard/backdrop silhouettes, S5 work);
-  bottom-centre-left 0.36 -> 0.35. Visual check: fg_zoom crop of the final render shows dark leafy-green
-  spheres on the warm-brown fence line, matching the reference's clump placement and tone.
-- Proof: extended Content/Data/Scenarios/area_refcam.json with 7 checks pinning the clump -
-  screen.Bush_17.u in [0.40,0.52] (ref clump u~0.45), screen.Bush_17.v in [0.74,0.92] (on the fence
-  line, not floating), screen.Bush_18.onscreen == 1 (two-lobe clump), object.Bush_17.height in [90,115]
-  (~1 m ref shrub, under the rails). Measured u/v/heights match the generator's own projection to <1e-3.
-- tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-214541); tools\build.ps1 BUILD OK + UNIT 9/9
-  (loop/runs/build-20261212-214604); proportions PASS (player 175.5, door 203, rail 95, fence 115,
-  bag min_z 90 / h 110, ring 650). No C++ touched, no build-log entry. No commit (loop policy).
-- Next: S1 remainder - deck plank lines / porch read (top-10 #4/#5), pergola open structure (#8);
-  S3/S5 texture work for crowns/hills/orchard (#2/#3); top-10 #9 gravel drive edging.
 ## Round 14 (build)
 - Build round on the R13 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
   (loop/runs/build-20261212-214913); baseline VISUAL SCORE 62.04 (loop/runs/20261212-214541),
@@ -937,3 +904,21 @@ ock_wall is the owner-note pick.
   boundary. proportions green (door 203.5, rail 140, fence 115.2, bag bottom 85 vs 175.4 Manny).
 - No C++ / FSTuning.h change. Nothing committed.
 - Next: owner item 3, LAWN COLOUR (sunlit yellow-green #8fa252; longer yellower meadow tufts on fields/slopes).
+
+## Round 53 (review) - 2026-12-13
+- No game code changed. BUILD OK + UNIT 27/27 (build-20261213-104934); -All 13/13 PASS
+  (loop/runs/20261213-105006), VISUAL 63.01 == R52 (deterministic), known_red empty, console clean
+  (52 editor widget-factory warnings only; no "Movable" warnings - the R51 fix holds).
+- Opened all 22 screenshots + compare.png. What I saw: refcam is close to the reference (layout, palette,
+  real meshes all read); worst cells upper-left 0.47 "render too bright" + upper-centre-left 0.42 "too
+  blue/cool" = light tan roof + blue-grey sky + the lumpy stone-disc chimney standing too tall; wear_bag.png
+  and lawn_closeup.png show the R52 dirt patches as a PINK-PURPLE mottled slab (wrong hue at ground level);
+  the pergola casts a hard triangular shadow across the sand ring (refcam/overview/walk_ring); smoke/
+  walk_ring/proportions confirm the neon shard bushes at ground level; garden_plot.png shows pale teal
+  cabbages + pink flower blobs between the cabbage rows; overview shows the lawn cross-hatch + slab-flat
+  gravel; gas_*/fighter_tom/yard_meshes all healthy (props at rest, Tom 187.8 cm, Manny 175.4).
+- fix_plan top-10 rewritten from these observations (R53 status on top); lessons.md compacted to 109 lines
+  (merged R12/R21 shadow-flag, R43/R48 ridge-layer and R52 patch duplicates); no stale lessons dropped.
+- needs-owner: appended a status line (no new judgement calls; noted the two competing "NEXT JOB" owner
+  notes - the top note's own precedence clause resolves it to photo-likeness until critic 8.5).
+- Next: owner photo-likeness item 3, LAWN COLOUR (#8fa252 sunlit / yellower meadow tufts), as an area round.

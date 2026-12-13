@@ -34,3 +34,13 @@ The runner also appends flaky-scenario quarantine notes and convergence sign-off
   S9 (combo/dash/hit-reactions/guard/walk wired R42-R46) - so the round fell back to its stated review job.
   Remaining look delta is geometry (horizon hill shapes, bush leaf-card mesh, ring stone mesh); the remaining
   S-list gaps are S6 (props as GAS targets) and S7 (talents) - both proceed without owner input.
+- 2026-12-13 (round 53 review): no new judgement calls. Status: (a) refcam pitch (25-30 deg DESIGN vs -13 deg
+  photo geometry) - still open, photo geometry in force; (b) wing-chun dummy restyle - still awaiting owner
+  confirmation; (c) MetaHuman base (mhc_base.mhpkg) still needs the owner's editor MetaHuman plugin import if
+  a Tom-driven playable fighter is wanted; (d) sign-off - the owner raised the bar to critic 8.5 on 3 kept
+  area rounds + score_target 85; VISUAL is 63.01 and the worst cells are geometry/hue work (see fix_plan
+  top-10), so convergence remains far and proceeds without owner input. (e) FYI only, no action taken:
+  owner-notes now carries TWO "NEXT JOB" notes that both claim priority "whatever the round's job label"
+  (2026-12-13 10:00 photo-likeness at the TOP vs GAMEPLAY S6/S7 below it). The top note's own precedence
+  clause ("This overrides the GAMEPLAY / FIGHTERS / TEXTURES notes below") resolves it - photo-likeness is
+  being followed; tell us if you meant the other order.

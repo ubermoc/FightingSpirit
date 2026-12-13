@@ -305,3 +305,36 @@
   min_z 90 / h 110, ring 650). No build-log entry needed (FSTuning.h untouched). No commit (loop policy).
 - Next: S1 remainder - deck plank lines / porch read (top-10 #4/#5), pergola open structure (#8);
   S3/S5 texture work for crowns/hills/orchard (#2/#3).
+## Round 13 (area)
+- Area round on the R12 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
+  (loop/runs/build-20261212-213540); baseline VISUAL SCORE 61.89, both target scenarios PASS
+  (loop/runs/20261212-213613). Cropped and analysed the 4 worst cells side by side with the reference:
+  bottom-centre-right (0.47) had three giant bright smooth ellipsoid bushes on the near side of the front
+  fence where the reference has open mown grass with yellow flowers and ONE dark leafy clump on the fence
+  line; every fence line rendered cool grey vs the reference's warm weathered brown split-rail.
+- Fixed in Content/Data/Areas/training_yard.py only (generator + regenerated JSON, 412 objects, 34
+  materials, reprojection mean 4.3 px unchanged):
+  1. Bush clump: deleted the three stray foreground entries ((580,690)/(650,715)/(740,745)); the clump is
+     now two overlapping ~1 m spheres at back-projected px (610,668)/(648,680) with tops at row ~610-620,
+     sitting on the fence line like the reference clump. New material "bush" = (0.13,0.18,0.03) dark
+     yellow-green: "foliage" renders the clump area (186,188,101) too bright and "foliage_dark" has B~G so
+     it renders teal-blue; the reference clump is G >> B (lit ~(140,150,80), shaded ~(60,70,25)).
+  2. Fence wood: new material "fence_wood" = (0.44,0.32,0.2) roughness 0.9 on every build_fence_line
+     post+rail (was the desaturated shared "wood" (0.46,0.38,0.29) which renders cool grey against the
+     reference's warm rails ~(170,150,110)-(220,200,170)). Cabin/porch/gable keep "wood" untouched.
+- A/B trail (runs are pixel-deterministic): 2-sphere clump + fence_wood with foliage_dark -> 62.05;
+  same with "bush" (0.16,0.21,0.05) -> 62.05; 3-lobe ragged clump (wpx 45) + darker bush -> 61.96
+  (lobes cost 0.09 - REVERTED); 2-sphere wpx 55 + darker bush -> 62.00; final 2-sphere wpx 60 + bush
+  (0.13,0.18,0.03) -> 62.04 = NEW BEST (previous best 61.95, baseline 61.89, floor 60.95). Worst cell
+  bottom-centre-right 0.47 -> 0.46 (residual is now the lollipop orchard/backdrop silhouettes, S5 work);
+  bottom-centre-left 0.36 -> 0.35. Visual check: fg_zoom crop of the final render shows dark leafy-green
+  spheres on the warm-brown fence line, matching the reference's clump placement and tone.
+- Proof: extended Content/Data/Scenarios/area_refcam.json with 7 checks pinning the clump -
+  screen.Bush_17.u in [0.40,0.52] (ref clump u~0.45), screen.Bush_17.v in [0.74,0.92] (on the fence
+  line, not floating), screen.Bush_18.onscreen == 1 (two-lobe clump), object.Bush_17.height in [90,115]
+  (~1 m ref shrub, under the rails). Measured u/v/heights match the generator's own projection to <1e-3.
+- tools\test.ps1 -All 6/6 PASS (loop/runs/20261212-214541); tools\build.ps1 BUILD OK + UNIT 9/9
+  (loop/runs/build-20261212-214604); proportions PASS (player 175.5, door 203, rail 95, fence 115,
+  bag min_z 90 / h 110, ring 650). No C++ touched, no build-log entry. No commit (loop policy).
+- Next: S1 remainder - deck plank lines / porch read (top-10 #4/#5), pergola open structure (#8);
+  S3/S5 texture work for crowns/hills/orchard (#2/#3); top-10 #9 gravel drive edging.
