@@ -44,14 +44,14 @@
     {
       "check": "object.Porch_Rail.max_z",
       "op": ">=",
-      "value": 115,
-      "label": "R21: porch rail top >= 115 (top rail sits ~95 cm above the 30 cm porch floor)"
+      "value": 130,
+      "label": "porch rail top >= 130 (85 cm rail above the 45 cm SM_Cabin porch floor)"
     },
     {
       "check": "object.Porch_Rail.max_z",
       "op": "<=",
-      "value": 135,
-      "label": "R21: porch rail top <= 135 (rail ~95 cm, open post-and-rail design)"
+      "value": 150,
+      "label": "porch rail top <= 150 (105 cm rail above the 45 cm porch floor)"
     },
     {
       "check": "object.Fence_Front_Post_1.height",

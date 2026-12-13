@@ -297,6 +297,99 @@ def mesh_mat(path, tint):
         MATERIALS[path] = {"color": list(src["color"]), "roughness": src.get("roughness", 0.9)}
     return path
 
+# ----------------------------------------------------------------------------------------------
+# Visuals overhaul (owner 2026-12-13): yard ARCHITECTURE = own procedural Blender meshes
+# (scripts/blender/arch/*.py -> Content/Data/import_yard_meshes.py -> /Game/Meshes/Yard/Arch), with
+# their own per-slot MI_<slot> materials ("native": true). They replace the primitive cabin, side
+# deck, fences + gate, pergola frame/roof and stepping stones.
+# ARCH_BOUNDS = mesh-local bounds in UE axes (cm) from the import report (import_yard_meshes_out.json
+# "min_cm"/"max_cm"; Blender +Y -> UE -Y, so every mesh's FRONT is UE +Y). place_mesh() turns a
+# pivot placement into FSAreaBuilder's (bounds-centre pos, size) contract at real size.
+# ----------------------------------------------------------------------------------------------
+ARCH = "/Game/Meshes/Yard/Arch/"
+ARCH_BOUNDS = {
+    "SM_Cabin": ((-443.5, -428.0, -1.3), (733.5, 589.6, 800.3)),
+    "SM_Cabin_Door": ((-127.1, 294.0, 46.0), (-37.9, 304.0, 249.5)),
+    "SM_Cabin_PorchRail": ((-398.5, 303.5, 45.0), (398.5, 496.5, 140.0)),
+    "SM_SideDeck": ((-253.9, -175.0, 0.0), (306.0, 231.0, 40.2)),
+    "SM_Pergola": ((-283.2, -220.8, -0.1), (278.1, 238.4, 299.2)),
+    "SM_Fence_Post": ((-8.3, -6.9, -0.1), (7.7, 8.6, 115.1)),
+    "SM_Fence_SplitRail_2": ((-7.9, -9.6, -0.1), (253.0, 7.3, 114.9)),
+    "SM_Fence_SplitRail_3": ((-7.0, -7.7, -0.1), (253.0, 8.0, 115.0)),
+    "SM_Gate_Plank": ((-2.0, -1.2, 4.0), (99.9, 5.0, 110.2)),
+    "SM_SteppingStone_1": ((-22.5, -23.2, -6.0), (21.0, 23.4, 3.4)),
+    "SM_SteppingStone_2": ((-25.4, -23.8, -6.0), (25.0, 24.7, 3.4)),
+    "SM_SteppingStone_3": ((-21.8, -25.0, -6.0), (22.4, 22.8, 3.4)),
+    "SM_SteppingStone_4": ((-23.5, -24.5, -6.0), (22.3, 25.7, 3.4)),
+}
+# arch meshes whose rotated bounds also clear the lawn scatter (fence bays / posts stay grassy)
+ARCH_GRASS_EXCLUDE = ("SM_Cabin", "SM_SideDeck", "SM_Pergola", "SM_SteppingStone_")
+
+
+# The imported MI_<slot> tints are the brief's sRGB hexes, which render ~2x too dark under this scene's
+# calibrated sun/EV (first mesh render: walls/fence/chimney read near-black-brown vs the ref's light
+# weathered grey-brown). Per-slot overrides swap the wood/stone/roof slots to area materials on the SAME
+# M_FS_Textured scans + tiling, tinted with the scene-calibrated means used by the old primitives
+# (wood_cabin, shingle, fieldstone, wood_deck, fence_wood); trim, glass, metal, backing, thatch stay native.
+ARCH_SLOT_MATS = {
+    "wood_siding":     {"color": [0.46, 0.38, 0.29], "roughness": 0.85, "texture": "T_CabinSiding", "tiling_cm": 200},
+    "roof_shingle":    {"color": [0.34, 0.24, 0.17], "roughness": 0.9, "texture": "T_RoofShingle", "tiling_cm": 290},
+    "stone_chimney":   {"color": [0.42, 0.39, 0.34], "roughness": 0.95, "texture": "T_ChimneyStone", "tiling_cm": 200},
+    "wood_deck":       {"color": [0.62, 0.48, 0.37], "roughness": 0.8, "texture": "T_DeckPlanks", "tiling_cm": 180},
+    "wood_post":       {"color": [0.46, 0.36, 0.25], "roughness": 0.85, "texture": "T_FencePost", "tiling_cm": 100},
+    "wood_fence_post": {"color": [0.44, 0.32, 0.2], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100},
+    "wood_rail":       {"color": [0.44, 0.32, 0.2], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100},
+    "wood_gate":       {"color": [0.44, 0.32, 0.2], "roughness": 0.9, "texture": "T_FenceRail", "tiling_cm": 100},
+}
+ARCH_MESH_SLOTS = {
+    "SM_Cabin": ("wood_siding", "roof_shingle", "stone_chimney", "wood_deck", "wood_post"),
+    "SM_Cabin_PorchRail": ("wood_post",),
+    "SM_SideDeck": ("wood_deck", "wood_post"),
+    "SM_Pergola": ("wood_post", "wood_rail"),
+    "SM_Fence_Post": ("wood_fence_post",),
+    "SM_Fence_SplitRail_2": ("wood_fence_post", "wood_rail"),
+    "SM_Fence_SplitRail_3": ("wood_fence_post", "wood_rail"),
+    "SM_Gate_Plank": ("wood_gate",),
+}
+
+
+def arch_mat(mesh):
+    """Native material key for an arch mesh (imported MI_<slot> materials + calibrated slot overrides)."""
+    path = ARCH + mesh
+    if path not in MATERIALS:
+        m = {"color": [1.0, 1.0, 1.0], "roughness": 0.85, "native": True}
+        slots = {}
+        for s in ARCH_MESH_SLOTS.get(mesh, ()):
+            MATERIALS.setdefault("arch_" + s, dict(ARCH_SLOT_MATS[s]))
+            slots[s] = "arch_" + s
+        if slots:
+            m["slots"] = slots
+        MATERIALS[path] = m
+    return path
+
+
+def rot_z(yaw, p):
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    return (p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2])
+
+
+def place_mesh(name, mesh, pivot, yaw, scale=(1.0, 1.0, 1.0), collide=True):
+    """Place an arch mesh by its PIVOT (world xy[z], yaw). FSAreaBuilder positions a mesh by its world
+    bounds centre and scales each LOCAL axis to `size` (Loc = pos - Rot(origin * scale)), so pos =
+    pivot + Rz(yaw)(local bounds centre * scale) and size = local bounds size * scale, for any yaw."""
+    mn, mx = ARCH_BOUNDS[mesh]
+    size = [(mx[i] - mn[i]) * scale[i] for i in range(3)]
+    c = rot_z(yaw, [(mx[i] + mn[i]) / 2 * scale[i] for i in range(3)])
+    pz = pivot[2] if len(pivot) > 2 else 0.0
+    return add("cube", (pivot[0] + c[0], pivot[1] + c[1], pz + c[2]), size, arch_mat(mesh), (0, yaw, 0), name, collide)
+
+
+def mesh_point(pivot, yaw, p):
+    """World point of a mesh-local point (for expectations / dependent placements)."""
+    q = rot_z(yaw, p)
+    return [pivot[0] + q[0], pivot[1] + q[1], (pivot[2] if len(pivot) > 2 else 0.0) + q[2]]
+
+
 ENV = {
     # warm sun from back-left: light travels toward camera-right (yaw 135), 32 deg above horizon.
     # R1: 14 deg + EV 1.5 rendered ~4x too dark with shadows covering the right half (score 28 -> 55 after fix)
@@ -402,128 +495,62 @@ def build_ground():
     far_c = [a[0] + nx * 250, a[1] + ny * 250]
     near_c = [far_c[0] + ux * 2600, far_c[1] + uy * 2600]
     seg_box("GravelDrive", far_c, near_c, 1.0, 500, 2, "gravel", collide=False)
-    # stepping-stone path: porch steps -> drive, and gate -> foreground
+    # stepping-stone path (brief 4: flat irregular ~45 cm slabs): porch steps -> drive, and gate ->
+    # foreground. Overhaul: the four SM_SteppingStone meshes (6 cm buried, top 3 cm proud), yaw jittered.
+    def stone(name, px, k):
+        place_mesh(name, f"SM_SteppingStone_{k % 4 + 1}", backproject(px), (k * 37) % 90 - 45 + YARD_YAW, collide=False)
+    k = 0
     for px in [(150, 556), (180, 551), (212, 560)]:
-        add("cylinder", backproject(px, 1.5), (60, 50, 3), "path_stone", name=nxt("PathStone"), collide=False)
+        stone(nxt("PathStone"), px, k)
+        k += 1
     for px in [(500, 648), (470, 660), (440, 676), (410, 690), (430, 708)]:
         if px == PICKS["PathStone_Start"]:
-            add("cylinder", backproject(px, 1.5), (70, 60, 3), "path_stone", name="PathStone_Start", collide=False)
+            stone("PathStone_Start", px, k)
             expect("PathStone_Start", [*backproject(px)[:2], 0])
         else:
-            add("cylinder", backproject(px, 1.5), (60, 50, 3), "path_stone", name=nxt("PathStone"), collide=False)
+            stone(nxt("PathStone"), px, k)
+        k += 1
+
+
+# Hero cabin = SM_Cabin (+ SM_Cabin_Door, SM_Cabin_PorchRail; all three share ONE pivot = ground centre
+# of the 8 x 6 m enclosed footprint). Mesh-local (UE axes): walls x +-400, y +-300, porch to y +500
+# (front = +Y), ridge along X at y=0 (36 deg, one slope over cabin + porch), gable + fieldstone
+# chimney on +X, rear wing + stoop behind it (x 400..700, y -90..-390), porch floor 45 cm, steps at the
+# left-front. CABIN_YAW aims the front at the camera (+Y -> -yard axis) with +X toward the deck; the
+# extra 3 deg and the pivot come from a least-squares fit of the mesh's porch posts, eaves and chimney
+# base to the picks (yaw 124 -> 127 halves the FL post / eave error). The mesh
+# is real-size (ridge ~6.2 m, chimney top ~7.75 m): the old 5.4 m apex / 6.15 m chimney picks were
+# height GUESSES, so Cabin_Apex_R / Chimney_Top keep a ~45 / ~75 px residual (verify()).
+CABIN_YAW = YARD_YAW + 93.0
+CABIN_FEATS = {"Porch_Post_FR": (392, 490, 0), "Porch_Post_FL": (-392, 490, 0),
+               "Cabin_Eave_FL": (-440, 540, 225), "Cabin_Eave_FR": (440, 540, 225),
+               "Cabin_Apex_R": (440, 0, 625), "Chimney_Base": (445, 70, 0), "Chimney_Top": (440, 0, 775)}
+DECK_OFFSET = (745.0, 90.0)     # deck pivot in cabin-mesh coords (Blender (745,-90)): back edge at the wing wall
 
 
 def build_cabin():
-    FR = P("Porch_Post_FR")
-    cab = Frame(FR, YARD_YAW)          # x: front->back (depth), y: +right; cabin spans y in [-CW, 0]
-    CW, PD, BD = 730.0, 220.0, 600.0   # CW 730 (was 760): porch-post reprojection   # width along front, porch depth, body depth
-    D = PD + BD
-    EAVE, RIDGE, OVH = 230.0, 540.0, 35.0   # ridge 5.4 m (was 5.6): apex reprojection
-    run = D / 2 + OVH
-    slope = math.degrees(math.atan2(RIDGE - EAVE, run))
-    slope_len = math.hypot(run, RIDGE - EAVE) + 15
-    # body
-    cab.box("Cabin_Body", PD + BD / 2, -CW / 2, 150, BD, CW, 300, "wood_cabin")
-    cab.box("Cabin_Gable_R", D / 2, -6, EAVE + (RIDGE - EAVE) / 2 - 10, D, 12, RIDGE - EAVE - 20, "wood_cabin", shape="prism")
-    cab.box("Cabin_Gable_L", D / 2, -CW + 6, EAVE + (RIDGE - EAVE) / 2 - 10, D, 12, RIDGE - EAVE - 20, "wood_cabin", shape="prism")
-    cab.box("Cabin_Gable_Wall_R", D / 2 + PD / 2, -6, (EAVE) / 2, BD, 12, EAVE, "wood_cabin")
-    # roof slopes (front slope L covers the porch; back slope R)
-    zc = (EAVE + RIDGE) / 2 + 8
-    cab.box("Cabin_Roof_L", D / 2 - run / 2, -CW / 2, zc, slope_len, CW + 70, 14, "shingle", pitch=slope)
-    cab.box("Cabin_Roof_R", D / 2 + run / 2, -CW / 2, zc, slope_len, CW + 70, 14, "shingle", pitch=-slope)
-    cab.box("Cabin_Ridge", D / 2, -CW / 2, RIDGE + 14, 24, CW + 70, 10, "wood_dark")
-    # R15 (critic: steep weathered brown shingle gable): the ref front/back slopes show horizontal
-    # shingle courses; thin darker-warm strips standing ~4 cm proud of each slope read as the course
-    # lines at refcam distance (~3 px) and break the flat-tan slab read. Decorative trim: collide=False.
-    # The gable pitch itself (35 deg) stays: the eave (z=230) and apex (z=540) picks pin it, a 45 deg
-    # gable would move both off the reference pixels (see fix_plan S1 remaining note).
-    NROW = 12
-    for i in range(NROW):
-        t = (i + 1) / (NROW + 1)
-        # The roof slab centreline sits +8 above the eave-ridge line and the pitched 14 cm slab adds
-        # ~8.5 cm more to its top face, so +18 puts the strip ~4 cm proud of the visible top.
-        zc_i = EAVE + t * (RIDGE - EAVE) + 18
-        cab.box(f"Roof_Course_F{i + 1}", D / 2 - run + t * run, -CW / 2, zc_i, 9, CW + 60, 4, "shingle_seam", pitch=slope, collide=False)
-        cab.box(f"Roof_Course_B{i + 1}", D / 2 + run - t * run, -CW / 2, zc_i, 9, CW + 60, 4, "shingle_seam", pitch=-slope, collide=False)
-    # door + windows on the front wall (under the porch) and gable wall
-    cab.box("Cabin_Door", PD - 4, -CW * 0.45, 30 + 203 / 2, 8, 100, 203, "wood_dark")
-    cab.box("Cabin_Window_1", PD - 4, -CW * 0.18, 150, 6, 90, 110, "glass_dark")
-    cab.box("Cabin_Window_2", PD - 4, -CW * 0.78, 150, 6, 90, 110, "glass_dark")
-    cab.box("Cabin_Window_3", PD + 120, 4, 150, 90, 6, 120, "glass_dark")
-    cab.box("Cabin_Window_4", PD + 470, 4, 160, 90, 6, 110, "glass_dark")
-    # porch: floor 30 cm, posts, rail (95 cm above the floor), steps at the left end
-    cab.box("Porch_Floor", PD / 2, -CW / 2, 15, PD, CW, 30, "wood_deck")
-    # R7 (critic): the porch read as a dark recess - 16 cm posts vanish against the shaded wall;
-    # 24 cm posts in the lifted wood_sun give the covered porch its vertical rhythm
-    for i, yy in enumerate([-CW + 15, -CW * 0.66, -CW * 0.33, -15]):
-        cab.box(f"Porch_Post_{i + 1}", 15, yy, 30 + (EAVE - 30) / 2, 24, 24, EAVE - 30, "wood_porch")
-    cab.box("Porch_Beam", 15, -CW / 2, EAVE - 8, 18, CW, 16, "wood_porch")
-    # R21 (critic #1, worst-adjacent upper-left cell): the solid 588x95 rail slab + solid side panel
-    # made the covered porch read as a closed grey box. The reference porch is OPEN: slim square
-    # posts, a thin top rail at ~95 cm with thin vertical balusters and light showing through, steps
-    # at the front. Replace both slabs with top rail + bottom rail + balusters (decorative: no collide).
-    RAIL_Y0, RAIL_Y1 = -CW * 0.42 - 294.0, -CW * 0.42 + 294.0   # front rail spans 588 cm, as before
-    cab.box("Porch_Rail", 12, -CW * 0.42, 120, 8, 588, 10, "wood_porch")       # top edge 125 = 95 above the 30 cm floor
-    cab.box("Porch_Rail_Bottom", 12, -CW * 0.42, 36, 6, 588, 8, "wood_porch", collide=False)
-    for i in range(11):
-        cab.box(f"Porch_Baluster_{i + 1}", 12, RAIL_Y0 + 20 + i * 54.8, 77.5, 5, 5, 75, "wood_porch", collide=False)
-    # side rail (porch right edge, along the cabin wall): open the same way
-    cab.box("Porch_Rail_Side", PD / 2, -6, 120, PD - 30, 8, 10, "wood_porch")
-    cab.box("Porch_RailSide_Bottom", PD / 2, -6, 36, PD - 30, 6, 8, "wood_porch", collide=False)
-    for i in range(4):
-        cab.box(f"Porch_SideBaluster_{i + 1}", 30 + i * 53.0, -6, 77.5, 5, 5, 75, "wood_porch", collide=False)
-    cab.box("Porch_Steps_1", -25, -CW * 0.90, 10, 50, 140, 20, "wood_deck")
-    cab.box("Porch_Steps_2", -5, -CW * 0.90, 20, 30, 140, 20, "wood_deck")
-    # small covered side porch on the back-right corner (behind the chimney)
-    cab.box("Cabin_SidePorch_Roof", D - 110, 90, 255, 200, 180, 10, "shingle", roll=-15)
-    cab.box("Cabin_SidePorch_Post", D - 30, 165, 125, 14, 14, 250, "wood_sun")
-    # chimney on the right gable, centred on the roof span
-    # chimney: base back-projected from its picked ground pixel (local x~432, y~87 = front face, so the
-    # centre is ~60 out of the gable), height from the picked top row 232 -> ~6.1 m, 0.75 m above the ridge
-    CHX, CHY, CHH = 430.0, 60.0, 615.0
-    # R3 (critic): pale fieldstone column ~20% wider at the base (a plinth + wider shaft)
-    # R9: the R8 render read as a wide smooth slab vs the ref's slim stone column -> ~22% narrower
-    cab.box("Chimney_Base", CHX, CHY, 60, 135, 100, 120, "fieldstone")
-    cab.box("Chimney", CHX, CHY, (CHH + 120) / 2, 105, 85, CHH - 120, "fieldstone")
-    cab.box("Chimney_Cap", CHX, CHY, CHH + 10, 125, 95, 20, "stone_light")
-    # flower pots on the porch / deck edge
-    for i, (x, y) in enumerate([(40, -CW * 0.95), (PD + BD - 60, 120)]):
-        cab.box(f"Porch_Pot_{i + 1}", x, y, 50 if i == 0 else 60, 40, 40, 40, "flowers", shape="cylinder", collide=False)
-    # expectations: modelled points vs picks
-    expect("Porch_Post_FR", cab.w(0, 0, 0))
-    expect("Porch_Post_FL", cab.w(0, -CW, 0))
-    expect("Cabin_Gable_BackCorner", cab.w(D, 0, 0))
-    expect("Cabin_Eave_FL", cab.w(-OVH, -CW - 35, EAVE))
-    expect("Cabin_Eave_FR", cab.w(-OVH, 35, EAVE))
-    expect("Cabin_Apex_R", cab.w(D / 2, 35, RIDGE))
-    expect("Chimney_Base", cab.w(CHX, CHY + 45, 0))
-    expect("Chimney_Top", cab.w(CHX, CHY + 45, CHH))
-    return cab
+    fr = P("Porch_Post_FR")
+    off = rot_z(CABIN_YAW, CABIN_FEATS["Porch_Post_FR"])
+    piv = [fr[0] - off[0], fr[1] - off[1], 0.0]       # the mesh's front-right porch post on its pick
+    place_mesh("Cabin_Body", "SM_Cabin", piv, CABIN_YAW)
+    place_mesh("Cabin_Door", "SM_Cabin_Door", piv, CABIN_YAW)          # 203.5 cm leaf (proportions)
+    place_mesh("Porch_Rail", "SM_Cabin_PorchRail", piv, CABIN_YAW)     # 95 cm above the 45 cm floor
+    # flower pot on the porch floor (left end, against the wall)
+    add("cylinder", mesh_point(piv, CABIN_YAW, (-340, 335, 65)), (40, 40, 40), "flowers", name="Porch_Pot_1", collide=False)
+    for n, p in CABIN_FEATS.items():
+        expect(n, mesh_point(piv, CABIN_YAW, p))
+    return piv
 
 
-def build_deck(cab):
-    corners = [P(n) for n in ("Deck_L", "Deck_Front", "Deck_R", "Deck_Back")]
-    c = [sum(p[i] for p in corners) / 4 for i in range(2)]
-    deck = Frame([c[0], c[1], 0], YARD_YAW)
-    DX, DY = 500.0, 420.0   # ~5 x 4 m, 40 cm high
-    deck.box("Deck", 0, 0, 20, DX, DY, 40, "wood_deck")
-    deck.box("Deck_Skirt", -DX / 2 + 3, 0, 15, 6, DY, 30, "wood_dark")
-    # R14 (top-10 #4): the ref deck top is planked - fine dark seams run along the deck's long axis
-    # (parallel to the Front->R edge = local x). Six 5 cm deck_seam strips standing 1 cm proud of the
-    # 40 cm top read as the reference's plank lines at refcam distance (~2 px). Decorative trim:
-    # collide=False (R10 lesson - collision on trim corrupts walk measurements).
-    for i in range(6):
-        y = -175.0 + i * 70.0
-        deck.box(f"Deck_Plank_{i + 1}", 0, y, 40.0, DX - 6, 4, 1.5, "deck_seam", collide=False)
-    s1, s2 = P("Deck_Steps_1"), P("Deck_Steps_2")
-    add("cube", (s1[0], s1[1], 10), (60, 110, 20), "wood_deck", (0, YARD_YAW, 0), "Deck_Steps_1")
-    add("cube", (s2[0], s2[1], 10), (110, 60, 20), "wood_deck", (0, YARD_YAW, 0), "Deck_Steps_2")
-    expect("Deck_L", deck.w(-DX / 2, -DY / 2, 40))
-    expect("Deck_Front", deck.w(-DX / 2, DY / 2, 40))
-    expect("Deck_R", deck.w(DX / 2, DY / 2, 40))
-    expect("Deck_Back", deck.w(DX / 2, -DY / 2, 40))
-    expect("Deck_Steps_1", s1)
-    expect("Deck_Steps_2", s2)
+def build_deck(cab_piv):
+    # brief 2: SM_SideDeck (5 x 3.5 m, 40 cm, planks along the long X axis = cabin right, two step
+    # boxes) at its designed cabin-relative spot, against the rear wing under the stoop. The old
+    # Deck_* picks sit ~2 m further back, which would push the platform into the wing (verify()).
+    piv = mesh_point(cab_piv, CABIN_YAW, (*DECK_OFFSET, 0))
+    place_mesh("Deck", "SM_SideDeck", piv, CABIN_YAW)
+    add("cylinder", mesh_point(piv, CABIN_YAW, (-180, -110, 60)), (40, 40, 40), "flowers", name="Porch_Pot_2", collide=False)
+    for n, p in (("Deck_L", (-250, 175, 40)), ("Deck_Front", (250, 175, 40)), ("Deck_R", (250, -175, 40)), ("Deck_Back", (-250, -175, 40))):
+        expect(n, mesh_point(piv, CABIN_YAW, p))
 
 
 def build_training():
@@ -632,32 +659,27 @@ def _fit_ring_centre():
 
 
 def build_pergola():
-    pts = [P(n) for n in ("Pergola_Post_FL", "Pergola_Post_FR", "Pergola_Post_BL", "Pergola_Post_BR")]
-    c = [sum(p[i] for p in pts) / 4 for i in range(2)]
-    pg = Frame([c[0], c[1], 0], YARD_YAW)
-    DX, DY, HT = 320.0, 400.0, 270.0
-    corners = {"FL": (-DX / 2, -DY / 2), "FR": (-DX / 2, DY / 2), "BL": (DX / 2, -DY / 2), "BR": (DX / 2, DY / 2)}
-    for i, (k, (x, y)) in enumerate(corners.items()):
-        pg.box(f"Pergola_Post_{i + 1}", x, y, (HT - 20) / 2, 16, 16, HT - 20, "wood_sun")
-        expect(f"Pergola_Post_{k}", pg.w(x, y, 0))
-    pg.box("Pergola_Beam_1", -DX / 2, 0, HT - 25, 16, DY + 60, 14, "wood")
-    pg.box("Pergola_Beam_2", DX / 2, 0, HT - 25, 16, DY + 60, 14, "wood")
-    # R36 (S1 remainder "pergola open structure"): the ref pergola roof is a dense slat mat (thin
-    # gaps), the back wall is ~half the post height with open space above it, and the seating is
-    # plank benches/stools on legs. Ours read as a closed shed: 9 sparse slats (grass showed
-    # through the gaps), a 140 cm wall slab and two solid crates. 17 slats at 27.5 cm pitch
-    # (22 cm wide = near-solid mat), wall 108 cm, bench/stool = seat slab + 2 legs, crate gone.
-    for i in range(17):
-        y = -DY / 2 - 20 + i * (DY + 40) / 16
-        pg.box(f"Pergola_Slat_{i + 1}", 0, y, HT - 10, DX + 80, 22, 6, "wood_nocast", collide=False)
-    pg.box("Pergola_Wall", DX / 2 - 10, 0, 54, 8, DY - 20, 108, "wood")
+    # brief 3: SM_Pergola (4 rough round 2.4 m posts at +-180 x +-140, knee braces, log beams/purlins,
+    # sagging pole + brushwood roof, low board back wall on -Y = away from the camera). Pivot = centre
+    # of the 4 post picks; yaw = mean direction of its front/back edges (FL->FR, BL->BR) = mesh +X.
+    pts = {k: P(f"Pergola_Post_{k}") for k in ("FL", "FR", "BL", "BR")}
+    c = [sum(p[i] for p in pts.values()) / 4 for i in range(2)] + [0.0]
+    ex = (pts["FR"][0] - pts["FL"][0] + pts["BR"][0] - pts["BL"][0], pts["FR"][1] - pts["FL"][1] + pts["BR"][1] - pts["BL"][1])
+    yaw = math.degrees(math.atan2(ex[1], ex[0]))
+    place_mesh("Pergola", "SM_Pergola", c, yaw)
+    for k, (x, y) in {"FL": (-180, 140), "FR": (180, 140), "BL": (-180, -140), "BR": (180, -140)}.items():
+        expect(f"Pergola_Post_{k}", mesh_point(c, yaw, (x, y, 0)))
+    # contents stay primitives for now (props pass): bench + stool on legs, buckets. Same pergola-
+    # local layout as before (x = depth toward the back wall, y = right).
+    pg = Frame(c, yaw - 90.0)
+    DX, DY = 280.0, 360.0
     pg.box("Pergola_Bench", -40, -DY / 2 + 60, 42, 45, 120, 8, "wood_sun")
     pg.box("Pergola_Bench_Leg_1", -40, -DY / 2 + 10, 19, 40, 10, 38, "wood_sun")
     pg.box("Pergola_Bench_Leg_2", -40, -DY / 2 + 110, 19, 40, 10, 38, "wood_sun")
     pg.box("Pergola_Stool", -DX / 2 - 60, -DY / 2 + 60, 40, 40, 60, 8, "wood_sun")
     pg.box("Pergola_Stool_Leg_1", -DX / 2 - 60, -DY / 2 + 35, 18, 34, 8, 36, "wood_sun")
     pg.box("Pergola_Stool_Leg_2", -DX / 2 - 60, -DY / 2 + 85, 18, 34, 8, 36, "wood_sun")
-    for i, (x, y) in enumerate([(-10, DY / 2 - 20), (40, DY / 2 + 10), (110, 60)]):
+    for i, (x, y) in enumerate([(-10, DY / 2 - 40), (40, DY / 2 - 10), (90, 60)]):
         pg.box(f"Bucket_{i + 1}", x, y, 17, 32, 32, 34, "bucket_blue" if i == 1 else "wood_sun", shape="cylinder", collide=False)
     # agility / climbing racks beside it
     for n in ("Agility_Rack_1", "Agility_Rack_2"):
@@ -671,47 +693,53 @@ def build_pergola():
         expect(n, p)
 
 
-def build_fence_line(prefix, pixels, spacing=250.0, post_h=115.0, rails=(55.0, 100.0), gaps=()):
+def build_fence_line(prefix, pixels, rails=2, gaps=()):
+    """Split-rail fence along ground pixels (brief 5): SM_Fence_SplitRail_<rails> bays (post at the mesh
+    origin, rails along +X to 250 cm) stretched to fit each segment evenly (~2.5 m), laid END->START so
+    every bay's post sits on its far end; a lone SM_Fence_Post opens the run and every run after a gap
+    (named {prefix}_Post_k; the first one is Fence_Front_Post_1 for 'proportions')."""
+    mesh = f"SM_Fence_SplitRail_{rails}"
     pts = [backproject(px) for px in pixels]
-    k = 0
+    kp = kb = 0
     for si in range(len(pts) - 1):
         a, b = pts[si], pts[si + 1]
-        L = math.hypot(b[0] - a[0], b[1] - a[1])
-        n = max(1, round(L / spacing))
-        for j in range(n + (1 if si == len(pts) - 2 else 0)):
-            t = j / n
-            p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-            k += 1
-            # R9 (top-10 #7): ref split-rail is chunky, the thin 14 cm posts read as lines -> 20 cm
-            # R13: rails/posts in fence_wood (warm weathered brown) instead of desaturated "wood"
-            add("cube", (p[0], p[1], post_h / 2), (20, 20, post_h), "fence_wood", name=f"{prefix}_Post_{k}")
         if si in gaps:
             continue
-        # R19 (worst cell bottom-centre-right): 14x16 rails rendered as pale thick slabs casting a
-        # wide dark shadow wedge; the ref rails are slim weathered boards -> 10x10.
-        # R21: slim boards still wedged the near grass with shadow -> fence_rail (cast_shadow:false).
-        for ri, z in enumerate(rails):
-            add("cube", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), (L, 10, 10), "fence_rail",
-                (0, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0), name=f"{prefix}_Rail_{si + 1}_{ri + 1}")
+        if si == 0 or (si - 1) in gaps:
+            kp += 1
+            place_mesh(f"{prefix}_Post_{kp}", "SM_Fence_Post", a, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        n = max(1, round(L / 250.0))
+        yaw = math.degrees(math.atan2(a[1] - b[1], a[0] - b[0]))      # bay +X points back toward a
+        for j in range(n):
+            t = (j + 1) / n
+            q = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+            kb += 1
+            place_mesh(f"{prefix}_Bay_{kb}", mesh, q, yaw, scale=(L / n / 250.0, 1.0, 1.0))
 
 
 def build_fences():
     # front fence with the plank gate (segment 1 = gate gap)
     build_fence_line("Fence_Front", [(362, 565), (472, 625), (548, 650), (692, 690), (865, 752), (1000, 800)], gaps=(1,))
+    # SM_Gate_Plank: hinge corner at the Gate_L post, leaf along +X to the Gate_R post; the 182 cm
+    # picked opening is spanned by stretching the 100 cm leaf (minus the two half posts).
     gl, gr = P("Gate_L"), P("Gate_R")
-    seg_box("Gate", gl, gr, 60, 6, 110, "wood_sun")
+    gap = math.hypot(gr[0] - gl[0], gr[1] - gl[1])
+    yaw = math.degrees(math.atan2(gr[1] - gl[1], gr[0] - gl[0]))
+    ux, uy = (gr[0] - gl[0]) / gap, (gr[1] - gl[1]) / gap
+    place_mesh("Gate", "SM_Gate_Plank", (gl[0] + ux * 10, gl[1] + uy * 10), yaw, scale=((gap - 20) / 102.0, 1.0, 1.0))
     expect("Gate_L", gl)
     expect("Gate_R", gr)
-    expect("Gate_Top", ((gl[0] + gr[0]) / 2, (gl[1] + gr[1]) / 2, 115), px=(510, TOPS["Gate"]))
-    # yard back fence (behind the bag frame, in front of the garden)
-    build_fence_line("Fence_Back", [(565, 362), (700, 378), (900, 405), (1060, 424), (1290, 452)], spacing=300)
+    expect("Gate_Top", ((gl[0] + gr[0]) / 2, (gl[1] + gr[1]) / 2, 110), px=(510, TOPS["Gate"]))
+    # yard fence (behind the bag frame, in front of the garden): three rails (brief 5)
+    build_fence_line("Fence_Back", [(565, 362), (700, 378), (900, 405), (1060, 424), (1290, 452)], rails=3)
     # left fences near the cabin
-    build_fence_line("Fence_Left", [(0, 447), (128, 413)], spacing=300)
-    build_fence_line("Fence_LeftBack", [(128, 345), (255, 325)], spacing=300)
+    build_fence_line("Fence_Left", [(0, 447), (128, 413)])
+    build_fence_line("Fence_LeftBack", [(128, 345), (255, 325)])
     # pasture fence lines in the background
-    build_fence_line("Fence_FarA", [(265, 222), (560, 200), (700, 190)], spacing=500)
-    build_fence_line("Fence_FarB", [(600, 272), (840, 233)], spacing=450)
-    build_fence_line("Fence_FarC", [(705, 257), (1000, 268), (1344, 300)], spacing=450)
+    build_fence_line("Fence_FarA", [(265, 222), (560, 200), (700, 190)])
+    build_fence_line("Fence_FarB", [(600, 272), (840, 233)])
+    build_fence_line("Fence_FarC", [(705, 257), (1000, 268), (1344, 300)])
 
 
 def build_garden():
@@ -920,8 +948,10 @@ def grass_exclusions():
     ex = []
     for o in OBJ:
         n = o.get("name", "")
-        if n in NO_GRASS_SKIP or n.startswith(NO_GRASS_PREFIX) or o["mat"].startswith("/Game/"):
+        if n in NO_GRASS_SKIP or n.startswith(NO_GRASS_PREFIX):
             continue
+        if o["mat"].startswith("/Game/") and not o["mat"].startswith(tuple(ARCH + m for m in ARCH_GRASS_EXCLUDE)):
+            continue                                   # trees / bushes / fence bays keep their grass
         if abs(o["rot"][0]) > 1 or abs(o["rot"][2]) > 1:
             continue                                   # tilted boards (roof slopes, braces)
         bottom = o["pos"][2] - o["size"][2] / 2
@@ -955,8 +985,8 @@ def build():
     EXPECT.clear()
     _counts.clear()
     build_ground()
-    cab = build_cabin()
-    build_deck(cab)
+    cab_piv = build_cabin()
+    build_deck(cab_piv)
     ring_c = build_training()
     build_pergola()
     build_fences()
