@@ -7,7 +7,7 @@ public class FightingSpirit : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
 		PublicDependencyModuleNames.AddRange(new string[] {
-			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
+			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Slate", "SlateCore", "ApplicationCore",
 			"GameplayAbilities", "GameplayTags", "GameplayTasks",
 			"Json", "JsonUtilities", "ProceduralMeshComponent"
 		});
