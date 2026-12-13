@@ -18,3 +18,8 @@ loop/scores.csv
 loop/dashboard.html
 loop/last_score.json
 loop/last_critic.json
+
+# loop output (made every round; tracked copies kept the owner tree dirty and blocked main fast-forward)
+loop/pictures/
+loop/latest_report.md
+loop/latest_round.png
