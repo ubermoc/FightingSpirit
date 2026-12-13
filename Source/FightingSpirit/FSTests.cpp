@@ -8,6 +8,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "ImageUtils.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInterface.h"
@@ -441,6 +442,65 @@ bool FFSGasDamageTest::RunTest(const FString& Parameters)
 	Attacker->GetDebugNumber(TEXT("hits_dealt"), Dealt);
 	Attacker->GetDebugNumber(TEXT("combo"), Combo);
 	AddErrorIfFalse(Dealt == 2 && Combo == 2, FString::Printf(TEXT("after 2nd press: hits dealt %g combo %g"), Dealt, Combo));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+#if WITH_DEV_AUTOMATION_TESTS
+namespace FSTextureTest
+{
+	struct FView { const uint8* Base = nullptr; int32 SizeX = 0, SizeY = 0, Bpp = 0; };   // slice-0 pixels, contiguous rows
+	inline const uint8* Pixel(const FView& V, int32 X, int32 Y) { return V.Base + Y * V.SizeX * V.Bpp + X * V.Bpp; }
+	/** Mean per-channel abs difference between column (or row) A and column (or row) B. */
+	inline double Diff(const FView& V, int32 A, int32 B, bool bColumn)
+	{
+		int64 Sum = 0;
+		const int32 N = bColumn ? V.SizeY : V.SizeX;
+		for (int32 i = 0; i < N; ++i)
+		{
+			const uint8* P = bColumn ? Pixel(V, A, i) : Pixel(V, i, A);
+			const uint8* Q = bColumn ? Pixel(V, B, i) : Pixel(V, i, B);
+			for (int32 c = 0; c < 3; ++c) { Sum += FMath::Abs(static_cast<int32>(P[c]) - Q[c]); }
+		}
+		return static_cast<double>(Sum) / (N * 3);
+	}
+}
+#endif
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSTextureTilingTest, "FS.Textures.TilingPngs", FSTest::Flags)
+bool FFSTextureTilingTest::RunTest(const FString& Parameters)
+{
+	// Content/Data/gen_textures.py (fix_plan.md S8 step 1) writes seamless 1024x1024 albedo PNGs.
+	// Hard features are phase-shifted off the tile edge, so the wrap seam must be no rougher than the
+	// interior rows/columns; a clipped (non-tiling) generator shows up as a big seam jump instead.
+	using namespace FSTextureTest;
+	for (const TCHAR* Name : { TEXT("T_Wood"), TEXT("T_Shingle"), TEXT("T_Grass"), TEXT("T_Stone") })
+	{
+		const FString Path = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Textures/"), Name) + TEXT(".png");
+		FImage Img;
+		if (!FImageUtils::LoadImage(*Path, Img)) { AddError(FString::Printf(TEXT("load failed: %s"), *Path)); continue; }
+		AddErrorIfFalse(Img.SizeX == 1024 && Img.SizeY == 1024,
+			FString::Printf(TEXT("%s size %dx%d, expected 1024x1024"), Name, Img.SizeX, Img.SizeY));
+		if (Img.SizeX != 1024 || Img.SizeY != 1024) { continue; }
+		const FView V{ Img.RawData.GetData(), Img.SizeX, Img.SizeY, static_cast<int32>(Img.RawData.Num() / (Img.SizeX * Img.SizeY)) };
+		double MaxAdj = 0.0, SumSq = 0.0;
+		for (int32 i = 0; i < 1023; ++i) { MaxAdj = FMath::Max(FMath::Max(MaxAdj, Diff(V, i, i + 1, true)), Diff(V, i, i + 1, false)); }
+		for (int32 y = 0; y < 1024; ++y)
+		{
+			for (int32 x = 0; x < 1024; ++x)
+			{
+				const uint8* P = Pixel(V, x, y);
+				for (int32 c = 0; c < 3; ++c) { const double D = P[c] - 128.0; SumSq += D * D; }
+			}
+		}
+		const double Std = FMath::Sqrt(SumSq / (1024.0 * 1024 * 3));
+		AddErrorIfFalse(Std > 5.0, FString::Printf(TEXT("%s looks flat (std %.1f)"), Name, Std));
+		const double ColWrap = Diff(V, 0, 1023, true);   // column W-1 vs column 0 = the wrap seam
+		const double RowWrap = Diff(V, 0, 1023, false);
+		const double Tol = FMath::Max(15.0, 4.0 * MaxAdj);
+		AddErrorIfFalse(ColWrap <= Tol && RowWrap <= Tol,
+			FString::Printf(TEXT("%s seam not tiling: col %.2f row %.2f > tol %.2f (max adjacent %.2f)"), Name, ColWrap, RowWrap, Tol, MaxAdj));
+		AddInfo(FString::Printf(TEXT("%s: wrap col %.2f row %.2f, max adjacent %.2f, std %.1f"), Name, ColWrap, RowWrap, MaxAdj, Std));
+	}
 	return true;
 }
 
