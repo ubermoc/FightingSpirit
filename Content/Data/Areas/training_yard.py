@@ -68,7 +68,12 @@ def backproject(px, z=0.0, cam=REFCAM):
 
 def height_for_top(base, top_v, cam=REFCAM):
     """Height above `base` (world) whose projection lands on image row top_v."""
-    lo, hi = base[2], base[2] + 1e6
+    # v(z) is monotonic only while the point stays in front of the camera (pitch < 0 means very
+    # high points go BEHIND it and the projection flips), so cap the search there.
+    F = _basis(cam)[0]
+    horiz = (base[0] - cam["pos"][0]) * F[0] + (base[1] - cam["pos"][1]) * F[1]
+    z_max = cam["pos"][2] + horiz / -F[2] if F[2] < 0 else base[2] + 1e6
+    lo, hi = base[2], min(base[2] + 1e6, base[2] + 0.98 * (z_max - base[2]))
     for _ in range(80):
         mid = (lo + hi) / 2
         if project([base[0], base[1], mid], cam)[1] > top_v:
@@ -89,8 +94,8 @@ def width_for_pixels(base, px_w, cam=REFCAM):
 PICKS = {
     # cabin (porch front posts at ground, gable back corner, eave / apex at known heights)
     "Porch_Post_FL": (140, 482), "Porch_Post_FR": (350, 540), "Cabin_Gable_BackCorner": (585, 450),
-    "Cabin_Eave_FL": (102, 382, 230), "Cabin_Eave_FR": (345, 437, 230), "Cabin_Apex_R": (498, 266, 560),
-    "Chimney_Base": (515, 495), "Chimney_Top": (507, 232, 680),
+    "Cabin_Eave_FL": (102, 382, 230), "Cabin_Eave_FR": (345, 437, 230), "Cabin_Apex_R": (498, 266, 540),
+    "Chimney_Base": (515, 495), "Chimney_Top": (507, 232, 615),
     # deck corners at 40 cm
     "Deck_L": (540, 492, 40), "Deck_Front": (690, 545, 40), "Deck_R": (805, 483, 40), "Deck_Back": (650, 435, 40),
     "Deck_Steps_1": (600, 528), "Deck_Steps_2": (762, 515),
@@ -115,46 +120,51 @@ def P(name):
 
 
 # ----------------------------------------------------------------------------------------------
-# Materials: medians sampled from the reference in LINEAR RGB (loop/runs/wsC/sample_colors.py),
-# a few hand-balanced where the sample window caught shadow.
+# Materials: linear RGB albedo. First sampled from the reference (loop/runs/wsC/sample_colors.py), then
+# calibrated per material against the reference through the preview renderer's lighting at EV 1.5
+# (loop/runs/wsC/calib_colors.py; damped, capped at 0.7; soil and thin props hand-set). The in-engine
+# loop should re-check them once UE renders exist (the preview has no GI / tonemapper).
 # ----------------------------------------------------------------------------------------------
 MATERIALS = {
-    "grass":        {"color": [0.20, 0.30, 0.05], "roughness": 0.95},
-    "grass_shade":  {"color": [0.07, 0.10, 0.025], "roughness": 0.95},
-    "pasture":      {"color": [0.36, 0.40, 0.11], "roughness": 0.95},
-    "field_far":    {"color": [0.39, 0.37, 0.12], "roughness": 0.95},
-    "wood":         {"color": [0.16, 0.12, 0.085], "roughness": 0.85},
-    "wood_sun":     {"color": [0.32, 0.20, 0.13], "roughness": 0.85},
-    "wood_deck":    {"color": [0.24, 0.22, 0.20], "roughness": 0.8},
-    "wood_dark":    {"color": [0.06, 0.05, 0.04], "roughness": 0.9},
-    "shingle":      {"color": [0.43, 0.29, 0.20], "roughness": 0.9},
-    "fieldstone":   {"color": [0.17, 0.155, 0.13], "roughness": 0.95},
+    "grass":        {"color": [0.378, 0.36, 0.043], "roughness": 0.95},
+    "grass_shade":  {"color": [0.07, 0.1, 0.025], "roughness": 0.95},
+    "pasture":      {"color": [0.32, 0.341, 0.063], "roughness": 0.95},
+    "field_far":    {"color": [0.337, 0.298, 0.088], "roughness": 0.95},
+    "wood":         {"color": [0.21, 0.17, 0.12], "roughness": 0.85},
+    "wood_sun":     {"color": [0.32, 0.2, 0.13], "roughness": 0.85},
+    "wood_deck":    {"color": [0.40, 0.35, 0.29], "roughness": 0.8},
+    "wood_dark":    {"color": [0.057, 0.057, 0.013], "roughness": 0.9},
+    "shingle":      {"color": [0.56, 0.38, 0.26], "roughness": 0.9},
+    "fieldstone":   {"color": [0.15, 0.12, 0.082], "roughness": 0.95},
     "stone_light":  {"color": [0.45, 0.42, 0.37], "roughness": 0.9},
-    "sand":         {"color": [0.62, 0.44, 0.27], "roughness": 1.0},
-    "gravel":       {"color": [0.27, 0.26, 0.24], "roughness": 1.0},
-    "path_stone":   {"color": [0.40, 0.34, 0.22], "roughness": 0.95},
-    "soil":         {"color": [0.30, 0.20, 0.085], "roughness": 1.0},
-    "crop":         {"color": [0.16, 0.21, 0.035], "roughness": 0.9},
-    "crop_blue":    {"color": [0.20, 0.30, 0.22], "roughness": 0.9},
-    "foliage_dark": {"color": [0.045, 0.065, 0.026], "roughness": 0.9},
-    "foliage":      {"color": [0.13, 0.17, 0.04], "roughness": 0.9},
-    "willow":       {"color": [0.16, 0.22, 0.05], "roughness": 0.9},
-    "foliage_far":  {"color": [0.20, 0.26, 0.22], "roughness": 1.0},
+    "sand":         {"color": [0.66, 0.43, 0.23], "roughness": 1.0},
+    "gravel":       {"color": [0.337, 0.303, 0.237], "roughness": 1.0},
+    "path_stone":   {"color": [0.4, 0.34, 0.22], "roughness": 0.95},
+    "soil":         {"color": [0.32, 0.21, 0.09], "roughness": 1.0},
+    "crop":         {"color": [0.433, 0.511, 0.056], "roughness": 0.9},
+    "crop_blue":    {"color": [0.387, 0.411, 0.106], "roughness": 0.9},
+    "foliage_dark": {"color": [0.231, 0.336, 0.114], "roughness": 0.9},
+    "foliage":      {"color": [0.157, 0.205, 0.019], "roughness": 0.9},
+    "willow":       {"color": [0.299, 0.346, 0.04], "roughness": 0.9},
+    "foliage_far":  {"color": [0.252, 0.344, 0.328], "roughness": 1.0},
     "hills":        {"color": [0.37, 0.44, 0.46], "roughness": 1.0},
     "canvas":       {"color": [0.55, 0.47, 0.36], "roughness": 0.8},
-    "rope":         {"color": [0.34, 0.21, 0.10], "roughness": 0.9},
+    "rope":         {"color": [0.34, 0.21, 0.1], "roughness": 0.9},
     "glass_dark":   {"color": [0.03, 0.03, 0.035], "roughness": 0.3},
-    "flowers":      {"color": [0.75, 0.42, 0.50], "roughness": 0.8},
-    "flowers_y":    {"color": [0.80, 0.60, 0.10], "roughness": 0.8},
-    "metal":        {"color": [0.20, 0.20, 0.21], "roughness": 0.5},
-    "bucket_blue":  {"color": [0.05, 0.15, 0.40], "roughness": 0.6},
+    "flowers":      {"color": [0.7, 0.392, 0.467], "roughness": 0.8},
+    "flowers_y":    {"color": [0.7, 0.525, 0.087], "roughness": 0.8},
+    "metal":        {"color": [0.2, 0.2, 0.21], "roughness": 0.5},
+    "bucket_blue":  {"color": [0.05, 0.15, 0.4], "roughness": 0.6},
 }
 
 ENV = {
     # warm low sun from back-left: light travels toward camera-right (yaw 135), 14 deg above horizon
-    "sun_pitch": -14.0, "sun_yaw": 135.0, "sun_intensity": 6.0, "sun_color": [1.0, 0.90, 0.76],
-    "sky_intensity": 1.0, "fog_density": 0.015, "fog_height_falloff": 0.2, "fog_color": [0.78, 0.82, 0.86],
-    "exposure_ev": 12.0,
+    # Units (orchestrator decision, PLAN 3a): sun_intensity = LUX of the UE directional light,
+    # exposure_ev = manual EV100. 10 lux @ EV100 1.5 puts a sunlit albedo at ~1:1 on screen
+    # (10/pi / (1.2 * 2^1.5) ~= 0.94). Starting point only: the area loop tunes both from real renders.
+    "sun_pitch": -14.0, "sun_yaw": 135.0, "sun_intensity": 10.0, "sun_color": [1.0, 0.90, 0.76],
+    "sky_intensity": 1.0, "fog_density": 0.006, "fog_height_falloff": 0.2, "fog_color": [0.76, 0.78, 0.74],
+    "exposure_ev": 1.5,
 }
 
 # ----------------------------------------------------------------------------------------------
@@ -231,12 +241,18 @@ def build_ground():
                                           ((760, 150), 9000, 6000, "field_far"), ((990, 130), 9000, 5000, "pasture")]):
         add("plane", backproject(px), (sx, sy, 1), m, (0, -8, 0), name=f"Field_{i + 1}", collide=False)
     # gravel drive: lower-left, enters toward the porch steps
-    a, b = backproject((205, 560)), backproject((250, 756))
-    dx, dy = a[0] - b[0], a[1] - b[1]
+    # its right edge runs through picked pixels (215,565) -> (420,756); 5 m wide, it leaves the frame
+    # on the left and toward the camera, and stops at the flower bed in front of the porch
+    a, b = backproject((215, 565)), backproject((420, 756))
+    dx, dy = b[0] - a[0], b[1] - a[1]
     L = math.hypot(dx, dy)
     ux, uy = dx / L, dy / L
-    far_end, near_end = [a[0] + ux * 150, a[1] + uy * 150], [b[0] - ux * 1200, b[1] - uy * 1200]
-    seg_box("GravelDrive", near_end, far_end, 1.0, 520, 2, "gravel", collide=False)
+    nx, ny = uy, -ux                        # perpendicular pointing left (away from the yard)
+    if nx * (-1) + ny * (-1) < 0:
+        nx, ny = -nx, -ny
+    far_c = [a[0] + nx * 250, a[1] + ny * 250]
+    near_c = [far_c[0] + ux * 2600, far_c[1] + uy * 2600]
+    seg_box("GravelDrive", far_c, near_c, 1.0, 500, 2, "gravel", collide=False)
     # stepping-stone path: porch steps -> drive, and gate -> foreground
     for px in [(150, 556), (180, 551), (212, 560)]:
         add("cylinder", backproject(px, 1.5), (60, 50, 3), "path_stone", name=nxt("PathStone"), collide=False)
@@ -251,9 +267,9 @@ def build_ground():
 def build_cabin():
     FR = P("Porch_Post_FR")
     cab = Frame(FR, YARD_YAW)          # x: front->back (depth), y: +right; cabin spans y in [-CW, 0]
-    CW, PD, BD = 760.0, 220.0, 600.0   # width along front, porch depth, body depth
+    CW, PD, BD = 730.0, 220.0, 600.0   # CW 730 (was 760): porch-post reprojection   # width along front, porch depth, body depth
     D = PD + BD
-    EAVE, RIDGE, OVH = 230.0, 560.0, 35.0
+    EAVE, RIDGE, OVH = 230.0, 540.0, 35.0   # ridge 5.4 m (was 5.6): apex reprojection
     run = D / 2 + OVH
     slope = math.degrees(math.atan2(RIDGE - EAVE, run))
     slope_len = math.hypot(run, RIDGE - EAVE) + 15
@@ -278,7 +294,7 @@ def build_cabin():
     for i, yy in enumerate([-CW + 15, -CW * 0.66, -CW * 0.33, -15]):
         cab.box(f"Porch_Post_{i + 1}", 15, yy, 30 + (EAVE - 30) / 2, 16, 16, EAVE - 30, "wood_sun")
     cab.box("Porch_Beam", 15, -CW / 2, EAVE - 8, 18, CW, 16, "wood")
-    cab.box("Porch_Rail", 12, -CW * 0.40, 30 + 95 / 2, 6, CW * 0.80 - 20, 95, "wood_sun")
+    cab.box("Porch_Rail", 12, -CW * 0.42, 30 + 95 / 2, 6, 588, 95, "wood_sun")   # 588 x 95 cm: proportion-checked, keep
     cab.box("Porch_Rail_Side", PD / 2, -6, 30 + 95 / 2, PD - 30, 6, 95, "wood_sun")
     cab.box("Porch_Steps_1", -25, -CW * 0.90, 10, 50, 140, 20, "wood_deck")
     cab.box("Porch_Steps_2", -5, -CW * 0.90, 20, 30, 140, 20, "wood_deck")
@@ -286,8 +302,11 @@ def build_cabin():
     cab.box("Cabin_SidePorch_Roof", D - 110, 90, 255, 200, 180, 10, "shingle", roll=-15)
     cab.box("Cabin_SidePorch_Post", D - 30, 165, 125, 14, 14, 250, "wood_sun")
     # chimney on the right gable, centred on the roof span
-    cab.box("Chimney", D / 2, 45, 340, 130, 90, 680, "fieldstone")
-    cab.box("Chimney_Cap", D / 2, 45, 690, 150, 105, 20, "stone_light")
+    # chimney: base back-projected from its picked ground pixel (local x~432, y~87 = front face, so the
+    # centre is ~60 out of the gable), height from the picked top row 232 -> ~6.1 m, 0.75 m above the ridge
+    CHX, CHY, CHH = 430.0, 60.0, 615.0
+    cab.box("Chimney", CHX, CHY, CHH / 2, 130, 90, CHH, "fieldstone")
+    cab.box("Chimney_Cap", CHX, CHY, CHH + 10, 150, 105, 20, "stone_light")
     # flower pots on the porch / deck edge
     for i, (x, y) in enumerate([(40, -CW * 0.95), (PD + BD - 60, 120)]):
         cab.box(f"Porch_Pot_{i + 1}", x, y, 50 if i == 0 else 60, 40, 40, 40, "flowers", shape="cylinder", collide=False)
@@ -298,8 +317,8 @@ def build_cabin():
     expect("Cabin_Eave_FL", cab.w(-OVH, -CW - 35, EAVE))
     expect("Cabin_Eave_FR", cab.w(-OVH, 35, EAVE))
     expect("Cabin_Apex_R", cab.w(D / 2, 35, RIDGE))
-    expect("Chimney_Base", cab.w(D / 2, 45, 0))
-    expect("Chimney_Top", cab.w(D / 2, 45, 680))
+    expect("Chimney_Base", cab.w(CHX, CHY + 45, 0))
+    expect("Chimney_Top", cab.w(CHX, CHY + 45, CHH))
     return cab
 
 
@@ -514,12 +533,13 @@ def build_vegetation():
     vx, vy = -uy, ux
     if vx < 0:
         vx, vy = -vx, -vy
-    n = 9
-    for r in range(3):
+    # young fruit trees: ~3.4 m tall, 2.7 m crowns (sized from the front row's pixel extents)
+    n = 10
+    for r in range(4):
         for c in range(n):
-            t = c * L / (n - 1)
-            base = (a[0] + ux * t + vx * r * 900, a[1] + uy * t + vy * r * 900)
-            tree(f"Orchard_Tree_{r * n + c + 1}", base, 520, 520, "foliage", 0.3, 380)
+            t = (c + 0.5 * (r % 2)) * L / (n - 1)
+            base = (a[0] + ux * t + vx * r * 600, a[1] + uy * t + vy * r * 600)
+            tree(f"Orchard_Tree_{r * n + c + 1}", base, 340, 270, "foliage", 0.3, 230)
     # weeping willows (height from the picture)
     for n, w in (("Willow_1", 900), ("Willow_2", 900)):
         p = P(n)
@@ -550,7 +570,12 @@ def build_vegetation():
         base = backproject((bx, by))
         h = max(40.0, min(height_for_top(base, top), 160.0))
         w = width_for_pixels(base, wpx)
-        add("sphere", (base[0], base[1], h / 2), (w, w, h), m, name=nxt("Bush"), collide=False)
+        if m.startswith("flowers"):
+            # flower bed: a green mound with a smaller blossom cap (the reference beds read mostly green)
+            add("sphere", (base[0], base[1], h * 0.4), (w, w, h * 0.8), "foliage", name=nxt("Bush"), collide=False)
+            add("sphere", (base[0], base[1], h * 0.75), (w * 0.55, w * 0.55, h * 0.4), m, name=nxt("Flowers"), collide=False)
+        else:
+            add("sphere", (base[0], base[1], h / 2), (w, w, h), m, name=nxt("Bush"), collide=False)
 
 
 def hill(name, u, v_top, dist, width, mat, depth=None):
