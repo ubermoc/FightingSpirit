@@ -1,0 +1,11 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+*.sln
+*.VC.db
+loop/runs/
+loop/RUNNING
+loop/STOP
+__pycache__/
