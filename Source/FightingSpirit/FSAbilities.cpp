@@ -287,6 +287,11 @@ void UFSAbility_LightAttack::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 			Push = Push.GetSafeNormal();
 			if (Push.IsNearlyZero()) { Push = Forward; }
 			Victim->LaunchCharacter(Push * FSTuning::LightKnockback, true, false);
+			// S9 (2c): the victim reacts with the retargeted Hit_F/Hit_B clip - front when the
+			// attacker stands where the victim faces (AbilityAnims.json "reactions"); unconfigured
+			// stays silent like the rest of the anim wiring.
+			const bool bFrontHit = FVector::DotProduct(Victim->GetActorForwardVector(), -Push) >= 0.f;
+			Victim->PlayOneShot(Victim->GetHitReactionAnim(bFrontHit));
 		}
 	}
 

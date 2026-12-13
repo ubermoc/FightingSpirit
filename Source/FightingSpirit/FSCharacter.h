@@ -37,7 +37,7 @@ public:
 	UInputAction* GetInputActionByName(FName Name) const;
 
 	/**
-	 * Numbers the test harness can check (debug_state). Keys: loc.x loc.y loc.z speed grounded
+	 * Numbers the test harness can check (debug_state). Keys: loc.x loc.y loc.z speed facing.yaw grounded
 	 * height (feet to top of head, cm) attr.<Health|MaxHealth|Ki|MaxKi|Stamina|MaxStamina>
 	 * tag.<Gameplay.Tag> combo hits_dealt hits_taken anim.<AnimName> (how many times this clip
 	 * has been played; 0 when never). Returns false for unknown keys.
@@ -51,6 +51,8 @@ public:
 	UAnimSequenceBase* GetAttackAnim(int32 Index) const;
 	/** Clip the Dash ability plays (AbilityAnims.json "Ability.Dash"); nullptr when unconfigured. */
 	UAnimSequenceBase* GetDashAnim() const;
+	/** Victim react clip (AbilityAnims.json "reactions"): front when the hit came from in front, else back. */
+	UAnimSequenceBase* GetHitReactionAnim(bool bFrontHit) const;
 	void NotifyHitDealt() { ++HitsDealt; }
 	void NotifyHitTaken() { ++HitsTaken; }
 

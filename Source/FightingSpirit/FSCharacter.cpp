@@ -52,6 +52,7 @@ namespace FSAnimConfig
 	{
 		TMap<FString, TArray<UAnimSequenceBase*>> Combos;   // ability tag string -> light string clips
 		TMap<FString, UAnimSequenceBase*> Singles;          // ability tag string -> one-shot clip
+		TMap<FString, UAnimSequenceBase*> Reactions;        // "hit_front"/"hit_back" -> victim react clip
 	};
 
 	FBindings Load();
@@ -105,6 +106,19 @@ namespace FSAnimConfig
 			if ((*Entry)->TryGetStringField(TEXT("anim"), Single))
 			{
 				if (UAnimSequenceBase* Anim = Resolve(Dir, Single)) { Out.Singles.Add(Pair.Key, Anim); }
+			}
+		}
+		// Victim hit reactions (S9 2c): "reactions": { "hit_front": ..., "hit_back": ... }.
+		const TSharedPtr<FJsonObject>* Reactions = nullptr;
+		if (Root->TryGetObjectField(TEXT("reactions"), Reactions) && (*Reactions).IsValid())
+		{
+			for (const TCHAR* Key : { TEXT("hit_front"), TEXT("hit_back") })
+			{
+				FString Name;
+				if ((*Reactions)->TryGetStringField(Key, Name))
+				{
+					if (UAnimSequenceBase* Anim = Resolve(Dir, Name)) { Out.Reactions.Add(Key, Anim); }
+				}
 			}
 		}
 		return Out;
@@ -392,6 +406,11 @@ UAnimSequenceBase* AFSCharacter::GetDashAnim() const
 	return FSAnimConfig::Get().Singles.FindRef(TEXT("Ability.Dash"));
 }
 
+UAnimSequenceBase* AFSCharacter::GetHitReactionAnim(bool bFrontHit) const
+{
+	return FSAnimConfig::Get().Reactions.FindRef(bFrontHit ? TEXT("hit_front") : TEXT("hit_back"));
+}
+
 void AFSCharacter::PlayOneShot(UAnimSequenceBase* Anim, float PlayRate)
 {
 	if (!Anim || !GetMesh()) { return; }
@@ -418,6 +437,7 @@ bool AFSCharacter::GetDebugNumber(const FString& Key, double& Out) const
 	if (Key == TEXT("loc.y")) { Out = Loc.Y; return true; }
 	if (Key == TEXT("loc.z")) { Out = Loc.Z; return true; }
 	if (Key == TEXT("speed")) { Out = GetVelocity().Size(); return true; }
+	if (Key == TEXT("facing.yaw")) { Out = GetActorRotation().Yaw; return true; }
 	if (Key == TEXT("grounded"))
 	{
 		Out = (GetCharacterMovement() && GetCharacterMovement()->IsMovingOnGround()) ? 1.0 : 0.0;

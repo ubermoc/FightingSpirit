@@ -7,5 +7,9 @@
     "Ability.Dash": {
       "anim": "A_Quickstep_F_Manny"
     }
+  },
+  "reactions": {
+    "hit_front": "A_Hit_F_Manny",
+    "hit_back": "A_Hit_B_Manny"
   }
 }

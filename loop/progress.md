@@ -2,32 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 4 (bugs)
-- Bug audit first: read all of FSScenarioSubsystem.cpp / FSCharacter.cpp / FSAreaBuilder.cpp / FSAbilities.cpp /
-  FSTuning.h - the step machine, teleport (pos+yaw), movement and GAS code are all correct; no ENGINE error lines
-  in the latest run logs; known_red empty. The most serious bug is in scenario data, proven by walk_chase.png:
-  Manny on an empty plane with zero props.
-- Root cause: walk_yard teleported Manny to PathStone_Start (-653,-531) - OUTSIDE the yard - at yaw 214, which
-  faces away from the yard axis (stone->gate is yaw 30.7, yard axis 34). The "Move [0,1] 3 s" then walked him
-  17 m into the empty plain, the old checks (dist > 400, loc.x < -898.9) were tuned to that wrong direction, and
-  the chase camera at (-1479,-1091,400) yaw 214 framed nothing. Also: the plank Gate is a solid panel between
-  Fence_Front_Post_3/4 (fence gap filled by it), so walking in from the path stone is impossible - the intended
-  start is player_start (-338,-342) inside the gate (generator comment says so).
-- Chose the walk lane from data, not guesswork: capsule r=34, WalkSpeed 600; an OBB clearance sweep over all
-  collide=true objects with zmax>50 and zmin<170 (excludes steppables like the 40 cm deck and overhead beams you
-  walk under) showed yaw 34 from player_start is clear to 1720 cm (back fence); 2.5 s walk ~= 1450 cm lands on
-  open lawn at ~(850,466) with the A-frame to the left and agility racks to the right.
-- Fix (Content/Data/Scenarios/walk_yard.json only): teleport player_start z=100 yaw 34; walk 2.5 s; checks now
-  prove entry into the yard - dist.player.Gate > 800 (measured 1612.9; starts 180 cm from the gate) and
-  player.loc.x > 400 (measured 849.5); chase camera moved to (280,75,420) rot [-12,34,0] fov 75; added
-  screen.HeavyBag.onscreen == 1 (measured 1) so the shot is machine-checked to face the yard, not the plain.
-  The old mislabeled "moved > 300 cm" vs value 400 is gone with the rewritten checks (stronger: directional).
-- Proof: BUILD OK, UNIT 8/8, tools\test.ps1 -All 5/5 PASS, VISUAL SCORE 59.36 -> 59.47 (refcam untouched).
-- walk_chase.png now shows Manny standing inside the yard: heavy-bag A-frame with the white bag hanging at the
-  left foreground, agility-rack uprights bottom-right, the back fence crossing mid-frame, and beyond it the
-  garden crop rows, orchard tree line and hazy hills - props fill the frame instead of an empty plane.
-- Next: S1 layout remains (garden band screen check + move/shrink, soften background crowns, warm the deck).
-
 ## Round 5 (review)
 - Review round: no game code or data touched. BUILD OK (2 s), UNIT 8/8, tools\test.ps1 -All 5/5 PASS (run
   loop/runs/20261212-194104; known_red empty; no LowLevelFatalError/Assertion/Unhandled lines in consoles).
@@ -987,3 +961,24 @@ ock_wall is the owner-note pick.
   (build-20261213-044346); -All 8/8 PASS (loop/runs/20261213-044426), known_red empty.
 - No FSTuning.h change -> no build-log entry. Nothing committed. Next area round: #1 disc rim
   (straight ground-disc horizon in walk_chase/smoke) or #5 ring pebble mesh swap (bottom-centre-right).
+
+## Round 44 (build): S9 (2c) part 1 - victim hit reactions (Hit_F/Hit_B) landed, 9/9 pass, visual 63.86.
+- Owner-notes NEXT JOB = FIGHTERS overrides the build label; S9 step (2c) first part = the VICTIM reacts.
+  Content/Data/AbilityAnims.json gained "reactions" {hit_front: A_Hit_F_Manny, hit_back: A_Hit_B_Manny}
+  (parsed by FSAnimConfig next to the ability bindings, same Resolve+AddToRoot rooting); UFSAbility_LightAttack
+  plays the react clip on every landed victim: front when dot(victim fwd, -push) >= 0 (attacker stands where
+  the victim faces). New AFSCharacter::GetHitReactionAnim(bool) + harness debug key facing.yaw.
+- Proof: BUILD OK + UNIT 20/20 (build-20261213-045624) incl. new FS.GAS.HitReaction (front/back pairs,
+  clips on Manny's skeleton, exact play counts 1/0 both ways). Scenario gas_reactions.json (test_fighters
+  area): front hit on Dummy_Manny -> anim.A_Hit_F_Manny >= 1, hits_taken, health <= 960; then a back hit
+  from a teleport that absorbs the knockback drift -> anim.A_Hit_B_Manny >= 1. First run FAILED the Hit_B
+  check: I had assumed the knocked-back dummy turns to its drift - it does NOT (an unpossessed dummy keeps
+  its spawn yaw; facing.yaw measured -150 after the launch), so the 2nd swing was also front. Fixed by
+  teleporting to (767,367) yaw 210 (behind the dummy's SPAWN facing, drift-absorbing margin); re-run PASS
+  (Hit_F=1, Hit_B=1, dummy back at 649,300 after the opposing knockback).
+- tools\test.ps1 -All 9/9 PASS (loop/runs/20261213-045908), VISUAL 63.86 == best (no area edit, ratchet
+  safe), known_red empty, console clean (DLL/UnifiedErrorTest noise only). Screenshots opened:
+  gas_reactions.png - player Manny stands BEHIND the dummy with its back to the camera (consistent with
+  the Hit_B just played), Tom idle ahead, both upright, no broken pose; gas_anims.png unchanged (Manny
+  idle in the field, no regression). No FSTuning.h change -> no build-log entry. Nothing committed.
+  Next: S9 (2c) remainder - Guard_Idle + Walk_F/B via ABP/locomotion (then a Tom-fighter round if wanted).

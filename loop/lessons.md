@@ -161,3 +161,8 @@
   in-band additions cost score - ridge layers never occlude the haze they sit in front of (R43).
 - Measure reference ROWS before adding layers: ref v66-90 horizon rows read green-grey (mid ridge)
   vs our flat pale sheet v46-62 - the pixel rows named the missing band exactly (R43).
+- An unpossessed dummy never turns to its movement: bOrientRotationToMovement only drives a possessed
+  pawn, so a knocked-back dummy keeps its spawn yaw (facing.yaw measured unchanged after a launch).
+  Never write a scenario that assumes the victim rotated - teleport to drift-absorbed positions instead (R44).
+- Front/back hit classification = dot(victim fwd, -(victim loc - attacker loc)) >= 0; set it in the same
+  place as the knockback so both use one push vector (R44).

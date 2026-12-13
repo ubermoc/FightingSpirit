@@ -735,6 +735,59 @@ bool FFSGasAnimWiringTest::RunTest(const FString& Parameters)
 }
 
 // ---------------------------------------------------------------------------
+// S9 step (2c) part 1: a landed LightAttack makes the VICTIM play the retargeted react clip
+// (AbilityAnims.json "reactions") - Hit_F when the attacker stands where the victim faces,
+// Hit_B otherwise.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSGasHitReactionTest, "FS.GAS.HitReaction", FSTest::Flags)
+bool FFSGasHitReactionTest::RunTest(const FString& Parameters)
+{
+	USkeletalMesh* Manny = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
+	const USkeleton* MannySkel = Manny ? Manny->GetSkeleton() : nullptr;
+
+	FSTest::FScopedTestWorld TW;
+	auto CountOf = [](const AFSCharacter* C, const TCHAR* Name)
+	{
+		double N = -1;
+		C->GetDebugNumber(FString::Printf(TEXT("anim.%s"), Name), N);
+		return N;
+	};
+	auto CheckBinding = [this, MannySkel](const UAnimSequenceBase* Anim, const TCHAR* What)
+	{
+		if (!AddErrorIfFalse(Anim != nullptr, FString::Printf(TEXT("%s: no clip bound (AbilityAnims.json reactions?)"), What))) { return; }
+		AddErrorIfFalse(Anim->GetSkeleton() == MannySkel, FString::Printf(TEXT("%s: %s not on Manny's skeleton"), What, *Anim->GetName()));
+		AddErrorIfFalse(Anim->GetPlayLength() > KINDA_SMALL_NUMBER, FString::Printf(TEXT("%s: %s length %.3f"), What, *Anim->GetName(), Anim->GetPlayLength()));
+	};
+
+	AFSCharacter* Front = FSTest::SpawnFighter(TW.World, FVector(0, 0, 200));
+	AFSCharacter* FrontVictim = FSTest::SpawnFighter(TW.World, FVector(100, 0, 200));
+	AFSCharacter* Back = FSTest::SpawnFighter(TW.World, FVector(0, 0, 400));
+	AFSCharacter* BackVictim = FSTest::SpawnFighter(TW.World, FVector(100, 0, 400));
+	if (!Front || !FrontVictim || !Back || !BackVictim) { AddError(TEXT("spawn failed")); return true; }
+	// Both attackers face +X (spawn default). FrontVictim faces -X (yaw 180) so the attacker stands
+	// where she faces; BackVictim keeps +X so the attacker hits her BACK.
+	FrontVictim->SetActorRotation(FRotator(0.f, 180.f, 0.f));
+
+	CheckBinding(Front->GetHitReactionAnim(true), TEXT("hit_front"));
+	CheckBinding(Back->GetHitReactionAnim(false), TEXT("hit_back"));
+	const UAnimSequenceBase* FrontClip = Front->GetHitReactionAnim(true);
+	const UAnimSequenceBase* BackClip = Back->GetHitReactionAnim(false);
+	AddErrorIfFalse(FrontClip && BackClip && FrontClip != BackClip, TEXT("front and back react clips differ"));
+
+	Front->GetAbilitySystemComponent()->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::MeleeLight()));
+	double Taken = 0;
+	FrontVictim->GetDebugNumber(TEXT("hits_taken"), Taken);
+	AddErrorIfFalse(Taken == 1, FString::Printf(TEXT("front victim took %g hits"), Taken));
+	AddErrorIfFalse(CountOf(FrontVictim, TEXT("A_Hit_F_Manny")) == 1 && CountOf(FrontVictim, TEXT("A_Hit_B_Manny")) == 0,
+		TEXT("front hit plays Hit_F once and no Hit_B"));
+	AddErrorIfFalse(Front->GetDebugNumber(TEXT("hits_dealt"), Taken) && Taken == 1, TEXT("front attacker dealt 1"));
+
+	Back->GetAbilitySystemComponent()->TryActivateAbilitiesByTag(FGameplayTagContainer(FFSTags::MeleeLight()));
+	AddErrorIfFalse(CountOf(BackVictim, TEXT("A_Hit_B_Manny")) == 1 && CountOf(BackVictim, TEXT("A_Hit_F_Manny")) == 0,
+		TEXT("back hit plays Hit_B once and no Hit_F"));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 #if WITH_DEV_AUTOMATION_TESTS
 namespace FSTextureTest
 {

@@ -1,0 +1,87 @@
+{
+  "name": "gas_reactions",
+  "area": "test_fighters",
+  "timeout": 40,
+  "steps": [
+    {
+      "wait": 2.5
+    },
+    {
+      "teleport": [
+        563,
+        250,
+        100
+      ],
+      "yaw": 30
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait": 1.5
+    },
+    {
+      "check": "actor.Dummy_Manny.anim.A_Hit_F_Manny",
+      "op": ">=",
+      "value": 1,
+      "label": "victim hit from the front plays retargeted Hit_F"
+    },
+    {
+      "check": "actor.Dummy_Manny.hits_taken",
+      "op": ">=",
+      "value": 1,
+      "label": "victim registers the hit"
+    },
+    {
+      "check": "actor.Dummy_Manny.attr.Health",
+      "op": "<=",
+      "value": 960,
+      "label": "victim lost health from the swing"
+    },
+    {
+      "measure": [
+        "actor.Dummy_Manny.loc.x",
+        "actor.Dummy_Manny.loc.y",
+        "actor.Dummy_Manny.facing.yaw"
+      ]
+    },
+    {
+      "teleport": [
+        767,
+        367,
+        100
+      ],
+      "yaw": 210
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "press": "Attack"
+    },
+    {
+      "wait": 0.6
+    },
+    {
+      "check": "actor.Dummy_Manny.anim.A_Hit_B_Manny",
+      "op": ">=",
+      "value": 1,
+      "label": "dummy hit from behind (knockback drift absorbed) plays Hit_B"
+    },
+    {
+      "measure": [
+        "actor.Dummy_Manny.loc.x",
+        "actor.Dummy_Manny.loc.y",
+        "actor.Dummy_Manny.facing.yaw",
+        "actor.Dummy_Manny.anim.A_Hit_F_Manny",
+        "actor.Dummy_Manny.anim.A_Hit_B_Manny"
+      ]
+    },
+    {
+      "shot": "gas_reactions"
+    }
+  ]
+}
