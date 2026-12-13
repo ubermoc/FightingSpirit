@@ -47,7 +47,7 @@
 - Determinism: R5 saw two spawn spots for the player between runs (score wobbled ~0.1-0.5); R8 fixed it by overriding ChoosePlayerStart to the builder's PlayerStart AND snapping the possessed pawn to the area start (teleport, zero velocity, area yaw) - two fresh runs now render pixel-identical. Still diff two runs' screenshots before trusting any score delta.
 ## Area look / scorer
 - Area lighting: ground lux = sun_intensity * sin(sun elevation) and shadows = height / tan(elevation). A 14 deg sun made the yard ~4x too dark with shadows 4x as long; -32 deg pitch + EV100 0.6 matched the reference (score 28 -> 55).
-- Sun elevation trades shadow length against foreground darkness: 18 deg with compensated lux made the near grass shadow-dark (54.4); 25 deg + intensity 14 + sky fill 2.0 kept shadows soft and bright (59.7).
+- Sun elevation trades shadow length against foreground darkness: 18 deg with compensated lux made the near grass shadow-dark (54.4); 25 deg + intensity 14 + sky fill 2.0 kept shadows soft and bright (59.7); lux-compensating intensity does NOT rescue a lower sun (pitch -15/intensity 23 cost -1.75, R31) - keep 25 deg+ and tune via fill/fog instead (R1/R3 re-confirmed).
 - Low boxes in rows (garden beds) under a raking sun shade each other black: keep them <= 30 cm or space them out.
 - Calibrate albedo from compare.png cell means, not from the critic's hex: #5f8f3a grass rendered "too green" vs the reference's olive ground (R >= G); matching the sampled RGB scored 55.5 -> 59.4.
 - Shaded structures render ~2x darker than their albedo suggests: calibrate porch/deck wood separately (lifted wood_deck + new wood_porch) instead of lighting global wood; porch 16 cm posts also need thickening (24 cm) to read (R7).
@@ -56,17 +56,17 @@
 - The scorer does not always reward shapes that look closer: larger "reference-matching" ring stones scored -0.2 and smaller shaded bushes -0.5 vs bigger lit ones; A/B each sub-change and revert on score, keeping the comment trail (R7). Clustering works the same way: tree-crown clustering cost ~0.2 global (reverted), the right-edge bush cluster scored +0.08 (kept) - A/B each cluster variant separately (R9).
 - A worst-cell delta is not the job: moving the stray mannequin out of the sand ring raised the global score but raised that cell's delta because the scorer's edge term was feeding on the mannequin silhouette - judge worst regions by eye + global, not the cell number alone (R9).
 - `object.<Name>.width` on a yaw-rotated box is the world AABB, not the local extent (a 105 cm shaft measures 134.6): set scenario width checks from the measured render value, never from the local albedo (R9).
-- compare.png hint "colour close; shapes/layout differ" with small deltaE means the palette is done: the remaining delta is silhouette/texture (S5 work), so re-tuning albedo on those cells is wasted rounds (R11 review).
+- compare.png hint "colour close; shapes/layout differ" with small deltaE means the palette is done: a score
+  that moves <0.3 across ~6 area rounds says the albedo game is over - switch to silhouette/texture (S5/S8),
+  not more albedo tweaks on those cells (R11, R17 reviews).
 - Shadow bands on the ground were attributed to "pergola slats" for two rounds; pixel back-projection proved the casters are the three StrikePosts (the slat shadows land ~300 cm past the ring) - always back-project band pixels to their casters before acting on an attribution (R11 review wrote it, R12 corrected it).
 - A global light tweak cannot remove a structural shadow: sky fill 2.0 -> 3.0 cost 1.7 score (61.95 -> 60.26, band cell barely moved, two cells flipped "too bright") and a yaw sweep showed every ring-clearing sun yaw is >= 63 deg away (a global lighting flip); when the caster, the receiver and the sun are all pinned, the fix is per-object/per-material shadow control, not the light (R12).
 - Area JSON `materials` pass through gen_area.py verbatim (only object keys are whitelisted), so a material-level flag reaches the engine without touching the frozen tool; the engine then needs `SetCastShadow` (singular) on primitives - `SetCastShadows` (plural) is light-only and fails to compile (R12).
 - A dedicated per-use material beats retuning a shared one: the grey fence needed warm rails but "wood" is shared with cabin/porch, so a new fence_wood material fixed the fences without touching the cabin; likewise a dark yellow-green "bush" mat was needed because "foliage" renders too bright and "foliage_dark" (B~G) renders teal on foliage that must be G >> B (R13).
 - A surface reading "too pale" can be a hue problem, not a brightness one: the deck top was already ref-bright but cool (B>R), so dividing the albedo by the measured per-channel render/ref ratio warmed it (62.04 -> 62.12); and detail trim only pays when soft+warm - 5 cm near-black plank seams cost 0.05 while 4 cm warm-brown ones gained (R14).
-- A score that moves <0.3 across ~6 area rounds with every worst cell at "colour close; shapes/layout differ" and deltaE <= 6.2 means the albedo game is over: switch to silhouette/texture (S8) instead of more palette tweaks (R17 review).
 - Trim on a tilted slab only renders once it clears the visible top face: the roof centreline is +8 above the eave-ridge line and the tilted 14 cm slab adds ~5.8 more, so 4 cm course strips at +3/+10 were invisible (62.09 flat) and +18 gained (62.12 -> 62.17); seam tone has a peak too - 0.24 dark 62.15, 0.28 mid 62.17, 0.31 light 62.16 (R15).
 - Structurally periodic is not the same as seamless: hard features (plank gaps, shingle notches) landing at phase 0 straddle the tile edge and blow the wrap-seam check (27.4 vs adjacent 0.0) even though the pattern tiles - phase-shift hard features off the edge; and in game modules read loaded pixels via FImage::RawData, because FImageView::GetPixelPointer pulls in ERawImageFormat::GetBytesPerPixel which is IMAGECORE_API but not exported (LNK2019) (R18).
 - The ring border is a shape game, not a colour game: 40 -> 56 same-size pebbles (close-set) plus a ring-only warmer stone mat took the worst cell 0.46 -> 0.41 and global 62.2 -> 62.7; a ring-only material dodges R9's reverted global stone warming (R19).
-- Critic suggestions can contradict the scorer's cell means: when the worst-cell ref/render RGB are near-identical (deltaE <= 6.2, hint 'shapes/layout differ'), fix silhouette/texture, not hue - the critic's 'recolor grass green' would have re-litigated R3 (R19).
 - "Reads as a closed box" from the critic usually means a SOLID SLAB standing in for an open structure:
   the porch's solid 588x95 rail slab hid the lit floor; a thin top rail + balusters (same footprint)
   fixed the read and the score (62.7 -> 62.93, R21). Check rails/fences/pergolas for slab-vs-members.
@@ -96,12 +96,12 @@
   horizontal-plank scan 90 deg in PIL gives vertical board siding on every yawed wall face for free (R26).
 - A texture-name typo or a 16-bit PNG silently renders flat colour (builder fallback); FS.Textures.TilingPngs now
   fails on both - keep every texture under Content/Textures/T_*.png as 8-bit 1024^2 (R26).
-
 - A colour scan with mixed grey/brown stains goes camouflage-blotchy under the per-channel mean-preserving tint; for
   weathered wood use a GREY luminance, high-passed (wrap-padded blur subtracted) copy so the tint sets the colour and
   the texture only adds grain (R27 deck). Poly Haven `gravel_road` is brown dirt, not drive gravel (R27).
-- Texture seams narrower than ~1 refcam pixel vanish in the mips: deck board lines at refcam still need geometry
-  strips; textures pay off mostly at ground-level shots and on big planes (R27).
+- Texture grain narrower than ~1 refcam pixel vanishes in the mips at ANY tiling (deck lines, ring pebbles
+  200 vs 60 cm gave identical crops): refcam-distance bands are geometry work (strips / rock meshes);
+  textures pay off at ground level and on big planes (R27, re-confirmed R32).
 - The area JSON is written by python tools/gen_area.py Content/Data/Areas/<area>.py; running the .py itself only
   verifies (reprojection report). Editing the generator without regenerating = silent old JSON in the game (R28).
 - Poly Haven ids are not guessable: ieldstone 404s; check pi.polyhaven.com/assets?t=textures first. ock_wall
@@ -123,30 +123,20 @@
 - drive.usercontent.google.com/download?id=<FILE_ID>&export=download&confirm=t with a browser User-Agent fetches
   individual Google Drive files headless; a folder id needs the folder listing trick - verify the pack NAME before
   importing (first download was the wrong Quaternius pack) (R30).
-- Lux-compensating intensity (I*~1/sin(elev)) does NOT rescue a lower sun: at pitch -15 deg / intensity 23 the
-  long shadows still stripe the yard dark and the score dropped -1.75 - keep 25 deg+ and tune via fill/fog
-  instead (R31, R1/R3 lesson re-confirmed).
 - Fog A/B: a THIN pale-warm fog (density 0.012, colour [0.87,0.85,0.78]) lifted the horizon band +0.05; density
   0.03 washed the whole render (59.5) and a darker fog colour at the same density cost -0.2 (R31). Also: the
   dark-teal horizon band was foliage_dark's B~G tint, not fog - olive [0.3,0.38,0.18] fixed the hue (R31).
-
 - Poly Haven 1k JPGs pass FS.Textures.TilingPngs raw: pre-check the seam formula in Python (mean |col0-col1023| and
   |row0-row1023| vs max(15, 4*max-adjacent)) before running the suite - clean_pebbles scored col 6.2 / row 6.1 vs
   tol 28.3 (R32).
-- Pebble grain on the 30 cm ring stones vanishes in the mips at refcam distance for ANY tiling (200 vs 60 cm gave
-  identical crops); it only reads at ground level (walk_ring/smoke) - the band's refcam look is geometry work
-  (rock meshes), R27 lesson re-confirmed (R32).
-- Crop bands are the ref's mid-ground texture: adding the missing left band (Garden_Bed_3) moved the worst upper-left cell 0.48 -> 0.46 and the score +0.18 - when a cell hint says "shapes/layout differ", look for a MISSING object band, not colour (R33).
-- A dense tree-line band of overlapping crowns can COST score even when it looks closer: it occludes the pale hazy hills behind it (-0.2, R33 A/B, reverted). Darken cells with added MID-GROUND objects, not by thickening the horizon band.
-- Appending a plot to a generated list renames every Garden_Bed_N/Garden_Row_N after it: add new plots LAST or scenario pins break (R33 first run failed on Garden_Bed_1.u).
+- Garden lessons (R33): crop bands are the ref's mid-ground texture - when a cell hint says "shapes/layout differ" look for a MISSING object band (adding Garden_Bed_3: upper-left 0.48 -> 0.46, +0.18); and appending a plot to a generated list renames every Garden_Bed_N/Garden_Row_N after it, so add new plots LAST or scenario pins break.
+- A tree-line band's gaps close by WIDTH, not count: added/overlapping crown bands occlude the pale hazy hills behind and cost score (-0.2 R33, 63.34 -> 63.11 R37 re-run); widening the EXISTING foliage_dark crowns x1.35 (same object count) -> 63.42 (R37). Darken cells with added MID-GROUND objects instead.
 - Visual score run-to-run noise is ~+-0.06 (same JSON, 63.22 vs 63.16); treat deltas < 0.1 as flat and re-run before judging (R33).
-- A parser that shares an out-error string across calls must reset it at entry: a stale "missing pos" made the optional-rot acceptance case fail in the camera guard (R34).
-- Required-field validation must reject ABSENT fields, not just wrong-length arrays: ReadVec was silent on missing pos, so objects/spawns/cameras would build at the world origin (R34).
+- Parser lessons (R34): a shared out-error string must reset at entry (a stale "missing pos" failed the camera guard), and required-field validation must reject ABSENT fields, not just wrong-length arrays (ReadVec was silent on missing pos -> objects/spawns/cameras would build at the world origin).
 - SM_Bush leaf cards render as neon yellow-green shard piles at ground level (smoke/walk_ring/proportions) while the ref shrubs read as darker rounded clumps: at close range the mesh leaf material beats the area tint - fix the bush material/tint on the mesh side, not the area colour (R35 review).
 - 'flowers' mound caps read as big pink blobs at ground level although the ref beds read mostly green: keep blossom caps small and the tint green-dominant (R35 review).
 - A dense structure can shade its own bay against the ref: the R36 pergola's new 17-slat mat cast a cool shadow over its wall/bench (ref reads sunlit) - the slats needed cast_shadow:false (wood_nocast), which also erased the overview zebra band (top-10 #6) with score flat.
 - A denser/darker roof silhouette can cost a little score even when the shape is the explicit sprint item (-0.14 for the pergola mat, R36): build rounds keep it under the 3.0 floor, area rounds must A/B and revert per R7.
-- A tree-line band's gaps close by WIDTH, not count: an added crown band cost score again (63.34 -> 63.11, R33 lesson re-confirmed); widening the EXISTING foliage_dark crowns x1.35 (same object count) -> 63.42 (R37).
 - Patch-sample means before acting on a critic complaint: our lawn already matched the ref (delta < 5/255 per channel) while the critic said 'recolour grass' - and three plausible-looking edits (garden lengthen, willow widen, flower-cap shrink) all cost or wasted score (R37).
 - UE Interchange's GLB AssetImportTask mirrors the glTF node hierarchy: the mesh lands at <DST>/<NodeName>/SkeletalMeshes/<NodeName> (not <DST>/SK_<Name>), anims as <Node>A_<clip> - list the created assets after the first import before pinning paths (R38).
 - Don't trust a ReadMe's rig claims: TomHollow's GLB bones carry suffixes (head.x, spine_03.x, root.x; no pelvis/thigh nodes) unlike its 'UE5 Mannequin' note, which describes the upstream FBX variant - parse the GLB's JSON chunk to check bone names (R38).

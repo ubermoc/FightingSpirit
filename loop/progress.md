@@ -2,23 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 1 (area)
-- Worst region at the start was upper-right (garden/pergola), with bottom-centre-right and bottom-right close behind:
-  the whole render was ~4x too dark and the right half was in near-black shadow. Cause: a 14 deg sun puts only
-  sin(14) ~ 0.24 of its lux on the ground, passes through thick atmosphere, and casts shadows ~4x object height
-  (willows and trees covered the yard). Lit grass was (76,59,11) vs the reference's (124,113,67).
-- training_yard.py ENV: sun_pitch -14 -> -32, sky_intensity 1.0 -> 1.5, exposure_ev 1.5 -> 0.6. Garden rows 50 -> 30 cm
-  (they shaded each other). Orchard trees 340/270 -> 300/210 cm (their crowns shaded the garden).
-- VISUAL SCORE 28.25 -> 46.2 (sun) -> 54.86 (exposure) -> 55.46 (garden/orchard). proportions passes (door 203,
-  rail 95, fence 115, bag 90, ring 650, player 176). test.ps1 -All: 5/5 PASS.
-- Screenshots: refcam now shows a sunlit yard with short shadows toward camera-right, like the reference. The grass is
-  too yellow/olive compared with the reference's fresh green. The cabin walls read almost black, the reference's are
-  grey-brown. The background tree crowns are big dark blobs. smoke.png: Manny under the A-frame, garden and orchard
-  lit. walk_chase.png: Manny on an empty yellow-green plane with no props in view (camera faces away from the yard?).
-- Next (area): upper-right is still the worst at 0.45 (the right of the pergola is still shaded, the soil strips are
-  too red). Also top-left/upper-left: the reference has sky and light hills, the render has dark trees. Then grass
-  hue (less yellow) and cabin wood brightness.
-
 ## Round 2 (build)
 - S1 first testable part: new scenario key `screen.<Name>.<u|v|depth|onscreen>` (FSScenarioSubsystem): projects a
   named object's bounds centre through the current view (camera manager POV, horizontal fov, viewport aspect) to
@@ -970,3 +953,26 @@ ock_wall is the owner-note pick.
 - Proof: BUILD OK + UNIT 18/18 (build-20261213-035717); tools\test.ps1 -All 7/7 PASS (20261213-035759),
   VISUAL 63.42 (no area edit - noise band, best 63.48, floor safe). No FSTuning.h change -> no build-log
   entry. known_red empty. Nothing committed. Next: S9 (2b) remainder - GAS montage wiring + scenario.
+
+## Round 41 (review): no game code changed.
+- Full suite: BUILD OK + UNIT 18/18 (build-20261213-040155); tools\test.ps1 -All 7/7 PASS
+  (loop/runs/20261213-040227), VISUAL 63.42 (best 63.48, ratchet safe), known_red empty, console clean
+  (engine DLL/Zen/font noise only). No FSTuning.h change -> no build-log entry. Nothing committed.
+- All 9 shots opened (compare/refcam/overview/smoke/walk_chase/walk_ring/proportions/gas_basics/
+  fighters). Worst cells unchanged vs R35: upper-left 0.46, upper-centre-right 0.40,
+  bottom-centre-right 0.39, bottom-centre-left 0.36 - all "colour close; shapes/layout differ"
+  (score.json deltaE 4.2-7.8). What I see: a dark olive tree strip with a crisp top edge and the
+  ground-disc rim as a straight horizon line in every ground shot; SM_Bush clumps on the right are
+  neon yellow-green card shards at ground level; the deck/porch still read cool grey-blue; cabin walls
+  cool grey with pale gables; the ring edge is white round pebbles; garden rows are bright slabs on tan
+  soil; pink/purple flower caps at the beds; the grass tiling repeat reads as a regular cross-hatch in
+  the overview. Good: pergola zebra band gone (R36), textures read correctly on every pinned object,
+  fighters.png shows Tom (187.8 cm measured) and Manny side by side standing correctly.
+- fix_plan.md: R41 status at the top + Top-10 rewritten (1 horizon/hills/disc rim, 2 neon bushes,
+  3 deck cool, 4 cabin cool, 5 ring pebble geometry, 6 garden slabs, 7 flower caps, 8 orchard
+  lollipops, 9 grass tiling repeat, 10 gameplay gap S6/S7/S9). lessons.md compacted 158 -> 149 lines
+  (merged palette-done x2, sun-lux x2, texture-grain x2, tree-band x3, parser x2, garden x2; dropped
+  the critic-vs-scorer dup covered by the R37 patch-sample lesson). needs-owner.md: status line
+  appended, no new judgement calls.
+- Next: per owner-notes, S9 (2b) remainder - wire the 11 A_<Clip>_Manny montages into the GAS
+  abilities data-driven + a scenario that plays each and asserts it ran.
