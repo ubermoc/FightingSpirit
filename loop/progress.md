@@ -760,3 +760,23 @@ score before/after if any, what is next.
   cabin-adjacent trees look like trees, no black artifacts anywhere.
 - No FSTuning.h change -> no build-log entry. Nothing committed. Next: hazy sky / hills band, then rock meshes
   for the ring edge (S8 "also free" remainder).
+
+## Round 31 (area): hazy sky / hills band - fog + olive tree line
+- Job: fix_plan NEXT (critic fix #3, sun/fog/haze), area label - edit only training_yard.py, A/B each sub-change
+  against area_refcam. Baseline 63.17; A/Bs kept: fog density 0.008 -> 0.012 with pale-warm inscatter
+  [0.87,0.85,0.78] (+0.05, run 20261213-011908) and foliage_dark B~G teal [0.24,0.32,0.26] -> olive
+  [0.3,0.38,0.18] (+0.01, the horizon band now reads olive like the ref tree line, run 20261213-012111,
+  best 63.23).
+- A/Bs reverted: fog density 0.03 washed the render out (59.5); darker fog colour [0.8,0.79,0.72] cost -0.2
+  (63.02); field_far darkened -0.02 (63.21, flat - the remaining upper-left delta is shape/layout, albedo spent
+  per R11); the critic's 15 deg warm sun pitch -25 -> -15 with lux-compensated intensity 23 cost -1.75 (61.47 -
+  long shadows stripe the yard dark; the R1/R3 sun-elevation lesson re-confirmed).
+- Scenario extension (contract 3b): area_refcam.json gained Hill_4/Hill_6 onscreen pins + Hill_3 height >= 60
+  (locks the haze band against regression) and a final overview camera shot (new review angle).
+- Proof: tools\build.ps1 BUILD OK / UNIT 14/14; tools\test.ps1 -All 6/6 PASS (loop/runs/20261213-012325),
+  VISUAL 63.17 -> 63.21 (best 63.23 in the A/B run, ratchet floor 62.17 safe); reprojection mean 4.3 px
+  unchanged; known_red empty. Screenshots: compare.png - the dark teal horizon slab is gone, the band fades as
+  soft olive haze into the pale sky; refcam.png same view clean, no artifacts; overview.png - yard layout intact
+  from the new second angle (cabin, pergola, orchard tree line all read correctly).
+- No FSTuning.h change -> no build-log entry. Nothing committed. Next: rock meshes for the ring edge, then the
+  sky/hill silhouette (ref sky is whiter than the engine's).

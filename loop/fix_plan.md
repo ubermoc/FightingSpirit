@@ -36,8 +36,13 @@ tree/bush meshes for the sphere crowns: CC0 Quaternius "Ultimate Stylized Nature
 SM_Bush under Content/ThirdParty/QuaterniusStylizedNature, imported headless by Content/Data/import_nature_pack.py
 to /Game/Meshes/Nature); mat carrying an asset path = StaticMesh override (FFSAreaObject::Mesh, shape mesh is
 fallback); orchard rows cycle the 3 tree variants, willows use SM_NormalTree_2, bushes/lobes use SM_Bush with the
-existing tints; score 63.11 -> 63.17 (new best); new unit test FS.Area.MeshObject. NEXT = the hazy sky / hills
-band, then rock meshes for the ring edge. Original text: DOWNLOAD real CC0 textures (Poly Haven api.polyhaven.com/files/<id> 1k png diffuse;
+existing tints; score 63.11 -> 63.17 (new best); new unit test FS.Area.MeshObject. DONE R31 - hazy sky / hills
+band: fog density 0.008 -> 0.012 with a pale-warm inscatter [0.87,0.85,0.78] fades the horizon band into the
+ref's morning haze, and foliage_dark's B~G teal became olive [0.3,0.38,0.18] like the ref tree line; score
+63.17 -> 63.21 (best 63.23 in the A/B run); the critic's 15 deg warm backlight was A/B'd and REVERTED (-1.75,
+long shadows stripe the yard dark even with lux compensation - the R1/R3 sun-elevation lesson holds);
+area_refcam gained Hill_4/Hill_6 onscreen pins + Hill_3 height + a final overview shot (new review angle).
+NEXT = rock meshes for the ring edge, then the sky/hill silhouette (ref sky is whiter than the engine's). Original text: DOWNLOAD real CC0 textures (Poly Haven api.polyhaven.com/files/<id> 1k png diffuse;
 ambientCG 1K-JPG) -> Content/Textures/T_<Name>.png 1024 8-bit RGB (the loader rejects 16-bit), log in
 docs/ASSETS.md; A/B each vs the procedural one. Then (5) apply to deck, fence/porch wood, grass ground, stone
 ring edge, gravel drive, chimney (T_Stone - ref chimney is fieldstone, ours flat grey). Seen in R24: ref cabin

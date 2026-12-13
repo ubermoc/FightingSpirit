@@ -124,3 +124,9 @@
 - drive.usercontent.google.com/download?id=<FILE_ID>&export=download&confirm=t with a browser User-Agent fetches
   individual Google Drive files headless; a folder id needs the folder listing trick - verify the pack NAME before
   importing (first download was the wrong Quaternius pack) (R30).
+- Lux-compensating intensity (I*~1/sin(elev)) does NOT rescue a lower sun: at pitch -15 deg / intensity 23 the
+  long shadows still stripe the yard dark and the score dropped -1.75 - keep 25 deg+ and tune via fill/fog
+  instead (R31, R1/R3 lesson re-confirmed).
+- Fog A/B: a THIN pale-warm fog (density 0.012, colour [0.87,0.85,0.78]) lifted the horizon band +0.05; density
+  0.03 washed the whole render (59.5) and a darker fog colour at the same density cost -0.2 (R31). Also: the
+  dark-teal horizon band was foliage_dark's B~G tint, not fog - olive [0.3,0.38,0.18] fixed the hue (R31).

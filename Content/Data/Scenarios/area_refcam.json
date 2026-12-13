@@ -818,6 +818,40 @@
       "op": "==",
       "value": 1,
       "label": "R29 S8: the wing-chun dummy arms render T_PorchWood"
+    },
+    {
+      "measure": [
+        "screen.Hill_4.onscreen",
+        "screen.Hill_6.onscreen",
+        "object.Hill_3.height"
+      ]
+    },
+    {
+      "check": "screen.Hill_4.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R31: the mid far hill (haze band, foliage_far) is on screen at refcam"
+    },
+    {
+      "check": "screen.Hill_6.onscreen",
+      "op": "==",
+      "value": 1,
+      "label": "R31: the near dark tree-line hill (olive foliage_dark) is on screen at refcam"
+    },
+    {
+      "check": "object.Hill_3.height",
+      "op": ">=",
+      "value": 60,
+      "label": "R31: the far hills keep their height (the haze band is fog+albedo, not flattened hills)"
+    },
+    {
+      "camera": "overview"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "overview"
     }
   ]
 }

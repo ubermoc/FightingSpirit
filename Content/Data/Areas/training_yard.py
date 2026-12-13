@@ -218,7 +218,10 @@ MATERIALS = {
     # R7: ref canopy lit (86,96,47) vs render darker -> lift foliage; ref far hills are pale haze.
     # R7b: canopies still rendered dark (56,68,40 vs ref 73,85,55) -> lift again; ref tree line /
     # hills are a pale haze (188,197,200 / 161,173,171) vs render 164/131 -> lift far mats further.
-    "foliage_dark": {"color": [0.24, 0.32, 0.26], "roughness": 0.9},
+    # R31 (critic: hazy sky): the ref far tree line (v 80-130 px) is olive (G>R>B, e.g. (120,131,117),
+    # (58,76,64)); the old B~G tint rendered the band teal (93,113,114). Olive + a lift toward the
+    # ref's hazy mid-tone so the band stops reading as a dark blue-teal slab under the sky.
+    "foliage_dark": {"color": [0.3, 0.38, 0.18], "roughness": 0.9},
     "foliage":      {"color": [0.33, 0.4, 0.1], "roughness": 0.9},
     # R13: the ref fence-line bush clump is a DARK saturated yellow-green (lit leaves ~ (140,150,80)
     # sRGB, shaded ~ (60,70,25) -> G >> B always). "foliage" renders (186,188,101) too bright and
@@ -278,7 +281,10 @@ ENV = {
     # R12 A/B (reverted): sky 2.0->3.0 lifted the whole image ("render too bright" x2 cells) and the score
     # fell 61.95->60.26 while the ring band cell barely moved (0.4832->0.4725). The bands are structural
     # thin hard lines, not merely over-dark, so ambient fill cannot remove them. Keep 2.0.
-    "sky_intensity": 2.0, "fog_density": 0.008, "fog_height_falloff": 0.2, "fog_color": [0.8, 0.81, 0.78],
+    # R31 (critic: hazy morning sky): the render's horizon band read dark blue-teal vs the ref's pale
+    # warm haze (ref hills (188,197,200)/(161,173,171), ref sky ~ (237,238,239)); denser pale-warm
+    # height fog fades the hills / far tree line into the haze like the reference morning.
+    "sky_intensity": 2.0, "fog_density": 0.012, "fog_height_falloff": 0.2, "fog_color": [0.87, 0.85, 0.78],
     "exposure_ev": 0.6,
 }
 
