@@ -29,5 +29,170 @@
       750
     ]
   },
-  "notes": "Measured by scenario 'proportions'. Character ~180 cm; door ~200, porch rail ~95, fence 110-120, heavy bag bottom ~90, ring 6-7 m."
+  "notes": "Measured by scenario 'proportions'. Character ~180 cm; door ~200, porch rail ~95, fence 110-120, heavy bag bottom ~90, ring 6-7 m.",
+  "crops": {
+    "cabin_roof": {
+      "box": [
+        0.08,
+        0.28,
+        0.48,
+        0.56
+      ],
+      "note": "one continuous gable plane over cabin+porch, right-facing gable, rear wing, shingle courses (brief 1)"
+    },
+    "cabin_porch": {
+      "box": [
+        0.06,
+        0.5,
+        0.4,
+        0.76
+      ],
+      "note": "porch posts, baluster rail, board floor, steps, flower bed (brief 1)"
+    },
+    "chimney": {
+      "box": [
+        0.32,
+        0.28,
+        0.47,
+        0.58
+      ],
+      "note": "fieldstone chimney outside the right gable, stepped shoulder, cap (brief 1)"
+    },
+    "side_deck": {
+      "box": [
+        0.39,
+        0.55,
+        0.61,
+        0.73
+      ],
+      "note": "low plank deck with gaps, rim board, two step boxes (brief 2)"
+    },
+    "bag_stand": {
+      "box": [
+        0.53,
+        0.41,
+        0.65,
+        0.62
+      ],
+      "note": "A-frame bag stand, cream canvas bag on rope, worn dirt (brief 3)"
+    },
+    "wing_chun": {
+      "box": [
+        0.34,
+        0.55,
+        0.44,
+        0.79
+      ],
+      "note": "red-brown wooden dummy with arms and leg on splayed stand (brief 3)"
+    },
+    "strike_posts": {
+      "box": [
+        0.58,
+        0.56,
+        0.7,
+        0.8
+      ],
+      "note": "three rope-wrapped round posts (brief 3)"
+    },
+    "stump_field": {
+      "box": [
+        0.48,
+        0.74,
+        0.65,
+        0.91
+      ],
+      "note": "10-12 bark-less stumps 50-110 cm in irregular rows (brief 3)"
+    },
+    "staff_racks": {
+      "box": [
+        0.64,
+        0.47,
+        0.77,
+        0.64
+      ],
+      "note": "two A-frame racks with staffs/poles (brief 3)"
+    },
+    "pergola": {
+      "box": [
+        0.75,
+        0.45,
+        0.97,
+        0.73
+      ],
+      "note": "round posts with knee braces, brushwood roof, benches, barrel, bucket, tools (brief 3)"
+    },
+    "sand_ring": {
+      "box": [
+        0.62,
+        0.67,
+        0.95,
+        0.93
+      ],
+      "note": "pale raked sand ellipse with ~60 half-buried irregular river stones (brief 3)"
+    },
+    "lawn_fg": {
+      "box": [
+        0.44,
+        0.86,
+        0.72,
+        1.0
+      ],
+      "note": "mown lawn with blades, tufts, colour variation (brief 4)"
+    },
+    "garden_beds": {
+      "box": [
+        0.44,
+        0.35,
+        0.73,
+        0.46
+      ],
+      "note": "straight 3D crop rows in brown soil furrows (brief 6)"
+    },
+    "crop_field": {
+      "box": [
+        0.65,
+        0.37,
+        0.94,
+        0.52
+      ],
+      "note": "lettuce/cabbage rows, stakes+trellis, golden grain strip (brief 6)"
+    },
+    "orchard_willows": {
+      "box": [
+        0.54,
+        0.15,
+        1.0,
+        0.37
+      ],
+      "note": "orchard rows of round fruit trees, two weeping willows (brief 7)"
+    },
+    "hills_sky": {
+      "box": [
+        0.0,
+        0.0,
+        1.0,
+        0.26
+      ],
+      "note": "layered hazy hills, pale sky, valley mist (brief 0, 7)"
+    },
+    "gravel_steps": {
+      "box": [
+        0.0,
+        0.71,
+        0.37,
+        1.0
+      ],
+      "note": "grey gravel drive and flat stepping-stone slabs (brief 4)"
+    },
+    "front_fence_gate": {
+      "box": [
+        0.25,
+        0.67,
+        0.52,
+        0.93
+      ],
+      "note": "split-rail fence and plank gate (brief 5)"
+    }
+  },
+  "crops_note": "Object crop regions for tools/crops.py and the critic, in frame fractions [x0, y0, x1, y1] (x0=left, y0=top), taken from training_yard.brief.md."
 }
