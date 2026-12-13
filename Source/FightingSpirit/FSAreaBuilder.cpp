@@ -10,6 +10,7 @@
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/SkyLight.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -220,6 +221,7 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 			FFSAreaSpawn Spawn;
 			(*S)->TryGetStringField(TEXT("class"), Spawn.Class);
 			(*S)->TryGetStringField(TEXT("name"), Spawn.Name);
+			(*S)->TryGetStringField(TEXT("mesh"), Spawn.Mesh);
 			if (!ReadVec(*S, TEXT("pos"), Spawn.Pos, OutError, Ctx)) { return false; }
 			ReadFloat(*S, TEXT("yaw"), Spawn.Yaw);
 			if (!OutError.IsEmpty()) { return false; }
@@ -548,6 +550,19 @@ void AFSAreaBuilder::Build(const FFSAreaDef& InDef)
 		AFSCharacter* Dummy = World->SpawnActor<AFSCharacter>(AFSCharacter::StaticClass(), Loc, FRotator(0.f, S.Yaw, 0.f), DP);
 		if (!Dummy) { continue; }
 		Dummy->AutoPossessAI = EAutoPossessAI::Disabled;
+		// S9 step 1: optional per-spawn fighter mesh (swappable test fighter); a bad path keeps the default.
+		if (!S.Mesh.IsEmpty())
+		{
+			USkeletalMesh* FighterMesh = LoadObject<USkeletalMesh>(nullptr, *S.Mesh);
+			if (FighterMesh && Dummy->GetMesh())
+			{
+				Dummy->GetMesh()->SetSkeletalMeshAsset(FighterMesh);
+			}
+			else
+			{
+				UE_LOG(LogFSArea, Warning, TEXT("Spawn '%s': skeletal mesh '%s' failed to load; keeping the default fighter"), *S.Name, *S.Mesh);
+			}
+		}
 		if (!S.Name.IsEmpty())
 		{
 			Dummy->Tags.Add(FName(*S.Name));

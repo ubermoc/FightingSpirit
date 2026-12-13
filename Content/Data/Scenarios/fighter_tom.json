@@ -1,0 +1,12 @@
+{ "name": "fighter_tom", "area": "test_fighters", "timeout": 40, "steps": [
+  {"wait": 2.5},
+  {"check": "actor.Dummy_Tom.height", "op": ">=", "value": 170, "label": "Tom >= 170 cm"},
+  {"check": "actor.Dummy_Tom.height", "op": "<=", "value": 190, "label": "Tom <= 190 cm"},
+  {"check": "actor.Dummy_Manny.height", "op": ">=", "value": 160, "label": "Manny dummy default min"},
+  {"check": "actor.Dummy_Manny.height", "op": "<=", "value": 190, "label": "Manny dummy default max"},
+  {"check": "player.height", "op": ">=", "value": 150, "label": "player keeps the default fighter"},
+  {"measure": ["actor.Dummy_Tom.height", "actor.Dummy_Manny.height", "player.height"]},
+  {"camera": "tomcam"},
+  {"wait": 0.5},
+  {"shot": "fighters"}
+]}

@@ -1,0 +1,31 @@
+{
+  "name": "test_fighters",
+  "env": {
+    "sun_pitch": -35.0,
+    "sun_yaw": 225.0,
+    "sun_intensity": 10.0,
+    "sun_color": [1.0, 0.95, 0.88],
+    "sky_intensity": 1.0,
+    "fog_density": 0.02,
+    "fog_height_falloff": 0.2,
+    "fog_color": [0.75, 0.8, 0.85],
+    "exposure_ev": 1.5
+  },
+  "materials": {
+    "grass": {"color": [0.25, 0.42, 0.15], "roughness": 0.9}
+  },
+  "player_start": {
+    "pos": [-500, 300, 0],
+    "yaw": 0
+  },
+  "cameras": {
+    "tomcam": {"pos": [-250, 0, 110], "rot": [-4, 0, 0], "fov": 60}
+  },
+  "objects": [
+    {"name": "Ground", "shape": "cube", "pos": [0, 0, -10], "rot": [0, 0, 0], "size": [4000, 4000, 20], "mat": "grass", "collide": true}
+  ],
+  "spawns": [
+    {"class": "dummy", "name": "Dummy_Tom", "pos": [400, 0, 0], "yaw": 180, "mesh": "/Game/Characters/TomHollow/TomHollow/SkeletalMeshes/TomHollow"},
+    {"class": "dummy", "name": "Dummy_Manny", "pos": [650, 300, 0], "yaw": 210}
+  ]
+}

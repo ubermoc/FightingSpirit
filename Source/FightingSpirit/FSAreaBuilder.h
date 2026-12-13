@@ -69,6 +69,10 @@ struct FIGHTINGSPIRIT_API FFSAreaSpawn
 	FString Name;
 	FVector Pos = FVector::ZeroVector;   // feet position (ground contact)
 	float Yaw = 0.f;
+	// S9 step 1 (owner 2026-12-13): optional skeletal mesh override (asset path, e.g.
+	// "/Game/Characters/TomHollow/SK_TomHollow") so an area can field a different test fighter;
+	// empty keeps the class default (Manny). A missing mesh logs a warning and keeps the default.
+	FString Mesh;
 };
 
 struct FIGHTINGSPIRIT_API FFSAreaDef

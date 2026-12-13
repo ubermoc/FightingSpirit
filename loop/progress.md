@@ -908,3 +908,24 @@ score before/after if any, what is next.
 - Proof: area_refcam + proportions PASS (20261213-024711); gen_area reprojection mean 4.3 px unchanged;
   only training_yard.py + regenerated .json modified; no pins added/changed; no FSTuning.h change ->
   no build-log entry. Nothing committed.
+
+## Round 38 (build): S9 step (1) - Tom Hollow imported + swappable test fighter (spawn mesh field).
+- Job: build round, first non-DONE SPRINT line = S9 step (1) (owner-notes 2026-12-13). Baseline: BUILD OK +
+  UNIT 15/15 (build-20261213-025623).
+- Change: (a) Content/Data/import_tomhollow.py imports Content/ThirdParty/TomHollow/TomHollow.glb headless
+  via UE Interchange (AssetImportTask, no FBX options) -> /Game/Characters/TomHollow/TomHollow/ (mesh +
+  skeleton + physics asset + 11 anim sequences + palette material/textures); editor-python bounds 181 cm.
+  (b) Source: FFSAreaSpawn::Mesh - optional spawn mesh skeletal-mesh override; empty keeps Manny default,
+  a bad path logs a warning and keeps it. (c) hand-written area test_fighters.json (gen_area.py whitelists
+  spawn keys and drops mesh) + scenario fighter_tom.json; PLAN.md 3a documents the field; ASSETS.md row
+  updated; new unit test FS.Area.SpawnMesh (parse + builder swap + default kept + bone count).
+- Screenshot seen (fighter_tom/fighters.png): Tom Hollow front-centre in A-pose - textured skin, black
+  shorts, brown hair, bare feet on the grass with a long sun shadow; Manny (grey UE mannequin) visible at
+  right-rear after the first shot had him fully occluded behind Tom (spawn offset y=300). Both stand
+  ~1.75-1.88 m tall relative to each other; Manny stays the default fighter.
+- Proof: tools\test.ps1 -All 7/7 PASS (20261213-030554): Tom height 187.8 in [170,190], Manny/player 175.4
+  default; VISUAL 63.42 unchanged (no scored-area edit), worst cells same four. BUILD OK + UNIT 16/16
+  (build-20261213-030513). No FSTuning.h change -> no build-log entry. known_red empty. Nothing committed.
+  Caveat for S9 (2): the GLB rig's bones are NOT plain UE5 Mannequin names (head.x/spine_03.x suffixes,
+  no pelvis node) - Manny's ABP poses him acceptably at rest but retargeting anims needs the FBX variant
+  or the IK Retargeter step. Next: S9 (2) brawler clips.

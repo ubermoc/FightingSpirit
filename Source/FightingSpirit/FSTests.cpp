@@ -8,6 +8,7 @@
 #include "Animation/AnimSequenceBase.h"
 #include "Engine/Engine.h"
 #include "Engine/SkeletalMesh.h"
+#include "Animation/Skeleton.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -332,6 +333,65 @@ bool FFSAreaMeshTest::RunTest(const FString& Parameters)
 		// scaled-from-bounds: size maps to the object's Size within the 2 cm bounds tolerance
 		AddErrorIfFalse(FMath::Abs(W - 110.0) <= 2.0 && FMath::Abs(H - 70.0) <= 2.0 && FMath::Abs(Z - 50.0) <= 2.0,
 			FString::Printf(TEXT("Bushy w %.1f h %.1f z %.1f, expected 110/70/50"), W, H, Z));
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// S9 step 1 (owner 2026-12-13): Tom Hollow, the swappable test fighter. An area spawn may carry
+// an optional "mesh" skeletal-mesh override; an empty field (or a bad path) keeps Manny the default.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaSpawnMeshTest, "FS.Area.SpawnMesh", FSTest::Flags)
+bool FFSAreaSpawnMeshTest::RunTest(const FString& Parameters)
+{
+	const TCHAR* TomPath = TEXT("/Game/Characters/TomHollow/TomHollow/SkeletalMeshes/TomHollow.TomHollow");
+	USkeletalMesh* Tom = LoadObject<USkeletalMesh>(nullptr, TomPath);
+	AddErrorIfFalse(Tom != nullptr, TEXT("TomHollow skeletal mesh missing (run Content/Data/import_tomhollow.py)"));
+
+	// Parse: "mesh" is optional and rides through verbatim.
+	const FString Json = TEXT(R"JSON({"spawns":[
+	  {"class":"dummy","name":"Tom","pos":[0,0,0],"mesh":"/Game/Characters/TomHollow/TomHollow/SkeletalMeshes/TomHollow"},
+	  {"class":"dummy","name":"Default","pos":[100,0,0]}]})JSON");
+	FFSAreaDef Def;
+	FString Error;
+	if (!FFSAreaDef::Parse(Json, Def, Error)) { AddError(TEXT("parse failed: ") + Error); return true; }
+	AddErrorIfFalse(Def.Spawns.Num() == 2, FString::Printf(TEXT("spawns %d"), Def.Spawns.Num()));
+	if (Def.Spawns.Num() != 2) { return true; }
+	AddErrorIfFalse(Def.Spawns[0].Mesh == TEXT("/Game/Characters/TomHollow/TomHollow/SkeletalMeshes/TomHollow"),
+		FString::Printf(TEXT("mesh = '%s'"), *Def.Spawns[0].Mesh));
+	AddErrorIfFalse(Def.Spawns[1].Mesh.IsEmpty(), TEXT("absent mesh = default fighter"));
+
+	// Bone count sanity (the GLB rig carries its own suffixes, e.g. head.x / spine_03.x - the
+	// ReadMe's Manny-retarget note applies to the upstream FBX variant, not this import).
+	if (Tom && Tom->GetSkeleton())
+	{
+		const FReferenceSkeleton& Ref = Tom->GetSkeleton()->GetReferenceSkeleton();
+		AddErrorIfFalse(Ref.GetNum() >= 50, FString::Printf(TEXT("bone count %d"), Ref.GetNum()));
+	}
+	else
+	{
+		AddError(TEXT("TomHollow has no skeleton"));
+	}
+
+	// Builder swaps the spawn mesh in; a missing asset warns and keeps the default.
+	FSTest::FScopedTestWorld TW;
+	AFSAreaBuilder* B = TW.World->SpawnActor<AFSAreaBuilder>();
+	if (!B) { AddError(TEXT("builder spawn failed")); return true; }
+	const FString BuildJson = FString::Printf(TEXT(R"JSON({"spawns":[
+	  {"class":"dummy","name":"TomSpawn","pos":[0,0,0],"mesh":"%s"},
+	  {"class":"dummy","name":"BadSpawn","pos":[200,0,0],"mesh":"/Game/Nope/Missing"}]})JSON"), TomPath);
+	if (!FFSAreaDef::Parse(BuildJson, Def, Error)) { AddError(Error); return true; }
+	B->Build(Def);
+	AFSCharacter* TomChar = Cast<AFSCharacter>(B->FindNamedActor(TEXT("TomSpawn")));
+	AddErrorIfFalse(TomChar != nullptr, TEXT("TomSpawn did not spawn"));
+	if (TomChar && Tom)
+	{
+		AddErrorIfFalse(TomChar->GetMesh()->GetSkeletalMeshAsset() == Tom, TEXT("spawn did not swap in TomHollow"));
+	}
+	AFSCharacter* BadChar = Cast<AFSCharacter>(B->FindNamedActor(TEXT("BadSpawn")));
+	AddErrorIfFalse(BadChar != nullptr, TEXT("BadSpawn did not spawn"));
+	if (BadChar)
+	{
+		AddErrorIfFalse(BadChar->GetMesh()->GetSkeletalMeshAsset() != nullptr, TEXT("bad mesh path keeps the default fighter"));
 	}
 	return true;
 }

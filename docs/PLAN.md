@@ -57,7 +57,7 @@ model through OpenCode (same limit-detection as The Awakening). Round timeout 60
   "objects": [ { "name": "Cabin_Door", "shape": "cube|cylinder|sphere|cone|plane|prism",
                  "pos": [x,y,z], "rot": [pitch,yaw,roll], "size": [x,y,z], "mat": "wood",
                  "collide": true } ],
-  "spawns": [ { "class": "dummy", "name": "Dummy_Ring", "pos": [x,y,z], "yaw": 180 } ]
+  "spawns": [ { "class": "dummy", "name": "Dummy_Ring", "pos": [x,y,z], "yaw": 180, "mesh": "/Game/... (optional)" } ]
 }
 ```
 Units: cm, degrees, Z up, ground at Z=0. `pos` = centre of the object's bounding box. `size` = final
@@ -65,7 +65,11 @@ world size (builder scales each engine BasicShape from its own bounds). `prism` 
 (triangle in the X-Z plane, apex up, extruded along Y). `name` optional; named objects are measurable
 by scenarios (`object.<name>.height` etc.). Unnamed objects of the same shape+mat are instanced.
 Colours are linear RGB 0-1. `env.sun_intensity` = directional-light illuminance in **lux**; `env.exposure_ev` = **manual EV100** (auto-exposure off). Start values sun 10 lux / EV 1.5, tuned by area rounds. `player_start`/`spawns`/`teleport` pos = feet on the ground. refcam for the Training Yard is pitch -13 deg (the reference's horizon forces it), not 25-30. Materials = dynamic instances of `/Engine/BasicShapes/BasicShapeMaterial`
-(vector param `Color`) - verify the param name with a headless test.
+(vector param `Color`) - verify the param name with a headless test. Spawn `mesh` (added S9 step 1,
+round 38) = optional skeletal-mesh asset path so an area can field a different test fighter (Manny
+stays the default; a bad path warns and keeps it). NOTE: the frozen tools/gen_area.py whitelists spawn
+keys to class/name/pos/yaw and drops `mesh`, so areas that use it (test_fighters.json) are maintained
+by hand until gen_area learns the field.
 
 ### 3b. Scenario JSON (`Content/Data/Scenarios/<name>.json`)
 ```json
