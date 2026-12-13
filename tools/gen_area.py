@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHAPES = {"cube", "cylinder", "sphere", "cone", "plane", "prism"}
 ENV_NUM = ["sun_pitch", "sun_yaw", "sun_intensity", "sky_intensity", "fog_density", "fog_height_falloff", "exposure_ev"]
 ENV_COL = ["sun_color", "fog_color"]
-OBJ_KEYS = ["name", "shape", "pos", "rot", "size", "mat", "collide"]
+OBJ_KEYS = ["name", "shape", "pos", "rot", "size", "mat", "collide", "gas_target"]   # gas_target: FSAreaBuilder AFSPropTarget health (owner-approved, visuals overhaul)
 TOP_KEYS = ["name", "env", "materials", "player_start", "cameras", "objects", "spawns", "scatter"]
 SCATTER_REGIONS = {"rect", "ellipse", "polygon", "line", "rows"}
 
@@ -129,6 +129,10 @@ def validate(a):
             no["name"] = n
         no.update({"shape": o.get("shape"), "pos": o.get("pos"), "rot": list(rot) if is_vec(rot) else rot,
                    "size": o.get("size"), "mat": o.get("mat"), "collide": col})
+        if "gas_target" in o:
+            if not is_num(o["gas_target"]) or o["gas_target"] <= 0:
+                E.append(f"{tag}: gas_target must be a number > 0")
+            no["gas_target"] = o["gas_target"]
         norm_objs.append(no)
     spawns = a.get("spawns", [])
     if not isinstance(spawns, list):

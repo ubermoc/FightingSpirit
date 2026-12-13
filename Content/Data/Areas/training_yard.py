@@ -6,10 +6,9 @@ Preview:   python tools/preview_area.py Content/Data/Areas/training_yard.json --
 
 Units cm, degrees, Z up, ground Z=0. UE rotators [pitch, yaw, roll]; yaw rotates +X toward +Y.
 
-NOTE (S6, 2026-12-13): training_yard.json is HAND-PATCHED with "gas_target" (GAS training props,
-AFSPropTarget): WingChunDummy 500, HeavyBag 400, StrikePost_1..3 300. The frozen tools/gen_area.py
-OBJ_KEYS whitelist drops unknown keys, so after any regeneration re-add those five gas_target values
-or the gas_props scenario fails.
+NOTE (S6, 2026-12-13): "gas_target" (GAS training props, AFSPropTarget): WingChunDummy 500,
+HeavyBag 400, StrikePost_1..3 300 - set below on those objects; tools/gen_area.py OBJ_KEYS now passes
+gas_target through (visuals overhaul), so regeneration keeps them (gas_props scenario needs them).
 
 HOW THIS WAS LAID OUT
   1. refcam was fitted to the reference (loop/reference/training_yard.jpg, 1344x756) by a grid
@@ -531,7 +530,7 @@ def build_training():
     # wing-chun dummy: ~160 cm wooden body on a short post, three arms and a bent leg
     d = P("WingChunDummy")
     wc = Frame(d, YARD_YAW + 180)
-    wc.box("WingChunDummy", 0, 0, 80, 30, 30, 160, "wood_sun", shape="cylinder")
+    wc.box("WingChunDummy", 0, 0, 80, 30, 30, 160, "wood_sun", shape="cylinder")["gas_target"] = 500
     wc.box("WingChunDummy_Arm_1", 25, -10, 120, 6, 6, 50, "wood", shape="cylinder", pitch=80, yaw=-15)
     wc.box("WingChunDummy_Arm_2", 25, 10, 120, 6, 6, 50, "wood", shape="cylinder", pitch=80, yaw=15)
     wc.box("WingChunDummy_Arm_3", 25, 0, 95, 6, 6, 45, "wood", shape="cylinder", pitch=95)
@@ -552,7 +551,7 @@ def build_training():
     af.box("BagFrame_Beam", 0, 0, HGT - 8, 2 * HALF + 40, 16, 16, "wood_sun")
     af.box("BagFrame_Brace", 0, 0, 40, 2 * HALF, 10, 10, "wood", collide=False)
     # R3 (critic): bag ~110 cm long, bottom still ~90 cm above ground
-    af.box("HeavyBag", 0, 0, 90 + 55, 40, 40, 110, "canvas", shape="cylinder")
+    af.box("HeavyBag", 0, 0, 90 + 55, 40, 40, 110, "canvas", shape="cylinder")["gas_target"] = 400
     af.box("HeavyBag_Chain", 0, 0, 236, 3, 3, 72, "metal", shape="cylinder", collide=False)
     expect("BagFrame_A_L", af.w(-HALF, 0, 0))
     expect("BagFrame_A_R", af.w(HALF, 0, 0))
@@ -565,7 +564,7 @@ def build_training():
     for i, hgt in enumerate([180, 165, 150]):
         n = f"StrikePost_{i + 1}"
         p = P(n)
-        add("cylinder", (p[0], p[1], hgt / 2), (30, 30, hgt), "wood_post", name=n)
+        add("cylinder", (p[0], p[1], hgt / 2), (30, 30, hgt), "wood_post", name=n)["gas_target"] = 300
         add("cylinder", (p[0], p[1], hgt * 0.55), (36, 36, hgt * 0.5), "rope_post", collide=False)
         expect(n, p)
         expect(n + "_Top", (p[0], p[1], hgt), px=(PICKS[n][0], TOPS[n]))
