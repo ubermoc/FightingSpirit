@@ -929,3 +929,26 @@ score before/after if any, what is next.
   Caveat for S9 (2): the GLB rig's bones are NOT plain UE5 Mannequin names (head.x/spine_03.x suffixes,
   no pelvis node) - Manny's ABP poses him acceptably at rest but retargeting anims needs the FBX variant
   or the IK Retargeter step. Next: S9 (2) brawler clips.
+
+## Round 39 (area): S9 step (2a) - Brawler pack imported headless: Armature mesh + 24 clips on one skeleton.
+- Job label was 'area' but owner-notes (2026-12-13) override: NEXT JOB = FIGHTERS (S9); R38 did step (1)
+  (Tom Hollow), so this round did step (2)'s first testable part - the FBX import. Baseline: BUILD OK +
+  UNIT 16/16 (build-20261213-031105).
+- Change: (a) FBXs copied to Content/ThirdParty/BrawlerAnimations/ (Armature.fbx + 24 clips);
+  (b) Content/Data/import_brawler.py (headless editor-python, idempotent, result file in %TEMP%) imports
+  Armature -> /Game/Characters/Brawler/SK_Brawler + SK_Brawler_Skeleton (176 cm, Unity/Mixamo rig with
+  fingers/toes/eyes), then all 24 clips as /Game/Characters/Brawler/Animations/A_<Clip> on the SAME target
+  skeleton (lengths 0.33-1.63 s); (c) new unit test FS.Assets.BrawlerAnimSet (mesh + >=60 bones + 24 clips,
+  shared skeleton, nonzero play length). fix_plan S9 (2) split: (2a) DONE, (2b) = IK-Retargeter retarget
+  to Manny/TomHollow + montage wiring + play-each scenario.
+- UE 5.9 gotchas (probed via headless scripts): FBX import always routes through Interchange - the legacy
+  FbxImportUI mesh options still work (armature imported) but ANIM-ONLY imports are ignored ('nothing to
+  import') unless task.options is an InterchangePipelineStackOverride with add_pipeline of a pipeline whose
+  common_skeletal_meshes_and_animations_properties.skeleton = target + import_only_animations = True (Epic
+  staff recipe, forums 2025-07). Anim-only imports do NOT mirror the hierarchy (assets land at the flat
+  destination path, unlike the GLB path). Skeleton.get_reference_bones() doesn't exist in python
+  (get_reference_pose/get_bones unusable for counts) and UAnimSequenceBase has GetPlayLength(), not
+  GetSequenceLength - the C++ test is the real proof.
+- Proof: BUILD OK + UNIT 17/17 (build-20261213-033554); tools\test.ps1 -All 7/7 PASS (20261213-033636),
+  VISUAL 63.35 (no area edit - noise band, best 63.48, floor 62.48 safe). No FSTuning.h change -> no
+  build-log entry. known_red empty. Nothing committed. Next: S9 (2b) retarget + wiring.

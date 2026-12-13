@@ -397,6 +397,49 @@ bool FFSAreaSpawnMeshTest::RunTest(const FString& Parameters)
 }
 
 // ---------------------------------------------------------------------------
+// S9 step (2a) (owner 2026-12-13): the Brawler Animations pack (Fab, SainDeveloper) must import as
+// one skeletal mesh + 24 fight clips ALL on the same target skeleton - the prerequisite for the
+// IK-Retargeter step (2b). Import: Content/Data/import_brawler.py (headless, Interchange pipeline
+// stack override; legacy FbxImportUI anim options are ignored by UE 5.9's Interchange routing).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSBrawlerAnimSetTest, "FS.Assets.BrawlerAnimSet", FSTest::Flags)
+bool FFSBrawlerAnimSetTest::RunTest(const FString& Parameters)
+{
+	static const TCHAR* Clips[] = {
+		TEXT("Atk_P_1"), TEXT("Atk_P_2"), TEXT("Atk_K_1"), TEXT("Atk_K_2"),
+		TEXT("Fight_Idle"), TEXT("Guard_Idle"), TEXT("Guard_Hit"),
+		TEXT("Hit_F"), TEXT("Hit_B"), TEXT("Quickstep_F"), TEXT("Quickstep_B"),
+		TEXT("Walk_F"), TEXT("Walk_B"), TEXT("Grab_Start"),
+		TEXT("Grab_Atk_1_A"), TEXT("Grab_Atk_1_B"), TEXT("Grab_Break_A"), TEXT("Grab_Break_B"),
+		TEXT("Grab_Idle_A"), TEXT("Grab_Idle_B"), TEXT("Grab_Throw_A"), TEXT("Grab_Throw_B"),
+		TEXT("Grab_Walk_F_A"), TEXT("Grab_Walk_F_B"),
+	};
+	USkeletalMesh* SkBrawler = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Brawler/SK_Brawler.SK_Brawler"));
+	AddErrorIfFalse(SkBrawler != nullptr, TEXT("SK_Brawler missing (run Content/Data/import_brawler.py)"));
+	if (!SkBrawler || !SkBrawler->GetSkeleton())
+	{
+		AddError(TEXT("SK_Brawler has no skeleton"));
+		return true;
+	}
+	const USkeleton* Skel = SkBrawler->GetSkeleton();
+	// Unity/Mixamo-style rig with finger chains + toes + eyes: Hips..Head, 2x(shoulder/upperarm/
+	// lowerarm/hand + 15 finger bones + upperleg/lowerleg/foot/toe), eyes - well over 60.
+	const int32 BoneCount = Skel->GetReferenceSkeleton().GetNum();
+	AddErrorIfFalse(BoneCount >= 60, FString::Printf(TEXT("bone count %d (expected >= 60)"), BoneCount));
+
+	for (const TCHAR* Clip : Clips)
+	{
+		const FString Path = FString::Printf(TEXT("/Game/Characters/Brawler/Animations/A_%s.A_%s"), Clip, Clip);
+		UAnimSequenceBase* Anim = LoadObject<UAnimSequenceBase>(nullptr, *Path);
+		if (!AddErrorIfFalse(Anim != nullptr, FString::Printf(TEXT("missing %s"), *Path))) { continue; }
+		AddErrorIfFalse(Anim->GetSkeleton() == Skel,
+			FString::Printf(TEXT("A_%s not on the shared SK_Brawler skeleton"), Clip));
+		AddErrorIfFalse(Anim->GetPlayLength() > KINDA_SMALL_NUMBER,
+			FString::Printf(TEXT("A_%s length %.3f"), Clip, Anim->GetPlayLength()));
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSScenarioParseTest, "FS.Scenario.ParseJson", FSTest::Flags)
 bool FFSScenarioParseTest::RunTest(const FString& Parameters)
 {
