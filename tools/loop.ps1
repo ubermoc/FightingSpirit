@@ -75,7 +75,22 @@ function Sync-FromMain {
   GitWork merge-base --is-ancestor HEAD main | Out-Null
   if ($script:gitCode -eq 0) { GitWork merge --ff-only -q main | Out-Null; Log "loop branch fast-forwarded to main"; return }
   $o = GitWork merge --no-edit -q main
-  if ($script:gitCode -ne 0) { GitWork merge --abort | Out-Null; Log ("could not merge main into loop (conflict); continuing on loop: " + (($o | Select-Object -First 3) -join " ")) }
+  if ($script:gitCode -ne 0) {
+    $conflicts = @(GitWork diff --name-only --diff-filter=U)
+    GitWork merge --abort | Out-Null
+    $codeConflicts = @($conflicts | Where-Object { $_ -and ($_ -notlike 'loop/*') })
+    if ($codeConflicts.Count -eq 0) {
+      # Only the loop's own notes conflict (progress.md etc.): the loop is their active writer, keep its side.
+      GitWork merge --no-edit -q -X ours main | Out-Null
+      if ($script:gitCode -eq 0) { Log ("merged main into loop (notes conflict resolved loop-side: " + ($conflicts -join ", ") + ")"); return }
+      GitWork merge --abort | Out-Null
+    }
+    # Never run rounds on a stale tree: stop and ask the owner.
+    $msg = "could not merge main into loop (conflict in: " + ($conflicts -join ", ") + "). Loop stopped; resolve the merge in ..\FightingSpirit-loop or delete the loop branch."
+    Log $msg
+    Add-Content -Path (Join-Path $Root "loop\needs-owner.md") -Value ("`n- [" + (Get-Date -Format "yyyy-MM-dd HH:mm") + "] " + $msg)
+    throw "SYNC_CONFLICT"
+  }
   else { Log "merged main into loop" }
 }
 
