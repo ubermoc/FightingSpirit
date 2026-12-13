@@ -78,6 +78,15 @@ props never get a visual review; add a shot step to it in a future round.
       worst cell now "colour close; shapes/layout differ" with deltaE <= 7.7. REMAINING: primitive silhouettes -
       smooth sphere canopies/hills and slab-like deck/pergola need texture or shape work (S3/S5), and the
       engine's per-run non-determinism (top-10 #1) still adds score noise.)
+      (R8 DONE part: top-10 #1 determinism. The engine spawned the pawn at two spots across runs (world
+      origin at the deck corner in 2 of 3 R5 runs, player_start in 1), making refcam diffs noise. Fixed in
+      two layers: AFSGameMode::ChoosePlayerStart returns the builder's PlayerStart, and the scenario
+      subsystem snaps the possessed pawn to the area's player_start (pos + capsule half height, area yaw,
+      velocity zeroed) once at possession - shared transform FFSAreaDef::GetPlayerSpawnTransform keeps
+      marker and snap identical. area_refcam gained player.loc.x/y measures + 4 checks; FS.Player.
+      DeterministicSpawn unit test; two fresh-process refcam runs now pixel-identical (max diff 2/255 vs
+      11-31% of frame before) and all 52 measures equal; score 61.47 unchanged. REMAINING: S1 layout -
+      deck plank lines, pergola open structure, fence thickness - now measurable since runs are identical.)
 - [ ] S2 Proportions pass: `proportions` scenario measures player.height (~180) and named props against
       `loop/reference/training_yard.spec.json` (door ~200, porch rail ~95, fence 110-120, bag bottom ~90, deck ~40,
       plum posts 50-100, striking posts 120-180, ring 600-700 across). All within tolerance.

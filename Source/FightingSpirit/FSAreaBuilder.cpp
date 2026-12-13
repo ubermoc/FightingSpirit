@@ -134,6 +134,7 @@ bool FFSAreaDef::Parse(const FString& Json, FFSAreaDef& Out, FString& OutError)
 	{
 		ReadVec(*PS, TEXT("pos"), Out.PlayerStartPos, OutError, TEXT("player_start"));
 		ReadFloat(*PS, TEXT("yaw"), Out.PlayerStartYaw);
+		Out.bHasPlayerStart = true;
 		if (!OutError.IsEmpty()) { return false; }
 	}
 
@@ -347,13 +348,17 @@ void AFSAreaBuilder::Build(const FFSAreaDef& InDef)
 		++ObjectCount;
 	}
 
-	// Player start (pos = feet on the ground).
-	FActorSpawnParameters P;
-	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	const FVector StartLoc = Def.PlayerStartPos + FVector(0.f, 0.f, PlayerHalfHeight + SpawnLift);
-	if (APlayerStart* Start = World->SpawnActor<APlayerStart>(APlayerStart::StaticClass(), StartLoc, FRotator(0.f, Def.PlayerStartYaw, 0.f), P))
+	// Player start (pos = feet on the ground), only when the area defines one.
+	if (Def.bHasPlayerStart)
 	{
-		SpawnedActors.Add(Start);
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		const FTransform StartT = Def.GetPlayerSpawnTransform(PlayerHalfHeight + SpawnLift);
+		if (APlayerStart* Start = World->SpawnActor<APlayerStart>(APlayerStart::StaticClass(), StartT.GetLocation(), StartT.Rotator(), P))
+		{
+			PlayerStartActor = Start;
+			SpawnedActors.Add(Start);
+		}
 	}
 
 	// Training dummies: unpossessed fighters.

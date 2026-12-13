@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/PlayerStart.h"
 #include "FSAreaBuilder.generated.h"
 
 class UStaticMesh;
@@ -63,6 +64,7 @@ struct FIGHTINGSPIRIT_API FFSAreaDef
 	TMap<FString, FFSAreaMaterial> Materials;
 	FVector PlayerStartPos = FVector::ZeroVector;   // feet position
 	float PlayerStartYaw = 0.f;
+	bool bHasPlayerStart = false;                 // true when the area file defines player_start
 	TMap<FString, FFSAreaCamera> Cameras;
 	TArray<FFSAreaObject> Objects;
 	TArray<FFSAreaSpawn> Spawns;
@@ -74,6 +76,16 @@ struct FIGHTINGSPIRIT_API FFSAreaDef
 	static FString AreaFilePath(const FString& Area);
 	/** 100 x 100 m flat test ground used when no area file exists. */
 	static FFSAreaDef MakeTestGround();
+
+	/**
+	 * Deterministic pawn placement: feet at PlayerStartPos, capsule centre one half-height above,
+	 * facing PlayerStartYaw. Shared by the builder's start marker and the scenario subsystem's
+	 * snap-on-possession, so both placements always agree.
+	 */
+	FTransform GetPlayerSpawnTransform(float CapsuleHalfHeight) const
+	{
+		return FTransform(FRotator(0.f, PlayerStartYaw, 0.f), PlayerStartPos + FVector(0.f, 0.f, CapsuleHalfHeight), FVector::OneVector);
+	}
 };
 
 /**
@@ -98,6 +110,8 @@ public:
 	void Build(const FFSAreaDef& Def);
 
 	const FFSAreaDef& GetDef() const { return Def; }
+	/** The single PlayerStart spawned from the area's player_start (nullptr when the def has none). */
+	APlayerStart* GetPlayerStartActor() const { return PlayerStartActor; }
 	bool FindCamera(const FString& Name, FFSAreaCamera& Out) const;
 	UPrimitiveComponent* FindObject(const FString& Name) const;
 	AActor* FindNamedActor(const FString& Name) const;
@@ -120,4 +134,5 @@ private:
 	UPROPERTY() TMap<FString, TObjectPtr<UPrimitiveComponent>> NamedObjects;
 	UPROPERTY() TMap<FString, TObjectPtr<AActor>> NamedActors;
 	UPROPERTY() TArray<TObjectPtr<AActor>> SpawnedActors;
+	UPROPERTY() TObjectPtr<APlayerStart> PlayerStartActor;
 };

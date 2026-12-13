@@ -104,6 +104,8 @@ private:
 	void WriteResult();
 	AFSCharacter* GetPlayer() const;
 	AFSAreaBuilder* GetBuilder() const;
+	/** Places the pawn at the area's player_start once, when it is first possessed (round 8). */
+	void SnapPlayerToAreaStart();
 	class UEnhancedInputLocalPlayerSubsystem* GetInputSubsystem() const;
 	void StopAllInjections();
 	bool AreCompilesPending() const;

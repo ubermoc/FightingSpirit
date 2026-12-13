@@ -326,6 +326,36 @@
       "op": "<=",
       "value": 0.3,
       "label": "Willow_1 v <= 0.30 (shrunk crown stays in the ref canopy band)"
+    },
+    {
+      "measure": [
+        "player.loc.x",
+        "player.loc.y"
+      ]
+    },
+    {
+      "check": "player.loc.x",
+      "op": ">",
+      "value": -398.2,
+      "label": "deterministic spawn: player x > -398.2 (area player_start -338.2 minus 60)"
+    },
+    {
+      "check": "player.loc.x",
+      "op": "<",
+      "value": -278.2,
+      "label": "deterministic spawn: player x < -278.2 (area player_start -338.2 plus 60)"
+    },
+    {
+      "check": "player.loc.y",
+      "op": ">",
+      "value": -402.3,
+      "label": "deterministic spawn: player y > -402.3 (area player_start -342.3 minus 60)"
+    },
+    {
+      "check": "player.loc.y",
+      "op": "<",
+      "value": -282.3,
+      "label": "deterministic spawn: player y < -282.3 (area player_start -342.3 plus 60)"
     }
   ]
 }

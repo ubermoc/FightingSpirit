@@ -156,3 +156,35 @@ score before/after if any, what is next.
   h 110, ring 650). No commit (loop policy).
 - Next: top-10 #1 determinism in a bugs round (refcam diffs still carry engine noise), then S1 remainder:
   crown/hill silhouette texture and deck plank lines need texture/material work (S3/S5), pergola still a dark box.
+
+## Round 8 (build)
+- S1 first part, build round: top-10 #1 determinism. Before: the engine spawned the pawn at two spots
+  across runs - majority near the world origin at the deck's right corner, occasional at the intended
+  player_start by the gate - so refcam diffs (11-31% of frame) and the score were noise (R5: 59.36..59.47
+  on one build). Diagnosis: pixel-diffed the three R5 refcam shots (strong diffs confined to the player
+  region), projected player_start and the origin back to pixels to name the two clusters, and confirmed
+  the deck-side figure is the player (Dummy_Ring projects elsewhere). game.log carries no PlayerStart/
+  RestartPlayer lines, so the engine discovery path is unlogged and the fix must not depend on it.
+- Fix (two layers, neither relies on the engine quirk): AFSAreaBuilder stores the spawned APlayerStart
+  (spawned only when the area defines player_start, via new FFSAreaDef::bHasPlayerStart); AFSGameMode::
+  ChoosePlayerStart_Implementation returns it; UFSScenarioSubsystem::SnapPlayerToAreaStart places the
+  possessed pawn at PlayerStartPos + (0,0,capsuleHalfHeight+2) with the area yaw, velocity zeroed and
+  control-rotation yaw set - the teleport step's recipe - once at WaitingForPawn->Warmup, before any
+  steps. Shared FFSAreaDef::GetPlayerSpawnTransform so the builder marker and the snap always agree.
+- Proof: new FS.Player.DeterministicSpawn unit test (parse flag, spawn transform, shipped training_yard
+  values, marker == snap position); area_refcam gained player.loc.x/y measures + 4 loose checks
+  (contract 3b); two fresh-process refcam runs (loop/runs/r8-det-a / -b): snap log identical, player.loc
+  exactly (-338.2, -342.3) in both, all 52 measures identical, screenshots pixel-identical (max channel
+  diff 2/255, 0 px > 30) where R5 identical-config runs differed by 11-31% of frame. smoke's walk now
+  always starts at the gate.
+- VISUAL SCORE 61.47 (full-suite run loop/runs/20261212-202704; equals the previous full-suite best,
+  best intermediate 61.56 - ratchet held, delta 0.0). Worst cells unchanged: bottom-centre-right 0.44,
+  upper-left 0.40, upper-centre-right/left 0.34, all "colour close; shapes/layout differ" - the remainder
+  is texture/shape work (S3/S5), not noise.
+- Screenshots: refcam.png shows the player mannequin standing at the gate beside the stepping stones
+  (the intended player_start), Dummy_Ring still on the sand ring; cabin/deck/garden/pergola/ring read
+  as in R7. smoke.png unchanged framing with Manny walking from the gate.
+- BUILD OK, UNIT 9/9, tools\test.ps1 -All 5/5 PASS (proportions: player 175.6, door 203, rail 95,
+  fence 115, bag min_z 90 / h 110, ring 650). No commit (loop policy).
+- Next: S1/S3 remainder in an area round (deck plank lines, pergola open structure, fence thickness) or
+  S5 background texture work; refcam diffs can now drive layout work because runs are identical.

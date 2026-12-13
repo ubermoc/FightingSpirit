@@ -418,6 +418,29 @@ AFSAreaBuilder* UFSScenarioSubsystem::GetBuilder() const
 	return nullptr;
 }
 
+void UFSScenarioSubsystem::SnapPlayerToAreaStart()
+{
+	AFSCharacter* Player = GetPlayer();
+	AFSAreaBuilder* B = GetBuilder();
+	if (!Player || !B || !B->GetDef().bHasPlayerStart) { return; }
+	// Hard guarantee of a deterministic spawn. The engine's own player-start discovery put the pawn at
+	// the world origin in some runs (loop/progress.md round 8), which made every visual measurement
+	// noise. Same placement recipe as the scenario's teleport step, applied once when the pawn is
+	// first possessed, before warmup, so shots and measures always see the area's start pose.
+	const FFSAreaDef& Def = B->GetDef();
+	const float Half = Player->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const FVector Loc = Def.PlayerStartPos + FVector(0.f, 0.f, Half + 2.f);
+	Player->SetActorLocation(Loc, false, nullptr, ETeleportType::TeleportPhysics);
+	Player->GetCharacterMovement()->StopMovementImmediately();
+	Player->SetActorRotation(FRotator(0.f, Def.PlayerStartYaw, 0.f));
+	if (APlayerController* PC = Cast<APlayerController>(Player->GetController()))
+	{
+		PC->SetControlRotation(FRotator(PC->GetControlRotation().Pitch, Def.PlayerStartYaw, 0.f));
+	}
+	Log(TEXT("snap"), FString::Printf(TEXT("player placed at deterministic area start (%.1f, %.1f) yaw %.1f"),
+		Def.PlayerStartPos.X, Def.PlayerStartPos.Y, Def.PlayerStartYaw));
+}
+
 UEnhancedInputLocalPlayerSubsystem* UFSScenarioSubsystem::GetInputSubsystem() const
 {
 	UWorld* W = ActiveWorld.Get();
@@ -595,6 +618,7 @@ void UFSScenarioSubsystem::Tick(float DeltaTime)
 		AFSCharacter* P = GetPlayer();
 		if (P && P->HasActorBegunPlay() && GetInputSubsystem())
 		{
+			SnapPlayerToAreaStart();
 			Phase = EPhase::Warmup;
 			PhaseStartWall = Wall;
 			WarmupFrames = 0;

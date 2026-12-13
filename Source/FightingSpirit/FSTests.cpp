@@ -171,6 +171,46 @@ bool FFSAreaParseTest::RunTest(const FString& Parameters)
 }
 
 // ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSPlayerSpawnTest, "FS.Player.DeterministicSpawn", FSTest::Flags)
+bool FFSPlayerSpawnTest::RunTest(const FString& Parameters)
+{
+	FFSAreaDef Def;
+	FString Error;
+	if (!FFSAreaDef::Parse(TEXT(R"JSON({"name":"ps","player_start":{"pos":[10,20,0],"yaw":90}})JSON"), Def, Error))
+	{ AddError(TEXT("parse failed: ") + Error); return true; }
+	AddErrorIfFalse(Def.bHasPlayerStart, TEXT("player_start sets the flag"));
+	const FTransform T = Def.GetPlayerSpawnTransform(90.f);
+	AddErrorIfFalse(T.GetLocation().Equals(FVector(10, 20, 90), 0.01) && FMath::IsNearlyEqual(T.Rotator().Yaw, 90.f),
+		FString::Printf(TEXT("spawn transform %s yaw %.1f"), *T.GetLocation().ToString(), T.Rotator().Yaw));
+
+	FFSAreaDef Bare;
+	AddErrorIfFalse(FFSAreaDef::Parse(TEXT(R"JSON({"objects":[]})JSON"), Bare, Error) && !Bare.bHasPlayerStart,
+		TEXT("missing player_start leaves the flag false (snap no-ops)"));
+
+	// The shipped training yard must carry the start the scenarios measure against.
+	FFSAreaDef Yard;
+	if (!FFSAreaDef::LoadFromFile(TEXT("training_yard"), Yard, Error)) { AddError(TEXT("training_yard: ") + Error); return true; }
+	AddErrorIfFalse(Yard.bHasPlayerStart && Yard.PlayerStartPos.Equals(FVector(-338.2, -342.3, 2), 0.1)
+		&& FMath::IsNearlyEqual(Yard.PlayerStartYaw, 86.9, 0.05),
+		FString::Printf(TEXT("training_yard player_start %s yaw %.1f"), *Yard.PlayerStartPos.ToString(), Yard.PlayerStartYaw));
+
+	// The builder's start marker sits where the snap puts the pawn (marker = feet + half height + 2 cm lift).
+	FSTest::FScopedTestWorld TW;
+	AFSAreaBuilder* B = TW.World->SpawnActor<AFSAreaBuilder>();
+	if (!B) { AddError(TEXT("builder spawn failed")); return true; }
+	B->Build(Yard);
+	APlayerStart* Start = B->GetPlayerStartActor();
+	AddErrorIfFalse(Start != nullptr, TEXT("builder spawns the area's PlayerStart"));
+	if (Start)
+	{
+		const FVector Expected = Yard.PlayerStartPos + FVector(0, 0, 92);
+		AddErrorIfFalse(Start->GetActorLocation().Equals(Expected, 0.5) && FMath::IsNearlyEqual(Start->GetActorRotation().Yaw, Yard.PlayerStartYaw, 0.05),
+			FString::Printf(TEXT("marker at %s, expected %s"), *Start->GetActorLocation().ToString(), *Expected.ToString()));
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSAreaBuildTest, "FS.Area.BuildSizes", FSTest::Flags)
 bool FFSAreaBuildTest::RunTest(const FString& Parameters)
 {

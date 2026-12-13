@@ -3,6 +3,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerStart.h"
 #include "Misc/Paths.h"
 #include "FSAreaBuilder.h"
 #include "FSCharacter.h"
@@ -56,6 +57,19 @@ void AFSGameMode::InitGame(const FString& MapName, const FString& Options, FStri
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AreaBuilder = World->SpawnActor<AFSAreaBuilder>(AFSAreaBuilder::StaticClass(), FTransform::Identity, P);
 	if (AreaBuilder) { AreaBuilder->Build(Def); }
+}
+
+AActor* AFSGameMode::ChoosePlayerStart_Implementation(AController* Player)
+{
+	// Engine-side discovery of PlayerStarts proved run-to-run flaky (the pawn sometimes spawned at the
+	// world origin instead of the area's start, see loop/progress.md round 8). Always hand back the
+	// builder's marker so the spawn matches the area data; the scenario subsystem snaps the pawn again
+	// at possession as a hard guarantee.
+	if (AreaBuilder)
+	{
+		if (APlayerStart* Start = AreaBuilder->GetPlayerStartActor()) { return Start; }
+	}
+	return Super::ChoosePlayerStart_Implementation(Player);
 }
 
 void AFSGameMode::StartPlay()
