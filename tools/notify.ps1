@@ -4,7 +4,7 @@ try {
   $pic = Join-Path $Root "loop\latest_round.png"
   $title = "Fighting Spirit - round $Round ($Job) $Verdict"
   $line = "Picture score $Score (best $Best)"
-  if ($Critic) { $line += ", critic $Critic/10" }
+  if ($Critic -and $Critic -ne "none") { $line += ", critic $Critic/10" }
   $notes = ""
   $prog = Join-Path $Root "loop\progress.md"
   if (Test-Path $prog) { $notes = ((Get-Content $prog -Tail 12 -Encoding UTF8) -join "`n") }

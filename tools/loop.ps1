@@ -514,7 +514,7 @@ for ($n = 0; $n -lt $MaxRounds; $n++) {
   & python (Join-Path $Tools "dashboard.py") --root $P 2>&1 | Out-Null
   # picture pack: reference + 3 renders of this round, saved to loop\latest_round.png and loop\pictures\round-NNN.png
   try { $pp = & python (Join-Path $Tools "round_pictures.py") --root $P --run $roundDir --round $round --verdict $verdictWord 2>&1 | Out-String; Log ("Round ${round}: pictures -> " + $pp.Trim()) } catch { Log "round pictures failed: $_" }
-  try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Tools "notify.ps1") -Root $P -Round $round -Job $job -Verdict $verdictWord -Score "$score" -Critic "$criticOverall" -Best "$(Read-Best)" | Out-Null } catch {}
+  try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Tools "notify.ps1") -Root $P -Round $round -Job $job -Verdict $verdictWord -Score "$score" -Critic $(if ("$criticOverall") { "$criticOverall" } else { "none" }) -Best "$(Read-Best)" | Out-Null } catch {}
   if ($state.fails_in_row -ge 3) { Log "3 rounds in a row thrown away; stopping so a human can look"; break }
 }
 Remove-Item $Lock -ErrorAction SilentlyContinue
