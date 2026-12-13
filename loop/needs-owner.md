@@ -44,3 +44,12 @@ The runner also appends flaky-scenario quarantine notes and convergence sign-off
   (2026-12-13 10:00 photo-likeness at the TOP vs GAMEPLAY S6/S7 below it). The top note's own precedence
   clause ("This overrides the GAMEPLAY / FIGHTERS / TEXTURES notes below") resolves it - photo-likeness is
   being followed; tell us if you meant the other order.
+- 2026-12-13 (round 59 review): no new judgement calls. Status: (a) refcam pitch (25-30 deg DESIGN vs -13 deg
+  photo geometry) - still open, photo geometry in force; (b) wing-chun dummy restyle - still awaiting owner
+  confirmation; (c) MetaHuman base (mhc_base.mhpkg) still needs the owner's editor MetaHuman plugin import if
+  a Tom-driven playable fighter is wanted; (d) sign-off - VISUAL 65.07 (best 65.08), 13/13 green, known_red
+  empty, so convergence (score_target 85 + critic 8.5 on 3 kept area rounds) remains far and proceeds without
+  owner input; (e) FYI: the owner's photo-likeness list (items 1-7) is now fully DONE, so the next yard rounds
+  work from the fix_plan top-10 (sky band C++, bush leaf-card mesh, ground-disc horizon, ring shadow wedge,
+  flower bed, garden cabbages, deck, ring stones, overview lawn/gravel) - tell us if you want a different
+  order.

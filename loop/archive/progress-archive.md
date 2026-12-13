@@ -461,3 +461,22 @@
   four worst cells, "colour close; shapes/layout differ" (flat colour waiting on textures, as R17 predicted).
 - Next: S8 step (2) - M_FS_Textured (texture param + tint, tiling by world scale) via editor Python.
 
+## Round 19 (area)
+- Worst cell bottom-centre-right (0.46): ref crop vs render crop showed the ref's close-set warm pebble
+  band + slim weathered rails + lit grass vs the render's sparse cool-blue eggs, thick pale rails and a
+  wide dark fence-shadow wedge. Critic's "recolor grass green" ignored on data: cell ref/render RGB are
+  near-identical (deltaE 6.15) - the delta is shape, not hue (R17 lesson).
+- training_yard.py only: ring stones 40 -> 56 at the same small (30,26,13) size (gaps ~8 cm, close-set
+  like the ref; R7c keep-stones-small honored), new ring-only material stone_ring (R9's global stone
+  warming was reverted; ring-only can warm the band without the chimney cap; A/B [0.5,0.455,0.38]
+  62.67 -> [0.55,0.5,0.4] 62.70, kept), fence rails 14x16 -> 10x10 (slim boards, thinner shadow wedge).
+- Before/after: VISUAL SCORE 62.2 -> 62.7 (ratchet safe); worst cell 0.46 -> 0.41; proportions keeps
+  passing (door 203, porch rail 95, fence post 115, bag bottom 90, ring 650).
+- Extended area_refcam.json with R19 checks (RingStone_56.onscreen==1, stone world AABB 20..34 from
+  measured 32.7, rail height <=12 from measured 10). tools\test.ps1 -All: 6/6 PASS (run 20261212-225448).
+- Opened refcam.png/proportions.png/walk_ring.png: the ring border now reads as one continuous pebble
+  row like the reference; rails read slim at Manny's waist; walk_ring shows Manny on clean sand (not
+  shoved up by the denser band, collide=False kept).
+- Next: S8 steps 2-4 (M_FS_Textured material, builder consumption, per-material A/B); top-10 #2
+  remainder (post shade contrast, residual fence shadow wedge) waits on S8 textures.
+

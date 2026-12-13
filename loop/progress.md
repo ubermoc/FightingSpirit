@@ -2,25 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 19 (area)
-- Worst cell bottom-centre-right (0.46): ref crop vs render crop showed the ref's close-set warm pebble
-  band + slim weathered rails + lit grass vs the render's sparse cool-blue eggs, thick pale rails and a
-  wide dark fence-shadow wedge. Critic's "recolor grass green" ignored on data: cell ref/render RGB are
-  near-identical (deltaE 6.15) - the delta is shape, not hue (R17 lesson).
-- training_yard.py only: ring stones 40 -> 56 at the same small (30,26,13) size (gaps ~8 cm, close-set
-  like the ref; R7c keep-stones-small honored), new ring-only material stone_ring (R9's global stone
-  warming was reverted; ring-only can warm the band without the chimney cap; A/B [0.5,0.455,0.38]
-  62.67 -> [0.55,0.5,0.4] 62.70, kept), fence rails 14x16 -> 10x10 (slim boards, thinner shadow wedge).
-- Before/after: VISUAL SCORE 62.2 -> 62.7 (ratchet safe); worst cell 0.46 -> 0.41; proportions keeps
-  passing (door 203, porch rail 95, fence post 115, bag bottom 90, ring 650).
-- Extended area_refcam.json with R19 checks (RingStone_56.onscreen==1, stone world AABB 20..34 from
-  measured 32.7, rail height <=12 from measured 10). tools\test.ps1 -All: 6/6 PASS (run 20261212-225448).
-- Opened refcam.png/proportions.png/walk_ring.png: the ring border now reads as one continuous pebble
-  row like the reference; rails read slim at Manny's waist; walk_ring shows Manny on clean sand (not
-  shoved up by the denser band, collide=False kept).
-- Next: S8 steps 2-4 (M_FS_Textured material, builder consumption, per-material A/B); top-10 #2
-  remainder (post shade contrast, residual fence shadow wedge) waits on S8 textures.
-
 ## Round 20 (build)
 - S8 step (2): created /Game/Materials/M_FS_Textured via headless editor-Python. Generator script
   Content/Data/make_textured_material.py (idempotent, deterministic; UE 5.9 API notes below) builds the graph:
@@ -916,3 +897,20 @@ ock_wall is the owner-note pick.
   175.4). known_red empty. No C++ / FSTuning.h change -> no build-log entry. Nothing committed.
 - Next: bag canvas CONSTRUCTION (cream skirt + visible rope hang, critic bag_stand 4.0) or worst crop lawn_fg
   tuft geometry; sky band rows 0-60 stays C++ for a review/build round.
+
+## Round 59 (review) - NO game code changed.
+- BUILD OK + UNIT 28/28 (build-20261213-123518); -All 13/13 PASS (20261213-123551), VISUAL 65.07 vs best 65.08
+  (-0.01, ratchet safe), proportions green (door 203.5, rail 140, fence 115.2, bag bottom 90, dummy 222.4),
+  known_red empty, console clean (engine/plugin/profiler noise only). All 23 screenshots opened.
+- SEEN: worst cells upper-left 0.46 "render too bright" (roof/sky cell), lower-centre-left 0.43, lower-left
+  0.43 (foreground flower bed: lavender spikes + white hydrangea clumps), upper-right 0.37 (garden). Confirmed
+  still open: neon SM_Bush shard piles (smoke/walk_ring/bush_closeup/overview), hard triangular wedge on the
+  sand ring, ground-disc edge + dark band + flat pale far sheet in every ground shot (walk_ring/walk_chase/
+  gas_basics/gas_anims/fighters), pale grey-teal cabbages + pink caps between rows (garden_plot/crop_row),
+  pale cool-grey deck (gas_props), white ring pebbles (walk_ring), lawn cross-hatch + slab gravel (overview).
+  Working: wear patches trodden brown (wear_bag), 3D furrows + stakes + trellis (crop_row), meadow band
+  present (meadow_band), cabin/deck/props/fences read as real meshes (yard_meshes).
+- Top-10 rewritten at the top of fix_plan.md from this evidence (old round-53 list removed); lessons.md is
+  114 lines (<=150 cap), merged the duplicated gen_area stale-JSON lesson (R28/R58). No C++/FSTuning.h change
+  -> no build-log entry. Nothing committed. NEXT: top-10 #1 sky band (C++ SkyAtmosphere) or #2 bush mesh
+  leaf-card darkening (both inside the owner's photo-likeness window until critic 8.5).

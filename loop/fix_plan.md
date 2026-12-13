@@ -1,4 +1,47 @@
 # Fix plan
+## Top-10 worst problems (round 59 review, 2026-12-13; most important first, each with a test idea)
+Basis: full suite loop/runs/20261213-123551 - 13/13 PASS, VISUAL 65.07 (best 65.08, -0.01, ratchet safe),
+BUILD OK + UNIT 28/28 (build-20261213-123518), known_red empty, console clean (engine/plugin noise only).
+All 23 screenshots opened. Worst cells: upper-left 0.46 "render too bright", lower-centre-left 0.43,
+lower-left 0.43, upper-right 0.37 - last three "colour close; shapes/layout differ". The owner's photo-likeness
+list (items 1-7) is fully DONE; the remaining yard work is this list, then the gameplay gap.
+
+1. SKY / UPPER BAND + CABIN SILHOUETTE (upper-left 0.46) - geometry half DONE (R55 pitch/chimney); REMAINDER:
+   sky rows 0-60 render ~0.85x dark+cool vs the photo's pale warm haze (C++ SkyAtmosphere/exposure, R56) and the
+   cell hint now says "render too bright" over the roof slope - patch-sample both before touching either.
+   Test: patch-sample the three sky bands + roof front ref-vs-render; A/B the ENV skylight tint/intensity (NOT
+   the roof tint); look at compare.png upper-left + refcam top band.
+2. NEON SHARD BUSHES (SM_Bush) - still the most jarring object at ground level: bright yellow-green paper-card
+   piles in smoke.png, walk_ring.png, bush_closeup.png, overview.png, proportions.png + refcam right band.
+   Mesh-side leaf-card darkening/desaturating (import script or material slot), not the area tint (R35 lesson).
+   Test: A/B the right band of smoke.png + bush_closeup.png + score.
+3. HORIZON AT GROUND LEVEL: GROUND-DISC EDGE + MISSING LAYERED HILLS - walk_ring/walk_chase/gas_basics/
+   gas_anims/fighters all show the flat plane ending in a hard edge with a dark green band; the refcam far band
+   reads a flat pale sheet behind the trees. Owner item 4 remainder ("no ground-disc edge", ridge layers fading
+   to #bfc7c2, valley mist). Test: crop the horizon band of walk_chase.png; ridge/mist layers that read from
+   ground level; A/B.
+4. HARD TRIANGULAR SHADOW WEDGE ON THE SAND RING (overview/smoke/refcam) - the ref ring reads clean and
+   sunlit; old #4 never landed. Test: crop the ring in compare.png; try cast_shadow:false on the pergola
+   roof/slats (wood_nocast lever) or nudge the pergola; A/B the ring cell + look at walk_ring.
+5. FOREGROUND FLOWER BED (lower-left 0.43 + lower-centre-left 0.43) - lavender spikes read tall saturated
+   purple and the white hydrangea blobs read bright white clumps vs the ref's low green edging (gas_props.png,
+   proportions.png, refcam bottom band). Test: crop the bottom band of compare.png; shorten/desaturate the
+   lavender + white caps and green-dominant the bed tint; A/B.
+6. GARDEN: PALE GREY-TEAL CABBAGES + PINK/PURPLE FLOWER CAPS BETWEEN ROWS (garden_plot.png, crop_row.png,
+   walk_chase.png; upper-right 0.37). Test: crops.py garden_beds + garden_plot.png; warm/green the cabbage
+   slot tints (B <= G*0.65), shrink or drop the caps inside vegetable rows.
+7. DECK READS PALE COOL GREY vs the ref's warm brown (gas_props.png, refcam, proportions.png) - old #6 never
+   landed. Test: patch-sample deck-top RGB ref-vs-render; warm the wood_deck tint per-channel; A/B.
+8. RING EDGE = PALE WHITE PEBBLES (walk_ring.png, proportions.png) - old #8 never landed; swap RingStone_1-56
+   to free CC0 rock meshes, keep the measured names. Test: A/B the ring cell + look at walk_ring.
+9. OVERVIEW: LAWN CROSS-HATCH + SLAB-FLAT GRAVEL DRIVE (overview.png) - the 200 cm grass repeat reads as a
+   regular weave from the air and the gravel is a flat slab with a hard edge. Test: crop the overview right
+   band + gravel; larger tiling_cm and/or a second offset grass texture; score + look.
+10. GAMEPLAY GAP + BAG CANVAS: S6 remainder (sand-ring sparring circle, plum-post footwork course) + S7 talent
+    trees (core of docs/DESIGN.md); the heavy bag still reads a smooth cream capsule (no canvas skirt / rope
+    hang, critic bag_stand 4.0). Owner order: photo-likeness first until critic 8.5. Test: a scenario per
+    remaining prop asserting the GAS effect; FS.Talents.* unit tests; crops bag_stand.
+
 ## R58 STATUS (area, owner item 7: dummy + bag re-check vs photo): DONE (size half).
 Wing Chun dummy uniform x1.25 (178 -> 222 cm): on the aligned wing_chun crop the ref trunk top reaches the
 deck board line while the render's sat ~40 px below (210 vs 170 sheet px) - photo wins over the brief's 1.6 m
@@ -73,59 +116,6 @@ beds yaw 40 (ref row slope). refcam 63.08 -> 63.18; crops garden_beds 31.1 -> 37
 Remainder (optional, later): left-bed rows still thinner/more regular than the ref's bushy mass; kale reads a touch
 teal; far-left band rows are tiny at refcam. NEXT owner item: 2. BARE-DIRT WEAR PATCHES (patch shader) under the
 bag, at the dummy, deck step landings, gate path; exclude the lawn scatter there.
-
-## Top-10 worst problems (round 53 review, 2026-12-13; most important first, each with a test idea)
-Basis: full suite loop/runs/20261213-105006 - 13/13 PASS, VISUAL 63.01 (== R52, deterministic), BUILD OK +
-UNIT 27/27 (build-20261213-104934), known_red empty, console clean. All 22 screenshots opened. Worst cells:
-upper-left 0.47 "render too bright", lower-centre-left 0.43, lower-left 0.42, upper-centre-left 0.42 "too
-blue/cool". Owner photo-likeness list (owner-notes 2026-12-13 10:00) still in force: items 1-2 landed (R50/R52).
-
-1. TOP BAND TOO BRIGHT/COOL + CHIMNEY TOTEM (upper-left 0.47 + upper-centre-left 0.42) — GEOMETRY HALF DONE (R55):
-   cabin.py pitch 36 -> 29 deg + chimney ~1.2 m over the ridge, re-exported/re-imported, pins re-derived
-   (residuals Apex 45 -> 24 px, Chimney_Top 75 -> 31 px); VISUAL 62.99 -> 65.07. Roof tint patch-samples at
-   ratio ~1.0 vs the photo (leave it). REMAINDER: sky/upper bands render ~15% dark+cool vs the photo's pale
-   warm haze (sky_top_mid ratio 0.82). Test: patch-sample the three sky bands; warm/brighten the ENV skylight
-   or fog colour in training_yard.py (not the roof tint), A/B the two upper cells + refcam.
-    R56: fog A/B + hills_mid lift REVERTED (fog lifts the already-bright foreground, -0.42/-0.10); far-mat
-    albedo lift (foliage_far/hills) kept, 65.06 -All / chimney crop +9; sky rows 0-60 (~0.85x) remain (C++).
-2. WEAR PATCHES RENDER PINK (wear_bag.png, lawn_closeup.png) - FIXED (R57): root cause = tint math, not the
-   tint colour. FSAreaBuilder TextureTint = colour/mean(T_MudLeaves); the scan's green weeds (mean B 0.036)
-   forced a B 3.6x boost vs R 1.87x, pushing soil pixels to (156,114,114) grey-pink. Fix: Content/Data/
-   fix_mudleaves.py re-hues every pixel to the dominant soil brown (luminance-preserving, seamless, 1024^2),
-   TEX_MEAN in import_yard_meshes.py updated; colour [0.26,0.20,0.13] kept (mean albedo was already right -
-   dried texture renders soil (141,125,103), between the photo samples (125,112,89)/(203,171,136)). Regression:
-   unit test FS.Textures.WearPatchWarm (>=98% of pixels render warm R>G>B under the real wear_dirt tint) +
-   scatter_closeup screen.Wear_Bag.onscreen check. A/B wear_before/after crops: mauve mottle -> even trodden
-   brown. VISUAL 65.07 -All vs best 65.08 (-0.01); 13/13 PASS (20261213-120759).
-3. NEON SHARD BUSHES (smoke.png, walk_ring.png, proportions.png, bush_closeup.png, refcam right band): still
-   the most jarring object at ground level - bright yellow-green paper-card piles. Mesh-side work: darken/
-   desaturate or re-scale the SM_Bush leaf cards (import script or material slot tint). Test: A/B the right
-   band of smoke.png + bush_closeup + score.
-4. HARD PERGOLA SHADOW TRIANGLE ON THE SAND RING (refcam/overview/walk_ring): a crisp triangular roof shadow
-   covers the ring's left half; the ref ring reads clean and sunlit. Test: crop the ring in compare.png; try
-   cast_shadow:false on the pergola roof/slats (R36 wood_nocast lever) or nudge the pergola; A/B the ring cell
-   + look at walk_ring.
-5. FOREGROUND FLOWER BED / LAVENDER (lower-left 0.42 + lower-centre-left 0.43): the purple lavender spikes read
-   tall and saturated (proportions.png, gas_props.png) and the bed mounds compete with the ref's low green
-   edging. Test: crop the bottom band of compare.png; shorten/desaturate the lavender and green-dominant the
-   bed tint; A/B.
-6. DECK READS COOL PALE GREY (gas_props.png, refcam): the deck top is still a near-white cool slab vs the ref's
-   warm brown (old #4, never landed). Test: patch-sample deck-top RGB ref-vs-render; warm the wood_deck tint
-   per-channel (R14 method); A/B.
-7. GARDEN: PALE TEAL CABBAGES + PINK FLOWER BLOBS BETWEEN ROWS (garden_plot.png; crops garden_beds 37.4):
-   cabbages render pale grey-teal and pink caps pop between the cabbage rows (old #8 alive inside the beds).
-   Test: crops.py garden_beds + garden_plot.png; warm/green the cabbage slot tints; shrink or drop the flower
-   caps inside vegetable rows.
-8. RING EDGE = PALE WHITE PEBBLES (walk_ring.png, refcam): old #3 never landed - swap RingStone_1-56 to free
-   CC0 rock meshes (FFSAreaObject::Mesh, R30 path), keep the measured names. Test: A/B the ring cell + look at
-   walk_ring.
-9. OVERVIEW: LAWN CROSS-HATCH + SLAB-FLAT GRAVEL (overview.png, old #9): the 200 cm grass repeat reads as a
-   regular weave from the air and the gravel drive is a flat slab. Test: crop the overview right band; larger
-   tiling_cm and/or a second offset grass texture; score + look.
-10. GAMEPLAY GAP: S6 remainder (sand-ring sparring circle, plum-post footwork course) + S7 talent trees (core
-    of docs/DESIGN.md; goals.json S1-S7 all open). Owner order: photo-likeness first until critic 8.5, then
-    these. Test: a scenario per remaining prop that asserts the GAS effect; FS.Talents.* unit tests for tier
-    gates/respec before any UI work.
 
 ## R45 STATUS (area label, owner-notes FIGHTERS override): S9 (2c) remainder DONE - Guard_Idle +
 ## Walk_F/B wired data-driven. AbilityAnims.json gained "Ability.Guard" (Singles) + a "locomotion"
