@@ -381,6 +381,7 @@ for ($n = 0; $n -lt $MaxRounds; $n++) {
         if ($shot -and (Test-Path $shot)) {
           $cargs = @((Join-Path $Tools "critic.py"), $Ref, $shot, "--out", $roundDir)
           if ($DryRun) { $cargs += "--dry-run" }
+          if ($Model -like "*/*") { $cargs += @("--model", $Model) }   # local builder => local critic too
           $cout = & python @cargs 2>&1 | Out-String
           Log ("Round ${round}: " + (($cout -split "`n" | Select-Object -First 1)).Trim())
           $cj = Join-Path $roundDir "critic.json"

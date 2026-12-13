@@ -19,13 +19,15 @@ import subprocess
 import sys
 
 CLAUDE = os.environ.get("FS_CLAUDE", r"C:\Users\Ubermoc\.local\bin\claude.exe")
+# Local OpenAI-compatible servers, keyed by the provider prefix of --model ("gufo/<model id>").
+LOCAL_URLS = {"gufo": "http://127.0.0.1:8081/v1", "strata": "http://127.0.0.1:8080/v1"}
 KEYS = ("layout", "props", "proportions", "palette", "lighting")
 
 RUBRIC = """\
 Rubric (score each 0-10; 10 = indistinguishable in that respect, 5 = recognisably the same place but clearly off,
 0 = nothing in common). The render is an early greybox/stylised 3D scene, so judge the property, not photo-realism.
-- layout: composition from the same elevated three-quarter camera (9-12 m high, looking down 25-30 deg, facing across
-  the yard): where the cabin (left-centre), raised deck (right of cabin), sand sparring ring (lower right), pergola /
+- layout: composition from the same elevated three-quarter camera (about 10 m high, looking down about 13 deg, facing
+  across the yard): where the cabin (left-centre), raised deck (right of cabin), sand sparring ring (lower right), pergola /
   shelter and climbing frame (right), plum-blossom post grid (foreground), fences + plank gate (foreground), gravel drive
   (lower left) and the background (garden rows, orchard, willows, pasture, hills) sit in the frame.
 - props: are the key props present and recognisable: log cabin with steep shingle gable roof, stacked stone chimney on
@@ -56,6 +58,65 @@ Reply with ONLY this JSON object and nothing else (no code fence, no prose):
 {{"scores": {{"layout": 0, "props": 0, "proportions": 0, "palette": 0, "lighting": 0}}, "overall": 0,
  "top_fixes": ["...", "...", "..."]}}
 """
+
+
+LOCAL_PROMPT = """\
+You are an independent art director judging how closely a 3D game render matches a reference picture.
+The FIRST image is the REFERENCE, the SECOND image is the RENDER. Look at both carefully.
+
+{rubric}
+Then name the 3 most valuable concrete fixes for the render, most important first. Each fix must name the object
+(e.g. "Cabin", "Cabin roof", "Sand ring", "Pergola", "Plum posts", "Fence", "Sun", "Fog", "Hills") and say what to change
+in plain measurable words (move left/right/forward, raise, scale, recolour to X, add, remove).
+
+Reply with ONLY this JSON object and nothing else (no code fence, no prose):
+{{"scores": {{"layout": 0, "props": 0, "proportions": 0, "palette": 0, "lighting": 0}}, "overall": 0,
+ "top_fixes": ["...", "...", "..."]}}
+"""
+
+
+def image_data_url(path, width=1024):
+    """Downscale to `width` px and return a JPEG data URL (keeps the request small for a local model)."""
+    import base64
+    import io
+    from PIL import Image
+    im = Image.open(path).convert("RGB")
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=88)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def run_local(model, ref, render, timeout, out_dir):
+    """Ask a local OpenAI-compatible vision model (fresh request, no project context). Returns reply text."""
+    import urllib.request
+    provider, _, model_id = model.partition("/")
+    base = os.environ.get("FS_CRITIC_URL") or LOCAL_URLS.get(provider)
+    if not base:
+        raise ValueError(f"unknown local provider '{provider}' (known: {', '.join(LOCAL_URLS)})")
+    body = {
+        "model": model_id,
+        "temperature": 0.2,
+        "max_tokens": 4096,
+        "messages": [{"role": "user", "content": [
+            {"type": "text", "text": LOCAL_PROMPT.format(rubric=RUBRIC)},
+            {"type": "image_url", "image_url": {"url": image_data_url(ref)}},
+            {"type": "image_url", "image_url": {"url": image_data_url(render)}},
+        ]}],
+    }
+    req = urllib.request.Request(base.rstrip("/") + "/chat/completions", data=json.dumps(body).encode("utf-8"),
+                                 headers={"Content-Type": "application/json", "Authorization": "Bearer local"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8")
+    with open(os.path.join(out_dir, "critic_raw.txt"), "w", encoding="utf-8") as f:
+        f.write(raw)
+    msg = json.loads(raw)["choices"][0]["message"]
+    text = msg.get("content") or ""
+    # Thinking models may put everything in reasoning_content and leave content empty.
+    if '"scores"' not in text:
+        text = text + "\n" + (msg.get("reasoning_content") or "")
+    return text
 
 
 def build_prompt(ref, render):
@@ -127,6 +188,23 @@ def main(argv=None):
     if a.dry_run:
         print("CRITIC DRY-RUN prompt written to", os.path.join(a.out, "critic_prompt.txt"))
         return 0
+    if "/" in a.model:  # local model, e.g. gufo/Qwen4-35B-A3B-UD-Q4_K_XL
+        rec = {"ok": False, "reference": os.path.abspath(a.ref), "render": os.path.abspath(a.render),
+               "model": a.model, "cost_usd": 0}
+        try:
+            rec.update(validate(extract_json(run_local(a.model, a.ref, a.render, a.timeout, a.out))))
+            rec["ok"] = True
+        except Exception as e:  # noqa: BLE001 - recorded, never fatal to the loop
+            rec["error"] = str(e)[:500]
+        with open(result_path, "w", encoding="utf-8") as f:
+            json.dump(rec, f, indent=2)
+        if rec["ok"]:
+            print(f"CRITIC {rec['overall']:.1f}  " + " ".join(f"{k} {rec['scores'][k]:.0f}" for k in KEYS))
+            for i, fx in enumerate(rec["top_fixes"]):
+                print(f"  fix #{i + 1}: {fx}")
+            return 0
+        print("CRITIC ERROR " + rec.get("error", "unknown"))
+        return 1
     exe = CLAUDE if os.path.isfile(CLAUDE) else (shutil.which("claude") or "claude")
     # A neutral working dir: the critic must not see the project (no AGENTS.md / CLAUDE.md / builder context).
     work = os.path.join(a.out, "critic_cwd")
