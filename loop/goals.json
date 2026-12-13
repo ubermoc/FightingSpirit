@@ -8,7 +8,7 @@
       "reference": "loop/reference/training_yard.jpg",
       "spec": "loop/reference/training_yard.spec.json",
       "scenario": "area_refcam",
-      "score_target": 60,
+      "score_target": 85,
       "critic_target": 8.5,
       "note": "agent-verified = visual score >= score_target and critic overall >= critic_target (8.5) on 3 kept area rounds (set by the runner); owner-approved is set by the owner only",
       "brief": "loop/reference/training_yard.brief.md"
