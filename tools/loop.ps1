@@ -16,7 +16,7 @@ param(
   [double]$MaxHours = 0,            # 0 = no time limit
   [int]$RoundTimeoutMin = 60,
   [string]$Model = "opus",          # Claude Code model; switches to $FallbackModel (OpenCode) on a usage limit
-  [string]$FallbackModel = "gufo/Qwen4-35B-A3B-UD-Q4_K_XL",
+  [string]$FallbackModel = "gufo/Swift-Qwen4-35B-A3B-Q4_K_XL",
   [string]$WorktreeDir = "",
   [switch]$DryRun                   # everything except invoking the agent (simulated no-op agent)
 )

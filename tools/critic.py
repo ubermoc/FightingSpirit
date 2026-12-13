@@ -188,7 +188,7 @@ def main(argv=None):
     if a.dry_run:
         print("CRITIC DRY-RUN prompt written to", os.path.join(a.out, "critic_prompt.txt"))
         return 0
-    if "/" in a.model:  # local model, e.g. gufo/Qwen4-35B-A3B-UD-Q4_K_XL
+    if "/" in a.model:  # local model, e.g. gufo/Swift-Qwen4-35B-A3B-Q4_K_XL
         rec = {"ok": False, "reference": os.path.abspath(a.ref), "render": os.path.abspath(a.render),
                "model": a.model, "cost_usd": 0}
         try:
