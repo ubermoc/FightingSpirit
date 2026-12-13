@@ -772,6 +772,52 @@
       "op": "==",
       "value": 1,
       "label": "R28 S8: the gravel drive renders the CC0 gravel scan (T_GravelDrive)"
+    },
+    {
+      "measure": [
+        "object.Porch_Post_1.textured",
+        "object.Pergola_Post_1.textured",
+        "object.Pergola_Slat_1.textured",
+        "object.PlumPost_1.textured",
+        "object.Gate.textured",
+        "object.WingChunDummy_Arm_1.textured"
+      ]
+    },
+    {
+      "check": "object.Porch_Post_1.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R29 S8: the porch posts render the CC0 weathered_planks scan (T_PorchWood)"
+    },
+    {
+      "check": "object.Pergola_Post_1.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R29 S8: the pergola posts render T_PorchWood (material wood_sun)"
+    },
+    {
+      "check": "object.Pergola_Slat_1.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R29 S8: the pergola slats render T_PorchWood (material wood)"
+    },
+    {
+      "check": "object.PlumPost_1.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R29 S8: the plum-blossom foot-post stumps render T_PorchWood"
+    },
+    {
+      "check": "object.Gate.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R29 S8: the plank gate renders T_PorchWood"
+    },
+    {
+      "check": "object.WingChunDummy_Arm_1.textured",
+      "op": "==",
+      "value": 1,
+      "label": "R29 S8: the wing-chun dummy arms render T_PorchWood"
     }
   ]
 }

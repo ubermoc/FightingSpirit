@@ -107,3 +107,7 @@
   verifies (reprojection report). Editing the generator without regenerating = silent old JSON in the game (R28).
 - Poly Haven ids are not guessable: ieldstone 404s; check pi.polyhaven.com/assets?t=textures first. ock_wall
   (2 m, Baglioni/Barresi) reads as fieldstone masonry on the chimney at refcam (R28).
+- Decide raw vs grey high-pass per scan by LOOKING at it: weathered_planks (R29) is an even dark-brown tone so the
+  raw scan works on thin timbers; the high-pass was only needed for stain-mottled scans (R27 deck) (R29).
+- Generated-object names are the name=f"..." in the generator loop (PlumPost_1..12), not the PICKS anchor keys
+  (PlumPost_Front0) - pin scenarios on the generated name or the measure errors "object not found" (R29).

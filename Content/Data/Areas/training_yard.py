@@ -142,8 +142,12 @@ MATERIALS = {
     "field_far":    {"color": [0.25, 0.3, 0.1], "roughness": 0.95},
     # R9 (critic: weathered grey-brown, not neutral grey): the R8 render showed cabin walls, fence and
     # pergola cool grey (porch patch (53,57,55) vs ref (63,45,29)) -> lift R, drop B on the main wood.
-    "wood":         {"color": [0.46, 0.38, 0.29], "roughness": 0.85},
-    "wood_sun":     {"color": [0.42, 0.3, 0.2], "roughness": 0.85},
+    # R29 (S8 step 5): porch/pergola timber (posts, beams, rails, gate, plum stumps, dummy arms, bag frame)
+    # take the CC0 Poly Haven weathered_planks scan (2 m, dark brown vertical boards) as T_PorchWood; raw scan
+    # (no high-pass - unlike the deck, its tone is even, no stain camouflage) with the mean-preserving tint
+    # keeping the calibrated colours. Grain runs vertical on vertical faces, along horizontal members' sides.
+    "wood":         {"color": [0.46, 0.38, 0.29], "roughness": 0.85, "texture": "T_PorchWood", "tiling_cm": 200},
+    "wood_sun":     {"color": [0.42, 0.3, 0.2], "roughness": 0.85, "texture": "T_PorchWood", "tiling_cm": 200},
     # R24 (S8 step 3, owner 2026-12-13 "textures are the job"): cabin walls get the tiling plank albedo.
     # FSAreaBuilder instances M_FS_Textured and keeps "color" as the MEAN (tint = color / mean(texture)),
     # so this is the calibrated "wood" average plus plank bands/gaps/grain; tiling_cm = world cm per tile
@@ -178,7 +182,7 @@ MATERIALS = {
     # R14 (top-10 #4): the ref deck top shows fine dark plank seams along the long axis; a dedicated
     # warm brown reads as the seam lines (wood_dark is too black/green for 2 px trim).
     "deck_seam":    {"color": [0.3, 0.23, 0.16], "roughness": 0.9},
-    "wood_porch":   {"color": [0.52, 0.4, 0.28], "roughness": 0.85},
+    "wood_porch":   {"color": [0.52, 0.4, 0.28], "roughness": 0.85, "texture": "T_PorchWood", "tiling_cm": 200},
     "wood_dark":    {"color": [0.057, 0.057, 0.013], "roughness": 0.9},
     # R24 (S8 step 3): roof slopes + side-porch roof take the staggered shingle albedo (same mean colour).
     # A/B tiling: 200 cm (25 cm courses) read busy/aliased at refcam, 62.83; 300 cm (37 cm courses) 62.87.

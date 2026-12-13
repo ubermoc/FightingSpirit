@@ -12,6 +12,7 @@ Every downloaded free asset is logged here: name | URL | licence | author | file
 | Old Planks 02 (Poly Haven `old_planks_02`, 1k diffuse JPG -> 1024 8-bit RGB PNG; T_FenceRail is the same image rotated 90 deg) | https://polyhaven.com/a/old_planks_02 | CC0 | Rob Tuytel | Content/Textures/T_FencePost.png - materials `fence_wood` (all fence posts) + `wood_post` (StrikePost_1-3); Content/Textures/T_FenceRail.png - `fence_rail` (all fence rails, grain along the rail); tiling 200 cm = the 2 m scan (R27) |
 | Gravel (Poly Haven `gravel`, 1k diffuse JPG -> 1024 8-bit RGB PNG) | https://polyhaven.com/a/gravel | CC0 | Dimitrios Savva (photography), Rico Cilliers (processing) | Content/Textures/T_GravelDrive.png - area material `gravel` (GravelDrive), tiling 200 cm = the 2 m scan (R28) |
 | Rock Wall (Poly Haven `rock_wall`, 1k diffuse JPG -> 1024 8-bit RGB PNG) | https://polyhaven.com/a/rock_wall | CC0 | Charlotte Baglioni (photography), Dario Barresi (processing) | Content/Textures/T_ChimneyStone.png - area material `fieldstone` (Chimney, Chimney_Base), tiling 200 cm = the 2 m scan (R28) |
+| Weathered Planks (Poly Haven `weathered_planks`, 1k diffuse JPG -> 1024 8-bit RGB PNG, used raw) | https://polyhaven.com/a/weathered_planks | CC0 | Dario Barresi (processing), Dimitrios Savva (photography) | Content/Textures/T_PorchWood.png - area materials `wood`, `wood_sun`, `wood_porch` (all porch/pergola timber, gate, plum stumps, dummy arms, bag frame), tiling 200 cm = the 2 m scan (R29) |
 
 ## Tools, plugins, MCP servers, apps
 
