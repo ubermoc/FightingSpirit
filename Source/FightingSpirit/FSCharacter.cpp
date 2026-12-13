@@ -19,6 +19,7 @@
 #include "UObject/ConstructorHelpers.h"
 #include "FSAbilities.h"
 #include "FSAttributeSet.h"
+#include "FSControllerDiag.h"
 #include "FSTags.h"
 #include "FSTuning.h"
 
@@ -95,6 +96,7 @@ void AFSCharacter::BeginPlay()
 	Super::BeginPlay();
 	BuildInput();
 	InitAbilitySystem();   // dummies are never possessed, so init here too
+	if (IsPlayerControlled()) { FSInput::ShowControllerDiagnostics(); }
 }
 
 void AFSCharacter::PossessedBy(AController* NewController)
@@ -174,6 +176,11 @@ void AFSCharacter::BuildInput()
 	{
 		FEnhancedActionKeyMapping& G = IMC->MapKey(LookAction, EKeys::Gamepad_Right2D);
 		G.Modifiers.Add(DeadZone());
+		// Stick is a rate, mouse is a delta: scale to ~150 deg/s (x2.5 legacy yaw scale) and make it frame-rate independent.
+		UInputModifierScalar* Rate = NewObject<UInputModifierScalar>(this);
+		Rate->Scalar = FVector(60.0, 60.0, 1.0);
+		G.Modifiers.Add(Rate);
+		G.Modifiers.Add(NewObject<UInputModifierScaleByDeltaTime>(this));
 		G.Modifiers.Add(Negate(false, true));
 	}
 
@@ -181,6 +188,7 @@ void AFSCharacter::BuildInput()
 	IMC->MapKey(JumpAction, EKeys::Gamepad_FaceButton_Bottom);
 	IMC->MapKey(AttackAction, EKeys::LeftMouseButton);
 	IMC->MapKey(AttackAction, EKeys::Gamepad_FaceButton_Left);
+	IMC->MapKey(AttackAction, EKeys::Gamepad_RightTrigger);
 	IMC->MapKey(DashAction, EKeys::LeftShift);
 	IMC->MapKey(DashAction, EKeys::Gamepad_FaceButton_Right);
 	IMC->MapKey(KiAction, EKeys::F);

@@ -19,3 +19,5 @@ The runner also appends flaky-scenario quarantine notes and convergence sign-off
   6/6 scenarios green and known_red empty, so the convergence decision (3 kept area rounds with critic >= 8)
   remains the owner's/runner's next step. The score plateau is now texture-limited: the next real lever is
   S8 steps 3-4 (already owner-consented downloads), no owner decision needed to proceed.
+
+- [2026-12-13 01:15] could not merge main into loop (conflict in: docs/ASSETS.md). Loop stopped; resolve the merge in ..\FightingSpirit-loop or delete the loop branch.

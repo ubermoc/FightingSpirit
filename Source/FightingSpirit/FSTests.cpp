@@ -27,6 +27,7 @@
 #include "FSAreaBuilder.h"
 #include "FSAttributeSet.h"
 #include "FSCharacter.h"
+#include "FSControllerDiag.h"
 #include "FSScenarioSubsystem.h"
 #include "FSTags.h"
 #include "FSTuning.h"
@@ -770,6 +771,22 @@ bool FFSAreaTexturedMaterialTest::RunTest(const FString& Parameters)
 		UMaterialInstanceDynamic* M = MidOf(Name);
 		AddErrorIfFalse(M && M->Parent && M->Parent->GetPathName() == FlatParent, FString::Printf(TEXT("%s falls back to the flat-colour material"), Name));
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFSGamepadBindingsTest, "FS.Input.GamepadBindings", FSTest::Flags)
+bool FFSGamepadBindingsTest::RunTest(const FString&)
+{
+	for (const FSInput::FGamepadBinding& B : FSInput::GetGamepadBindings())
+	{
+		const FKey K(B.KeyName);
+		AddErrorIfFalse(K.IsValid() && K.IsGamepadKey(), FString::Printf(TEXT("%s is a valid gamepad key"), B.KeyName));
+	}
+	AddErrorIfFalse(FSInput::DescribeGamepadKey(TEXT("Gamepad_FaceButton_Bottom")) == TEXT("Jump"), TEXT("A = Jump"));
+	AddErrorIfFalse(FSInput::DescribeGamepadKey(TEXT("Gamepad_LeftX")) == TEXT("Move"), TEXT("LeftX folds into Move"));
+	AddErrorIfFalse(FSInput::DescribeGamepadKey(TEXT("Gamepad_RightY")) == TEXT("Look"), TEXT("RightY folds into Look"));
+	AddErrorIfFalse(FSInput::DescribeGamepadKey(TEXT("SpaceBar")).IsEmpty(), TEXT("keyboard key has no gamepad action"));
+	AddErrorIfFalse(FSInput::GetControlsHint().Contains(TEXT("LT ki charge")), TEXT("hint mentions ki charge"));
 	return true;
 }
 
