@@ -444,7 +444,7 @@
     {
       "measure": [
         "object.PlumPost_1.textured",
-        "object.WingChunDummy_Arm_1.textured"
+        "object.WingChunDummy.textured"
       ]
     },
     {
@@ -454,10 +454,10 @@
       "label": "R29 S8: the plum-blossom foot-post stumps render T_PorchWood"
     },
     {
-      "check": "object.WingChunDummy_Arm_1.textured",
+      "check": "object.WingChunDummy.textured",
       "op": "==",
       "value": 1,
-      "label": "R29 S8: the wing-chun dummy arms render T_PorchWood"
+      "label": "R29 S8 (props pass: arms are part of the SM_WingChunDummy mesh, wood_dark_red slot) the dummy renders T_PorchWood"
     },
     {
       "measure": [

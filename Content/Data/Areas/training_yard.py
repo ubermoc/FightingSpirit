@@ -356,15 +356,104 @@ ARCH_MESH_SLOTS = {
 }
 
 
+# ----------------------------------------------------------------------------------------------
+# Visuals overhaul, props pass: training equipment, porch/pergola props, ring stones and the porch
+# flower bed = own procedural Blender meshes (scripts/blender/props -> /Game/Meshes/Yard/Props), same
+# import conventions as ARCH (UE +Y = mesh front, pivot = ground centre; HeavyBag / BagRope /
+# HangingBasket pivot = hang point with the mesh below z=0). Bounds from import_yard_meshes_out.json.
+# ----------------------------------------------------------------------------------------------
+PROPS = "/Game/Meshes/Yard/Props/"
+PROP_BOUNDS = {
+    "SM_BagStand": ((-140.1, -72.1, -0.4), (140.0, 72.1, 260.3)),
+    "SM_HeavyBag": ((-18.2, -18.2, -100.0), (18.2, 18.6, 14.4)),
+    "SM_BagRope": ((-2.5, -10.3, -51.3), (2.5, 10.3, 10.3)),
+    "SM_WingChunDummy": ((-58.9, -36.4, -0.4), (58.9, 57.0, 177.5)),
+    "SM_StrikePost_Wrapped_A": ((-14.6, -14.4, -0.1), (14.6, 14.4, 153.0)),
+    "SM_StrikePost_Wrapped_B": ((-16.1, -15.9, -0.0), (16.1, 15.9, 173.0)),
+    "SM_StrikePost_Wrapped_C": ((-17.7, -17.4, -0.2), (17.7, 17.4, 193.0)),
+    "SM_Stump_1": ((-11.9, -12.3, -0.1), (11.8, 12.2, 51.8)),
+    "SM_Stump_2": ((-10.6, -11.2, -0.2), (10.5, 11.3, 71.8)),
+    "SM_Stump_3": ((-12.4, -12.2, -0.1), (12.3, 12.4, 91.8)),
+    "SM_Stump_4": ((-11.5, -10.9, -0.1), (11.3, 11.4, 111.8)),
+    "SM_StaffRack": ((-74.0, -31.4, -0.9), (74.0, 31.4, 190.0)),
+    "SM_StaffRack_Ladder": ((-69.3, -47.7, -0.7), (69.3, 30.2, 196.5)),
+    "SM_RingStone_1": ((-11.9, -8.9, -4.3), (10.9, 8.7, 8.5)),
+    "SM_RingStone_2": ((-11.7, -9.4, -3.4), (10.9, 9.2, 7.0)),
+    "SM_RingStone_3": ((-16.0, -12.5, -4.9), (15.5, 12.5, 9.7)),
+    "SM_RingStone_4": ((-11.8, -10.8, -4.1), (11.7, 10.4, 8.1)),
+    "SM_RingStone_5": ((-12.8, -9.9, -4.6), (14.6, 10.2, 8.8)),
+    "SM_RingStone_6": ((-13.3, -10.6, -4.2), (13.0, 10.9, 9.1)),
+    "SM_Bench_Plank": ((-70.2, -15.2, -0.1), (70.2, 15.3, 45.3)),
+    "SM_WorkTable": ((-80.2, -31.7, -0.2), (80.3, 31.7, 62.3)),
+    "SM_Barrel": ((-30.0, -30.4, -0.0), (30.4, 30.2, 85.5)),
+    "SM_BarrelTable": ((-27.2, -27.8, -0.0), (27.3, 27.8, 65.9)),
+    "SM_WoodTub": ((-31.5, -29.9, -0.0), (31.5, 29.9, 36.0)),
+    "SM_Bucket_Blue": ((-15.8, -15.2, -0.0), (15.8, 15.2, 43.9)),
+    "SM_Hoe": ((-8.0, -2.0, -0.0), (8.0, 7.7, 150.0)),
+    "SM_Rake": ((-18.0, -1.9, -0.2), (18.0, 3.3, 160.0)),
+    "SM_RockingChair": ((-27.7, -51.2, 0.4), (27.7, 43.2, 112.2)),
+    "SM_Crate": ((-25.2, -17.7, -0.1), (25.2, 17.7, 32.1)),
+    "SM_FlowerPot": ((-23.9, -23.5, -0.0), (24.4, 23.8, 57.7)),
+    "SM_HangingBasket": ((-24.7, -25.4, -80.5), (25.5, 23.9, 0.3)),
+    "SM_Hydrangea": ((-55.1, -51.3, -4.3), (55.0, 50.1, 78.4)),
+    "SM_Lavender": ((-41.5, -43.1, -5.0), (41.5, 41.8, 74.6)),
+    "SM_BlackEyedSusan": ((-37.7, -36.8, -5.5), (38.8, 38.1, 61.6)),
+    "SM_Shrub_Low": ((-48.1, -39.8, -1.8), (50.0, 36.8, 58.1)),
+}
+ARCH_BOUNDS.update(PROP_BOUNDS)
+
+# Prop slot overrides, same reasoning as ARCH_SLOT_MATS: the imported MI_<slot> brief-hex tints render
+# ~2x too dark here, so the wood / stone slots take area materials on the same M_FS_Textured scans with
+# scene-calibrated means (rope, canvas, metal, foliage, flowers, plastic stay native). Slot 0 of the
+# GAS / textured-checked meshes (posts, stumps, dummy, ring stones) is one of these textured overrides.
+PROP_SLOT_MATS = {
+    "wood_rough":      {"color": [0.55, 0.38, 0.22], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100},
+    "wood_grey":       {"color": [0.6, 0.45, 0.31], "roughness": 0.9, "texture": "T_FencePost", "tiling_cm": 100},
+    "wood_brown":      {"color": [0.46, 0.31, 0.19], "roughness": 0.85, "texture": "T_PorchWood", "tiling_cm": 100},
+    "wood_weathered":  {"color": [0.56, 0.47, 0.38], "roughness": 0.85, "texture": "T_DeckPlanks", "tiling_cm": 120},
+    "wood_dark_red":   {"color": [0.3, 0.11, 0.055], "roughness": 0.8, "texture": "T_PorchWood", "tiling_cm": 100},
+    "rope":            {"color": [0.78, 0.55, 0.28], "roughness": 0.95, "texture": "T_FenceRail", "tiling_cm": 40},
+    "stone_pale":      {"color": [0.66, 0.6, 0.48], "roughness": 0.95, "texture": "T_RingPebbles", "tiling_cm": 60},
+    "stone":           {"color": [0.6, 0.545, 0.42], "roughness": 0.95, "texture": "T_RingPebbles", "tiling_cm": 60},
+    "stone_grey":      {"color": [0.52, 0.48, 0.4], "roughness": 0.95, "texture": "T_RingPebbles", "tiling_cm": 60},
+    # first props render: the native MI_canvas bag read mid-grey in the frame's shade vs the ref's cream bag
+    "canvas":          {"color": [0.86, 0.78, 0.6], "roughness": 0.9},
+}
+# mesh -> slots the mesh really has (overrides for absent slots only log a warning in the builder)
+PROP_HAS_SLOTS = {
+    "SM_BagStand": ("wood_rough",), "SM_HeavyBag": ("canvas",), "SM_BagRope": ("rope",), "SM_WingChunDummy": ("wood_dark_red",),
+    "SM_StrikePost_Wrapped_A": ("wood_grey", "rope"), "SM_StrikePost_Wrapped_B": ("wood_grey", "rope"),
+    "SM_StrikePost_Wrapped_C": ("wood_grey", "rope"), "SM_StaffRack": ("wood_rough", "wood_brown"),
+    "SM_StaffRack_Ladder": ("wood_rough", "wood_brown"), "SM_Bench_Plank": ("wood_weathered",),
+    "SM_WorkTable": ("wood_weathered",), "SM_Barrel": ("wood_brown",), "SM_BarrelTable": ("wood_brown",),
+    "SM_WoodTub": ("wood_brown",), "SM_Hoe": ("wood_brown",), "SM_Rake": ("wood_brown",),
+    "SM_RockingChair": ("wood_brown",), "SM_Crate": ("wood_weathered",),
+    "SM_RingStone_1": ("stone_pale",), "SM_RingStone_2": ("stone",), "SM_RingStone_3": ("stone_grey",),
+    "SM_RingStone_4": ("stone_pale",), "SM_RingStone_5": ("stone",), "SM_RingStone_6": ("stone_grey",),
+}
+for _k in range(1, 5):
+    PROP_HAS_SLOTS[f"SM_Stump_{_k}"] = ("wood_rough",)
+# meshes whose whole component skips shadows (R12: striking-post shadows banded the sand ring)
+PROP_NO_SHADOW = ("SM_StrikePost_Wrapped_A", "SM_StrikePost_Wrapped_B", "SM_StrikePost_Wrapped_C", "SM_RingStone_")
+
+
 def arch_mat(mesh):
-    """Native material key for an arch mesh (imported MI_<slot> materials + calibrated slot overrides)."""
-    path = ARCH + mesh
+    """Native material key for an arch / prop mesh (imported MI_<slot> materials + calibrated slot overrides)."""
+    prop = mesh in PROP_BOUNDS
+    path = (PROPS if prop else ARCH) + mesh
     if path not in MATERIALS:
         m = {"color": [1.0, 1.0, 1.0], "roughness": 0.85, "native": True}
         slots = {}
-        for s in ARCH_MESH_SLOTS.get(mesh, ()):
-            MATERIALS.setdefault("arch_" + s, dict(ARCH_SLOT_MATS[s]))
-            slots[s] = "arch_" + s
+        if prop:
+            for s in PROP_HAS_SLOTS.get(mesh, ()):
+                MATERIALS.setdefault("prop_" + s, dict(PROP_SLOT_MATS[s]))
+                slots[s] = "prop_" + s
+            if mesh.startswith(PROP_NO_SHADOW):
+                m["cast_shadow"] = False
+        else:
+            for s in ARCH_MESH_SLOTS.get(mesh, ()):
+                MATERIALS.setdefault("arch_" + s, dict(ARCH_SLOT_MATS[s]))
+                slots[s] = "arch_" + s
         if slots:
             m["slots"] = slots
         MATERIALS[path] = m
@@ -376,15 +465,26 @@ def rot_z(yaw, p):
     return (p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2])
 
 
-def place_mesh(name, mesh, pivot, yaw, scale=(1.0, 1.0, 1.0), collide=True):
-    """Place an arch mesh by its PIVOT (world xy[z], yaw). FSAreaBuilder positions a mesh by its world
-    bounds centre and scales each LOCAL axis to `size` (Loc = pos - Rot(origin * scale)), so pos =
-    pivot + Rz(yaw)(local bounds centre * scale) and size = local bounds size * scale, for any yaw."""
+def rot_pyr(pitch, yaw, roll, p):
+    """UE FRotator (pitch, yaw, roll) applied to a local vector (FRotationMatrix axes)."""
+    sp, cp = math.sin(math.radians(pitch)), math.cos(math.radians(pitch))
+    sy, cy = math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
+    sr, cr = math.sin(math.radians(roll)), math.cos(math.radians(roll))
+    X = (cp * cy, cp * sy, sp)
+    Y = (sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, -sr * cp)
+    Z = (-(cr * sp * cy + sr * sy), cy * sr - cr * sp * sy, cr * cp)
+    return tuple(p[0] * X[i] + p[1] * Y[i] + p[2] * Z[i] for i in range(3))
+
+
+def place_mesh(name, mesh, pivot, yaw, scale=(1.0, 1.0, 1.0), collide=True, pitch=0.0, roll=0.0):
+    """Place an arch / prop mesh by its PIVOT (world xy[z], yaw[, pitch, roll]). FSAreaBuilder positions a
+    mesh by its world bounds centre and scales each LOCAL axis to `size` (Loc = pos - Rot(origin * scale)),
+    so pos = pivot + Rot(local bounds centre * scale) and size = local bounds size * scale."""
     mn, mx = ARCH_BOUNDS[mesh]
     size = [(mx[i] - mn[i]) * scale[i] for i in range(3)]
-    c = rot_z(yaw, [(mx[i] + mn[i]) / 2 * scale[i] for i in range(3)])
+    c = rot_pyr(pitch, yaw, roll, [(mx[i] + mn[i]) / 2 * scale[i] for i in range(3)])
     pz = pivot[2] if len(pivot) > 2 else 0.0
-    return add("cube", (pivot[0] + c[0], pivot[1] + c[1], pz + c[2]), size, arch_mat(mesh), (0, yaw, 0), name, collide)
+    return add("cube", (pivot[0] + c[0], pivot[1] + c[1], pz + c[2]), size, arch_mat(mesh), (pitch, yaw, roll), name, collide)
 
 
 def mesh_point(pivot, yaw, p):
@@ -540,8 +640,17 @@ def build_cabin():
     place_mesh("Cabin_Body", "SM_Cabin", piv, CABIN_YAW)
     place_mesh("Cabin_Door", "SM_Cabin_Door", piv, CABIN_YAW)          # 203.5 cm leaf (proportions)
     place_mesh("Porch_Rail", "SM_Cabin_PorchRail", piv, CABIN_YAW)     # 95 cm above the 45 cm floor
-    # flower pot on the porch floor (left end, against the wall)
-    add("cylinder", mesh_point(piv, CABIN_YAW, (-340, 335, 65)), (40, 40, 40), "flowers", name="Porch_Pot_1", collide=False)
+    # porch props (brief 1): two rocking chairs facing out with a barrel side table between them, a
+    # hanging flower basket under the eave at the right end, terracotta pots on the floor (Porch_Pot_1
+    # keeps its name/spot at the left end against the wall) and one by the porch steps. Floor = 45 cm.
+    def pp(name, mesh, x, y, z=45.0, dyaw=0.0, **kw):
+        return place_mesh(name, mesh, mesh_point(piv, CABIN_YAW, (x, y, z)), CABIN_YAW + dyaw, collide=False, **kw)
+    pp("Porch_Chair_1", "SM_RockingChair", 70, 395, dyaw=-12)
+    pp("Porch_Chair_2", "SM_RockingChair", 250, 400, dyaw=10)
+    pp("Porch_BarrelTable", "SM_BarrelTable", 160, 410)
+    pp("Porch_Basket", "SM_HangingBasket", 335, 478, z=238)
+    pp("Porch_Pot_1", "SM_FlowerPot", -340, 335, dyaw=30, scale=(0.85, 0.85, 0.85))
+    pp("Porch_Pot_3", "SM_FlowerPot", 370, 335, dyaw=70, scale=(0.75, 0.75, 0.75))
     for n, p in CABIN_FEATS.items():
         expect(n, mesh_point(piv, CABIN_YAW, p))
     return piv
@@ -554,90 +663,99 @@ def build_deck(cab_piv):
     # Deck_* picks sit ~2 m further back, which would push the platform into the wing (verify()).
     piv = mesh_point(cab_piv, CABIN_YAW, (*DECK_OFFSET, 0))
     place_mesh("Deck", "SM_SideDeck", piv, CABIN_YAW)
-    add("cylinder", mesh_point(piv, CABIN_YAW, (-180, -110, 60)), (40, 40, 40), "flowers", name="Porch_Pot_2", collide=False)
+    place_mesh("Porch_Pot_2", "SM_FlowerPot", mesh_point(piv, CABIN_YAW, (-180, -110, 40)), CABIN_YAW + 15, collide=False)
+    place_mesh("Deck_Pot_2", "SM_FlowerPot", mesh_point(piv, CABIN_YAW, (-120, -135, 40)), CABIN_YAW + 50,
+               scale=(0.8, 0.8, 0.8), collide=False)
+    place_mesh("Deck_Crate", "SM_Crate", mesh_point(piv, CABIN_YAW, (-200, -40, 40)), CABIN_YAW + 80, collide=False)
     for n, p in (("Deck_L", (-250, 175, 40)), ("Deck_Front", (250, 175, 40)), ("Deck_R", (250, -175, 40)), ("Deck_Back", (-250, -175, 40))):
         expect(n, mesh_point(piv, CABIN_YAW, p))
 
 
 def build_training():
-    # wing-chun dummy: ~160 cm wooden body on a short post, three arms and a bent leg
+    # Props pass: every training piece is its own Blender mesh (brief 3), placed on the same picks the
+    # primitives used. GAS names + gas_target stay on the replacing mesh objects (gas_props), and the
+    # bag / dummy / posts / stumps keep collision (complex-as-simple mesh collision).
+    # Wing Chun dummy (SM_WingChunDummy): red-brown trunk, 3 arms + bent leg on a splayed sawhorse stand.
+    # Mesh front (+Y, the arms) aims at YARD_YAW + 180 like the old primitive arms (toward camera-left).
     d = P("WingChunDummy")
-    wc = Frame(d, YARD_YAW + 180)
-    wc.box("WingChunDummy", 0, 0, 80, 30, 30, 160, "wood_sun", shape="cylinder")["gas_target"] = 500
-    wc.box("WingChunDummy_Arm_1", 25, -10, 120, 6, 6, 50, "wood", shape="cylinder", pitch=80, yaw=-15)
-    wc.box("WingChunDummy_Arm_2", 25, 10, 120, 6, 6, 50, "wood", shape="cylinder", pitch=80, yaw=15)
-    wc.box("WingChunDummy_Arm_3", 25, 0, 95, 6, 6, 45, "wood", shape="cylinder", pitch=95)
-    wc.box("WingChunDummy_Leg", 30, 0, 40, 8, 8, 60, "wood", shape="cylinder", pitch=40)
-    wc.box("WingChunDummy_Foot", 0, 0, 3, 70, 70, 6, "wood_dark")
+    place_mesh("WingChunDummy", "SM_WingChunDummy", d, YARD_YAW + 90)["gas_target"] = 500
     expect("WingChunDummy", d)
 
-    # A-frame with the heavy bag: 280 cm tall, beam 300 cm, bag 110 cm tall with its bottom at 90 cm
+    # Heavy-bag A-frame (SM_BagStand: 280 cm beam along X, A ends splayed along Y, beam top 260 cm) with
+    # the canvas bag (SM_HeavyBag, pivot = hang point, 100 cm body below it) on SM_BagRope from the beam.
     a, b = P("BagFrame_A_L"), P("BagFrame_A_R")
     mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0]
     beam_yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
     af = Frame(mid, beam_yaw)        # x along beam, y across (leg spread)
-    HALF, SPREAD, HGT = 140.0, 85.0, 280.0
-    leg_len = math.hypot(SPREAD, HGT)
-    tilt = math.degrees(math.atan2(SPREAD, HGT))
-    for i, (x, s) in enumerate([(-HALF, -1), (-HALF, 1), (HALF, -1), (HALF, 1)]):
-        af.box(f"BagFrame_Leg_{i + 1}", x, s * SPREAD / 2, HGT / 2, 14, 14, leg_len, "wood_sun", roll=s * tilt)
-    af.box("BagFrame_Beam", 0, 0, HGT - 8, 2 * HALF + 40, 16, 16, "wood_sun")
-    af.box("BagFrame_Brace", 0, 0, 40, 2 * HALF, 10, 10, "wood", collide=False)
-    # R3 (critic): bag ~110 cm long, bottom still ~90 cm above ground
-    af.box("HeavyBag", 0, 0, 90 + 55, 40, 40, 110, "canvas", shape="cylinder")["gas_target"] = 400
-    af.box("HeavyBag_Chain", 0, 0, 236, 3, 3, 72, "metal", shape="cylinder", collide=False)
+    # First render: the 36 x 100 cm bag read half the ref's bag (crop bag_stand: ref bag fills ~2/3 of
+    # the frame height) -> 45 cm wide (x1.25) and 108 cm body (z x1.08: proportions caps the bag mesh
+    # incl. its top hardware at 125 cm), bottom 85 cm (75..105), rope z-scaled to span hang point ->
+    # beam underside (~247 cm).
+    HALF, HGT, BAG_BOTTOM, BAG_S, BAG_W, BEAM_UNDER = 125.0, 260.0, 85.0, 1.08, 1.25, 247.0
+    place_mesh("BagFrame", "SM_BagStand", mid, beam_yaw)
+    hang_z = BAG_BOTTOM + 100.0 * BAG_S
+    place_mesh("HeavyBag", "SM_HeavyBag", af.w(0, 0, hang_z), beam_yaw, scale=(BAG_W, BAG_W, BAG_S))["gas_target"] = 400
+    rs = (BEAM_UNDER - hang_z) / 51.3
+    place_mesh("HeavyBag_Rope", "SM_BagRope", af.w(0, 0, BEAM_UNDER), beam_yaw, scale=(1.0, 1.0, rs), collide=False)
     expect("BagFrame_A_L", af.w(-HALF, 0, 0))
     expect("BagFrame_A_R", af.w(HALF, 0, 0))
-    expect("HeavyBag_Bottom", af.w(0, 0, 90))
+    expect("HeavyBag_Bottom", af.w(0, 0, BAG_BOTTOM))
     expect("BagFrame_Beam", af.w(0, 0, HGT), px=(795, TOPS["BagFrame_Beam"]))
 
-    # striking posts: 180 / 165 / 150 cm, rope-wrapped middle
-    # R9 (critic: 120-180 cm wrapped posts; ref posts read chunky): 24 -> 30 cm shafts, 28 -> 36 wrap
-    # R12: wood_post/rope_post = same look, cast_shadow:false (their hard shadows banded the sand ring)
-    for i, hgt in enumerate([180, 165, 150]):
+    # rope-wrapped striking posts (SM_StrikePost_Wrapped_C/B/A, 29-35 cm, tan rope over the top two
+    # thirds), each z-scaled to the height its picked top implies (183 / 177 / 172 cm). The mesh mat keeps
+    # R12's cast_shadow:false (hard post shadows banded the sand ring).
+    for i, mesh in enumerate(("SM_StrikePost_Wrapped_C", "SM_StrikePost_Wrapped_B", "SM_StrikePost_Wrapped_A")):
         n = f"StrikePost_{i + 1}"
         p = P(n)
-        add("cylinder", (p[0], p[1], hgt / 2), (30, 30, hgt), "wood_post", name=n)["gas_target"] = 300
-        add("cylinder", (p[0], p[1], hgt * 0.55), (36, 36, hgt * 0.5), "rope_post", collide=False)
+        hgt = height_for_top(p, TOPS[n])
+        sz = hgt / ARCH_BOUNDS[mesh][1][2]
+        place_mesh(n, mesh, p, YARD_YAW + 40 * i, scale=(1.0, 1.0, sz))["gas_target"] = 300
         expect(n, p)
         expect(n + "_Top", (p[0], p[1], hgt), px=(PICKS[n][0], TOPS[n]))
 
-    # plum-blossom posts: 3 rows x 4 stumps, 50..100 cm
+    # plum-blossom stump field: 3 irregular rows x 4 bark-less stumps (SM_Stump_1..4 = 52/72/92/112 cm),
+    # nearest variant z-scaled to the 50..110 cm heights, rows jittered so the grid reads hand-set.
     a, b = P("PlumPost_Front0"), P("PlumPost_Front3")
     ux, uy = (b[0] - a[0]) / 3, (b[1] - a[1]) / 3            # along a row
     L = math.hypot(ux, uy)
     vx, vy = uy / L * 95, -ux / L * 95                        # perpendicular, away from the camera
     if vx < 0:
         vx, vy = -vx, -vy
-    heights = [100, 85, 70, 90, 60, 95, 75, 55, 80, 65, 90, 50]
+    heights = [100, 85, 70, 90, 60, 95, 75, 55, 80, 65, 110, 50]
+    jit = [(0, 0), (8, -10), (-6, 9), (0, 0), (12, 6), (-9, -7), (7, 12), (-10, 4), (5, -12), (-7, 8), (10, -5), (-4, -9)]
     k = 0
     for r in range(3):
         for c in range(4):
-            x, y = a[0] + ux * c + vx * r, a[1] + uy * c + vy * r
+            jx, jy = jit[k]
+            x, y = a[0] + ux * c + vx * r + jx, a[1] + uy * c + vy * r + jy
             h = heights[k]
             k += 1
-            # R9: ref stumps read chunkier than 22 cm -> 26 cm (heights stay in the 50-100 spec)
-            add("cylinder", (x, y, h / 2), (26, 26, h), "wood_sun", name=f"PlumPost_{k}")
+            v = min(range(1, 5), key=lambda q: abs(ARCH_BOUNDS[f"SM_Stump_{q}"][1][2] - h))
+            mesh = f"SM_Stump_{v}"
+            place_mesh(f"PlumPost_{k}", mesh, (x, y), (k * 53) % 360, scale=(1.0, 1.0, h / ARCH_BOUNDS[mesh][1][2]))
     expect("PlumPost_Front0", a)
     expect("PlumPost_Front3", b)
 
-    # sand sparring ring: 650 cm sand disc, rounded stones on a 340 cm radius
-    # R7: ref border is a close-set band of pale pebbles; 30 x (42,36,18) read as sparse blobs.
-    # R7c note: 36 larger (46,40,20) warm stones looked closer but scored worse (61.37 vs 61.56)
-    # - the scorer prefers the smaller close-set ring; keep 40 x (30,26,13).
+    # sand sparring ring: 650 cm sand disc; border = 60 half-buried irregular river stones
+    # (SM_RingStone_1..6, brief 3: 20-30 cm, #b3ada0..#d6d0c4) replacing the R19 56 pebble spheres.
+    # Stones sit tangent to the ring with jittered yaw / size and sink 2-4 cm (half-buried); no
+    # collision (R10: the border shoved the walking player up). RingStone_N names stay for the checks.
     cx, cy = _fit_ring_centre()
     add("cylinder", (cx, cy, 2), (650, 650, 4), "sand", name="SandRing", collide=False)
-    # R19 (worst cell bottom-centre-right): 40 stones on r340 left ~23 cm grass gaps, so the border
-    # read as sparse blue eggs; the ref band is close-set pebbles. 56 stones at the same small size
-    # (R7c: the scorer prefers small stones) close the gaps to ~8 cm.
-    NSTONE = 56
+    NSTONE = 60
     for i in range(NSTONE):
-        t = 2 * math.pi * i / NSTONE
-        # R10: collide=False - the pebble border was the only decorative trim with collision;
-        # the walking player was shoved up ~5 cm on it (loc.z 92.1 -> 96.9, height 175.6 -> 157.4),
-        # tripping every walk-path measurement. Flat trim, like SandRing/PathStone: no collision.
-        add("sphere", (cx + 340 * math.cos(t), cy + 340 * math.sin(t), 6), (30, 26, 13), "stone_ring",
-            (0, math.degrees(t), 0), name=f"RingStone_{i + 1}", collide=False)
+        t = 2 * math.pi * i / NSTONE + 0.02 * math.sin(i * 2.3)
+        rr = 340 + 6 * math.sin(i * 1.7)
+        mesh = f"SM_RingStone_{(i * 5 + i // 6) % 6 + 1}"
+        # first render: the band read thinner than the ref's chunky pale stones -> ~1.12 mean size
+        s = 1.12 + 0.12 * math.sin(i * 3.1)
+        if mesh == "SM_RingStone_3":
+            s = min(s, 0.98)             # the 31 cm one stays inside the R7c <= 34 cm AABB band
+        yaw = math.degrees(t) + 90 + 25 * math.sin(i * 2.9)
+        sink = 2.0 + 1.5 * (1 + math.sin(i * 4.1))
+        place_mesh(f"RingStone_{i + 1}", mesh, (cx + rr * math.cos(t), cy + rr * math.sin(t), -sink), yaw,
+                   scale=(s, s, s), collide=False)
     for n, ang in (("SandRing_L", None), ("SandRing_R", None), ("SandRing_T", None), ("SandRing_B", None)):
         pts = [project((cx + 345 * math.cos(2 * math.pi * j / 180), cy + 345 * math.sin(2 * math.pi * j / 180), 0)) for j in range(180)]
         key = {"SandRing_L": min(pts, key=lambda q: q[0]), "SandRing_R": max(pts, key=lambda q: q[0]),
@@ -675,27 +793,30 @@ def build_pergola():
     place_mesh("Pergola", "SM_Pergola", c, yaw)
     for k, (x, y) in {"FL": (-180, 140), "FR": (180, 140), "BL": (-180, -140), "BR": (180, -140)}.items():
         expect(f"Pergola_Post_{k}", mesh_point(c, yaw, (x, y, 0)))
-    # contents stay primitives for now (props pass): bench + stool on legs, buckets. Same pergola-
-    # local layout as before (x = depth toward the back wall, y = right).
-    pg = Frame(c, yaw - 90.0)
-    DX, DY = 280.0, 360.0
-    pg.box("Pergola_Bench", -40, -DY / 2 + 60, 42, 45, 120, 8, "wood_sun")
-    pg.box("Pergola_Bench_Leg_1", -40, -DY / 2 + 10, 19, 40, 10, 38, "wood_sun")
-    pg.box("Pergola_Bench_Leg_2", -40, -DY / 2 + 110, 19, 40, 10, 38, "wood_sun")
-    pg.box("Pergola_Stool", -DX / 2 - 60, -DY / 2 + 60, 40, 40, 60, 8, "wood_sun")
-    pg.box("Pergola_Stool_Leg_1", -DX / 2 - 60, -DY / 2 + 35, 18, 34, 8, 36, "wood_sun")
-    pg.box("Pergola_Stool_Leg_2", -DX / 2 - 60, -DY / 2 + 85, 18, 34, 8, 36, "wood_sun")
-    for i, (x, y) in enumerate([(-10, DY / 2 - 40), (40, DY / 2 - 10), (90, 60)]):
-        pg.box(f"Bucket_{i + 1}", x, y, 17, 32, 32, 34, "bucket_blue" if i == 1 else "wood_sun", shape="cylinder", collide=False)
-    # agility / climbing racks beside it
-    for n in ("Agility_Rack_1", "Agility_Rack_2"):
+    # Props pass (brief 3 "under it"): plank bench inside on the left, low work table along the back
+    # wall with a barrel at its right end, blue bucket + wooden tub outside the front-right post with
+    # the hoe and rake leaning on that post, and a short plank stool on the grass left of the front
+    # (Pergola_Stool, R36). Pergola-mesh coords: posts at (+-180, +-140), +Y = front (camera).
+    def pm(name, mesh, x, y, dyaw, **kw):
+        return place_mesh(name, mesh, mesh_point(c, yaw, (x, y, 0)), yaw + dyaw, **kw)
+    pm("Pergola_Bench", "SM_Bench_Plank", -110, 10, 75)
+    pm("Pergola_Table", "SM_WorkTable", 30, -95, 0)
+    pm("Pergola_Barrel", "SM_Barrel", 150, -95, 20)
+    pm("Pergola_Stool", "SM_Bench_Plank", -130, 205, 10, scale=(0.5, 1.0, 1.0))
+    pm("Bucket_1", "SM_WoodTub", 205, 185, 0, collide=False)
+    pm("Bucket_2", "SM_Bucket_Blue", 235, 130, 0, collide=False)
+    # tools: feet ~35 cm in front-left of the FR post, top leaning back onto it (pitch tilts local +Z
+    # toward -X, so X points from the post to the foot)
+    post = mesh_point(c, yaw, (180, 140, 0))
+    for n, mesh, ang, pitch in (("Pergola_Hoe", "SM_Hoe", 125.0, 13.0), ("Pergola_Rake", "SM_Rake", 150.0, 12.0)):
+        u = yaw + ang
+        foot = (post[0] + 34 * math.cos(math.radians(u)), post[1] + 34 * math.sin(math.radians(u)), 0)
+        place_mesh(n, mesh, foot, u, collide=False, pitch=pitch)
+    # staff / weapon racks beside it (brief 3): Agility_Rack_1 = the ladder-rung rack, _2 = A-frame staff
+    # rack; mesh X = rack width along the yard's cross axis like the old primitive uprights.
+    for n, mesh in (("Agility_Rack_1", "SM_StaffRack_Ladder"), ("Agility_Rack_2", "SM_StaffRack")):
         p = P(n)
-        fr = Frame(p, YARD_YAW + 90)    # ladder width along the yard's cross axis
-        fr.box(n + "_Upright_L", -55, 0, 100, 10, 10, 200, "wood_sun")
-        fr.box(n + "_Upright_R", 55, 0, 100, 10, 10, 200, "wood_sun")
-        for j in range(5):
-            fr.box(f"{n}_Rung_{j + 1}", 0, 0, 30 + j * 38, 110, 5, 5, "wood", collide=False)
-        fr.box(n, 0, 0, 2, 150, 50, 4, "wood", collide=False)   # base sill = the named rack
+        place_mesh(n, mesh, p, YARD_YAW + 90)
         expect(n, p)
 
 
@@ -853,10 +974,11 @@ def build_vegetation():
     # bushes / flower beds (no collision)
     # R7c: foreground bushes were shrunk + darkened, but that cost hist/edges (61.56 -> 61.06) -
     # the reference's shaded foliage reads as a solid green mass; keep the R7b size/colour.
-    for (bx, by), top, wpx, m in [((1300, 470), 380, 90, "foliage"), ((1300, 640), 520, 120, "foliage"), ((1275, 756), 640, 180, "foliage"),
-                                  ((40, 470), 445, 80, "flowers"), ((110, 515), 485, 90, "foliage"), ((180, 530), 500, 60, "flowers"),
-                                  ((255, 560), 525, 70, "foliage"), ((320, 585), 550, 90, "flowers_y"), ((440, 615), 585, 70, "flowers"),
-                                  ((470, 520), 495, 70, "foliage"),
+    for entry in [((1300, 470), 380, 90, "foliage"), ((1300, 640), 520, 120, "foliage"), ((1275, 756), 640, 180, "foliage"),
+                                  # Props pass: the primitive porch-bed mounds (old Bush_10..16 + Flowers_*)
+                                  # are now the FlowerBed_* meshes (build_flower_bed); the counter skips their
+                                  # numbers so the scenario-pinned fence clump keeps Bush_17 / Bush_18.
+                                  None,
                                   # R13 (worst cell bottom-centre-right 0.47): the reference shows open mown
                                   # grass with yellow flowers along the front fence and ONE dark leafy clump on
                                   # the fence line at px ~(575-660, 633-690). The old entries put three big
@@ -864,6 +986,10 @@ def build_vegetation():
                                   # (740,745) where the ref has open grass). Now two overlapping ~1 m spheres
                                   # sit on the fence line as one clump; the stray is gone.
                                   ((610, 668), 610, 60, "bush"), ((648, 680), 620, 60, "bush")]:
+        if entry is None:
+            _counts["Bush"] = 16
+            continue
+        (bx, by), top, wpx, m = entry
         base = backproject((bx, by))
         h = max(40.0, min(height_for_top(base, top), 160.0))
         w = width_for_pixels(base, wpx)
@@ -880,6 +1006,32 @@ def build_vegetation():
                 # shrub clusters -> satellite mounds break the silhouette (worst cell r3c2)
                 add("sphere", (base[0] + w * 0.7, base[1] + w * 0.3, h * 0.62), (w * 0.7, w * 0.7, h * 0.6), mesh_mat(MESHES["bush"], m), name=nxt("Bush"), collide=False)
                 add("sphere", (base[0] - w * 0.55, base[1] - w * 0.45, h * 0.45), (w * 0.6, w * 0.6, h * 0.45), mesh_mat(MESHES["bush"], m), name=nxt("Bush"), collide=False)
+
+
+def build_flower_bed():
+    """Props pass (brief 1 + 7): dense, untidy porch-front flower bed of SM_Hydrangea (white balls),
+    SM_Lavender (purple), SM_BlackEyedSusan (yellow) and SM_Shrub_Low (dark green), 40-90 cm, on the
+    reference's bed pixels: left bed beside the porch steps, the long bed between the porch front and
+    the front fence, and the shrubs by the chimney. Ground-contact picks, jittered yaw, no collision."""
+    H, L, S, B = "SM_Hydrangea", "SM_Lavender", "SM_BlackEyedSusan", "SM_Shrub_Low"
+    plants = [
+        # left bed by the big tree / porch steps (ref x 70-200, y 455-540)
+        ((92, 476), H, 0.8), ((122, 466), H, 0.7), ((80, 500), B, 0.95), ((128, 503), B, 0.85),
+        ((165, 514), B, 0.9), ((190, 508), S, 0.7), ((108, 522), L, 0.65), ((150, 488), S, 0.6),
+        # porch-front bed down to the front fence (ref x 220-470, y 520-640)
+        ((232, 540), B, 0.95), ((256, 556), H, 0.75), ((282, 548), L, 0.75), ((292, 568), B, 1.0),
+        ((318, 582), S, 0.9), ((342, 574), B, 0.85), ((357, 594), S, 0.8), ((372, 581), L, 0.8),
+        ((396, 600), L, 0.9), ((421, 613), B, 0.9), ((447, 618), B, 0.8), ((440, 600), L, 0.7),
+        ((330, 600), S, 0.75), ((268, 577), L, 0.65), ((305, 556), H, 0.6), ((246, 528), S, 0.6),
+        # by the gate post / chimney base (ref white hydrangea ~(425,540), shrubs ~(460-490,510-525))
+        ((425, 541), H, 0.8), ((458, 516), B, 1.1), ((487, 509), B, 0.9), ((470, 528), L, 0.6),
+    ]
+    # first render: the bed read sparse and low vs the ref's lush 40-90 cm bed -> x1.3 + fill-in plants
+    plants += [((210, 532), B, 0.8), ((312, 566), L, 0.7), ((380, 596), B, 0.8), ((408, 588), S, 0.7),
+               ((262, 545), B, 0.7), ((350, 560), H, 0.6), ((140, 520), S, 0.6), ((100, 488), B, 0.7)]
+    for i, ((u, v), mesh, s) in enumerate(plants):
+        s *= 1.3 * (1.0 + 0.08 * math.sin(i * 2.7))
+        place_mesh(nxt("FlowerBed"), mesh, backproject((u, v)), (i * 67) % 360, scale=(s, s, s), collide=False)
 
 
 def hill(name, u, v_top, dist, width, mat, depth=None):
@@ -998,6 +1150,7 @@ def build():
     build_fences()
     build_garden()
     build_vegetation()
+    build_flower_bed()
     build_hills()
     # Player starts just INSIDE the (closed) gate, facing the open yard between deck and ring,
     # so the first steps go into the yard instead of into the gate planks.
