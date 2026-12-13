@@ -247,7 +247,9 @@ vca, dryc = g.scalar("VertexColorAmount", 1.0), g.vec("DryColor", (1.25, 1.05, 0
 uv = g.e(unreal.MaterialExpressionTextureCoordinate)
 s = g.sample(base, uv)
 rgb = g.mask(s, "rgb")
-vc = g.mask(g.e(unreal.MaterialExpressionVertexColor), "rgb")
+# FBX vertex colours arrive as raw sRGB bytes (VertexColor node = byte/255, not decoded): ^2.2 -> linear,
+# otherwise the lawn-tuft blades (#3d5222..#94a858 authored) render pale washed-out straw.
+vc = g.power(g.mask(g.e(unreal.MaterialExpressionVertexColor), "rgb"), 2.2)
 vcol = g.lerp(g.const3((1, 1, 1)), vc, vca)
 c0 = g.mul(g.mul(rgb, tint), vcol)
 d0 = g.e(unreal.MaterialExpressionPerInstanceCustomData, data_index=0)
@@ -255,11 +257,18 @@ d1 = g.e(unreal.MaterialExpressionPerInstanceCustomData, data_index=1)
 c1 = g.mul(c0, g.add(g.const(1.0), d0))
 dry = g.mul(g.dot(c1, g.const3(LUM)), dryc)
 c2 = g.lerp(c1, dry, g.sat(d1))
-alpha = g.mask(s, "a")
+# Opacity = the sample's "A" output pin. (Was ComponentMask(A) of the default output, which is the float3
+# RGB pin -> "not enough components" -> M_FS_Foliage failed to compile and every foliage MI rendered with
+# the grey/black Default Material: the "black lawn blades" bug.)
+# Two-sided foliage shading: blades/leaves transmit sun from behind (SubsurfaceColor = albedo x
+# Transmission) instead of reading black on the side facing away from the sun.
+g.mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+trans = g.scalar("Transmission", 0.6)
 g.out(c2, unreal.MaterialProperty.MP_BASE_COLOR)
 g.out(rough, unreal.MaterialProperty.MP_ROUGHNESS)
-g.out(alpha, unreal.MaterialProperty.MP_OPACITY_MASK)
-g.finish(["BaseTexture", "Tint", "Roughness", "VertexColorAmount", "DryColor"])
+g.out(g.mul(c2, trans), unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+g.out(s, unreal.MaterialProperty.MP_OPACITY_MASK, "A")
+g.finish(["BaseTexture", "Tint", "Roughness", "VertexColorAmount", "DryColor", "Transmission"])
 
 note("OK")
 flush()

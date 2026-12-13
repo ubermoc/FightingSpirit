@@ -196,7 +196,11 @@ for name in CROP_MESHES:
     log_mesh(mesh, CROP + "/SM_" + name, used)
 
 # ---- authored lawn tufts (vertex-colour blades)
-blades = mic(VEG + "/Materials", "MI_Veg_LawnBlades", None, tint=(1, 1, 1), vca=1.0, rough=0.9)
+# Tint > 1 (warm): the authored blade ramp (#3d5222..#94a858) read darker and greener than the reference
+# lawn at refcam distance (measured render ~(89,97,55) vs photo ~(127,115,59) sRGB); this lifts it to the
+# photo's sunlit straw-green. Tuned with tools/test.ps1 -Scenario scatter_closeup,area_refcam.
+LAWN_BLADE_TINT = (1.8, 1.4, 1.05)
+blades = mic(VEG + "/Materials", "MI_Veg_LawnBlades", None, tint=LAWN_BLADE_TINT, vca=1.0, rough=0.9)
 for name in TUFT_MESHES:
     mesh = import_mesh(os.path.join(TUFTS, name + ".fbx"), VEG, name)
     used = assign(mesh, lambda s: blades)
