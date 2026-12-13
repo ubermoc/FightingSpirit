@@ -228,6 +228,13 @@ MATERIALS = {
     # scene's measured render loss for sunlit MIs (see the arch slot note below).
     "soil_garden":  {"color": [0.2, 0.12, 0.06], "roughness": 1.0},
     "soil_ridge":   {"color": [0.22, 0.135, 0.065], "roughness": 1.0},
+    # R52 wear patches (owner job 2, brief s4 "wear"): M_FS_Patch planes of trodden bare dirt where the
+    # reference photo shows the grass worn off - bag stand, dummy, deck step landings, gate path.
+    # T_MudLeaves gives the mud texture; tint calibrated between the photo samples (dummy ground
+    # ~(125,112,89) and gate-path ~(203,171,136) sRGB, both warmer/lighter than the garden soil);
+    # macro noise breaks the edge so each patch reads worn, not painted.
+    "wear_dirt":    {"color": [0.26, 0.20, 0.13], "roughness": 1.0, "shader": "patch",
+                     "texture": "T_MudLeaves", "tiling_cm": 90, "macro_cm": 260, "edge_softness": 0.5},
     "stake":        {"color": [0.42, 0.34, 0.25], "roughness": 0.9},
     "twine":        {"color": [0.7, 0.6, 0.42], "roughness": 0.95, "cast_shadow": False},
     "crop_bean":    {"color": [0.12, 0.24, 0.045], "roughness": 0.85, "shader": "foliage"},
@@ -1205,6 +1212,39 @@ def build_scatter():
                   "exclude": ex + [_rect_region(yard)]}
     return [lawn_yard, lawn_front] + GARDEN_SCATTER
 
+def build_wear():
+    """R52 (owner job 2): bare-dirt wear patches (brief s4 "wear", photo-confirmed): M_FS_Patch planes
+    on top of the lawn under the bag stand, the Wing Chun dummy, the two deck step landings and along
+    the gate path. Their ground-contact footprints (bottom <= 25 cm, >= 0.1 m2) feed grass_exclusions()
+    automatically, so no tufts grow on the dirt. z: 1.0..1.6, sitting exactly on the lawn top (1.0)."""
+    def patch(name, center, yaw, sx, sy):
+        add("plane", [center[0], center[1], 1.3], [sx, sy, 0.6], "wear_dirt",
+            rot=(0.0, yaw, 0.0), name=name, collide=False)
+
+    # under the bag stand: centred on the beam midpoint, aligned with the beam
+    a, b = P("BagFrame_A_L"), P("BagFrame_A_R")
+    patch("Wear_Bag", [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+          math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 500, 400)
+    # under the Wing Chun dummy (same yaw as its sawhorse stand)
+    patch("Wear_Dummy", P("WingChunDummy")[:2], YARD_YAW + 90, 340, 300)
+    # deck step landings: SM_SideDeck local front = -Y, two 2-tread step boxes (front-left edge,
+    # right corner on +X); each patch ~75 cm outward from its step box.
+    deck = next(o for o in OBJ if o.get("name") == "Deck")
+    for i, (lx, ly) in enumerate([(-130.0, -250.0), (320.0, -100.0)]):
+        w = mesh_point(deck["pos"], deck["rot"][1], (lx, ly, 0.0))
+        patch(f"Wear_Deck_{i + 1}", w[:2], deck["rot"][1], 280, 240)
+    # along the gate path: gate plank -> PathStone_Start -> PathStone_7 (stepping stones already
+    # exclude grass; the dirt patches read as the trodden ground between and around them)
+    gl, gr = P("Gate_L"), P("Gate_R")
+    gm = [(gl[0] + gr[0]) / 2, (gl[1] + gr[1]) / 2]
+    ps = next(o for o in OBJ if o.get("name") == "PathStone_Start")["pos"][:2]
+    patch("Wear_Path_1", [(gm[0] + ps[0]) / 2, (gm[1] + ps[1]) / 2],
+          math.degrees(math.atan2(ps[1] - gm[1], ps[0] - gm[0])), 460, 280)
+    p7 = next(o for o in OBJ if o.get("name") == "PathStone_7")["pos"][:2]
+    patch("Wear_Path_2", [(ps[0] + p7[0]) / 2, (ps[1] + p7[1]) / 2],
+          math.degrees(math.atan2(p7[1] - ps[1], p7[0] - ps[0])), 360, 260)
+
+
 def build():
     OBJ.clear()
     EXPECT.clear()
@@ -1215,6 +1255,7 @@ def build():
     ring_c = build_training()
     build_pergola()
     build_fences()
+    build_wear()
     build_garden()
     build_vegetation()
     build_flower_bed()

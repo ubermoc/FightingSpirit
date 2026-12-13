@@ -1,4 +1,14 @@
 # Fix plan
+## R52 STATUS (area, owner-notes item 2): BARE-DIRT WEAR PATCHES = DONE. Six M_FS_Patch planes (new "wear_dirt"
+mat: T_MudLeaves, tiling 90, macro 260, edge_softness 0.5, tint [0.26,0.20,0.13]) sit on the lawn top (z 1.0-1.6)
+under the bag stand (500x400, beam yaw), at the Wing Chun dummy (340x300), at both deck step landings (280x240)
+and along the gate path (460x280 gate->PathStone_Start + 360x260 Start->PathStone_7). Their ground-contact
+footprints feed grass_exclusions() automatically, so no tufts grow on the dirt (lawn scatter budget unchanged).
+VISUAL 63.18 -> 63.01 (drop 0.17, inside the 1.0 ratchet); lawn_fg 29.55 -> 29.6 (that crop is the front-fence
+foreground lawn, outside item 2's scope). scatter_closeup extended: Wear_* width/height checks + wear_bag shot.
+-All 13/13 PASS (20261213-104137), proportions green (door 203.5, rail 140, fence 115.2, bag bottom 85). No C++
+change. Nothing committed. NEXT owner item: 3. LAWN COLOUR (#8fa252 sunlit / yellower meadow tufts).
+
 ## R51 STATUS (bugs): PROP HIT WOBBLE NEVER MOVED ANYTHING - FIXED. AFSAreaBuilder::SpawnObject made every area mesh
 Static, and the engine refuses SetRelativeLocation on a registered Static component in a game world, so the S6 hit
 wobble on HeavyBag/StrikePost_1-3/WingChunDummy was dead and logged 220 "has to be 'Movable'" PIE warnings per -All

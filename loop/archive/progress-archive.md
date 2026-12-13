@@ -275,3 +275,33 @@
 - Next: S1 remainder per the new Top-10 - kill the pergola slat shadow bands on the ring first (sun yaw vs slat
   geometry), then deck plank lines / porch read; S3/S5 texture work for crowns/hills/orchard.
 
+## Round 12 (build)
+- Build round on the R11 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
+  (loop/runs/build-20261212-210528); git clean at HEAD 7eecaf5; baseline VISUAL SCORE 61.95
+  (loop/runs/20261212-210048, worst cell bottom-centre-right 0.4832).
+- Top-10 #1 attribution CORRECTED: pixel back-projection + ray-march of the band pixels on the sand ring
+  proves the casters are the three striking posts (StrikePost_1/2/3), not the pergola slats - the slat
+  shadows land ~300 cm past the ring bbox (only Pergola_Slat_1 grazes it by 0.014). The reference crop
+  shows the posts casting only short soft shadows on the grass; our render threw three long hard bands
+  (band/lit contrast ~0.55 vs the ref's ~0.85). fix_plan top-10 #1 rewritten accordingly.
+- Data-side levers exhausted before touching the engine: post positions/heights are pinned (reprojection
+  picks + object.StrikePost_1.width >= 28 check); sky_intensity 2.0 -> 3.0 A/B fell to 60.26 with the
+  band cell barely moving and two cells flipping "render too bright" -> REVERTED (comment kept in ENV);
+  a segment-vs-disc yaw sweep (temp script) showed at yaw 135 all three post shadows hit the ring and
+  every ring-clearing yaw is >= 63 deg away (yaw ~198+ or ~0) - a global lighting flip, not a nudge.
+- Fix landed: per-material shadow control. Engine: FFSAreaMaterial gained `CastShadow` (default true so
+  every existing area is unchanged), parsed from the `cast_shadow` JSON key, applied with
+  `SetCastShadow` at the ISM, static-mesh and procedural-mesh spawn sites in FSAreaBuilder.cpp
+  (first build failed: `SetCastShadows` plural is the light API; fixed to singular). Data: new
+  wood_post / rope_post materials = exact wood_sun / rope albedo+roughness plus cast_shadow:false;
+  the three StrikePosts switched to them; JSON regenerated (reprojection unchanged, mean 4.3 px).
+  gen_area.py passes materials through verbatim, so the frozen tool needed no change.
+- Proof: opened the ring crop of the new refcam render - the three hard parallel bands are GONE; the
+  sand is clean uniform sand with one soft diagonal shadow from the off-frame cabin gable, matching the
+  reference's clean-ring-with-one-soft-shadow look. Posts look identical (same albedo/roughness, same
+  size/pos). VISUAL SCORE 61.95 -> 61.89 (floor 60.95 met; runs are pixel-identical so the -0.06 is
+  real), worst cell 0.4832 -> 0.47. tools\test.ps1 -All 6/6 PASS + UNIT 9/9
+  (loop/runs/20261212-213216); proportions PASS (player 175.6, door 203, rail 95, fence 115, bag
+  min_z 90 / h 110, ring 650). No build-log entry needed (FSTuning.h untouched). No commit (loop policy).
+- Next: S1 remainder - deck plank lines / porch read (top-10 #4/#5), pergola open structure (#8);
+  S3/S5 texture work for crowns/hills/orchard (#2/#3).

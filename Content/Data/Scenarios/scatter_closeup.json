@@ -66,6 +66,80 @@
       "label": "R50 garden: the far-left field band is planted rows too"
     },
     {
+      "measure": [
+        "object.Wear_Bag.width",
+        "object.Wear_Bag.height",
+        "object.Wear_Dummy.width",
+        "object.Wear_Deck_1.width",
+        "object.Wear_Deck_2.width",
+        "object.Wear_Path_1.width",
+        "object.Wear_Path_2.width"
+      ]
+    },
+    {
+      "check": "object.Wear_Bag.width",
+      "op": ">=",
+      "value": 480,
+      "label": "R52 wear patches: bare-dirt M_FS_Patch plane under the bag stand (500x400)"
+    },
+    {
+      "check": "object.Wear_Bag.height",
+      "op": "<=",
+      "value": 1.0,
+      "label": "R52: the wear patch sits flush on the lawn top (0.6 cm slab)"
+    },
+    {
+      "check": "object.Wear_Dummy.width",
+      "op": ">=",
+      "value": 330,
+      "label": "R52: dirt patch under the Wing Chun dummy"
+    },
+    {
+      "check": "object.Wear_Deck_1.width",
+      "op": ">=",
+      "value": 270,
+      "label": "R52: dirt patch at the front-left deck step landing"
+    },
+    {
+      "check": "object.Wear_Deck_2.width",
+      "op": ">=",
+      "value": 270,
+      "label": "R52: dirt patch at the right-corner deck step landing"
+    },
+    {
+      "check": "object.Wear_Path_1.width",
+      "op": ">=",
+      "value": 400,
+      "label": "R52: dirt patch along the gate path (gate -> PathStone_Start)"
+    },
+    {
+      "check": "object.Wear_Path_2.width",
+      "op": ">=",
+      "value": 300,
+      "label": "R52: dirt patch along the gate path (PathStone_Start -> PathStone_7)"
+    },
+    {
+      "camera": {
+        "pos": [
+          1150,
+          -150,
+          90
+        ],
+        "rot": [
+          -8,
+          144,
+          0
+        ],
+        "fov": 60
+      }
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "shot": "wear_bag"
+    },
+    {
       "camera": {
         "pos": [
           -760,

@@ -2,36 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 12 (build)
-- Build round on the R11 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
-  (loop/runs/build-20261212-210528); git clean at HEAD 7eecaf5; baseline VISUAL SCORE 61.95
-  (loop/runs/20261212-210048, worst cell bottom-centre-right 0.4832).
-- Top-10 #1 attribution CORRECTED: pixel back-projection + ray-march of the band pixels on the sand ring
-  proves the casters are the three striking posts (StrikePost_1/2/3), not the pergola slats - the slat
-  shadows land ~300 cm past the ring bbox (only Pergola_Slat_1 grazes it by 0.014). The reference crop
-  shows the posts casting only short soft shadows on the grass; our render threw three long hard bands
-  (band/lit contrast ~0.55 vs the ref's ~0.85). fix_plan top-10 #1 rewritten accordingly.
-- Data-side levers exhausted before touching the engine: post positions/heights are pinned (reprojection
-  picks + object.StrikePost_1.width >= 28 check); sky_intensity 2.0 -> 3.0 A/B fell to 60.26 with the
-  band cell barely moving and two cells flipping "render too bright" -> REVERTED (comment kept in ENV);
-  a segment-vs-disc yaw sweep (temp script) showed at yaw 135 all three post shadows hit the ring and
-  every ring-clearing yaw is >= 63 deg away (yaw ~198+ or ~0) - a global lighting flip, not a nudge.
-- Fix landed: per-material shadow control. Engine: FFSAreaMaterial gained `CastShadow` (default true so
-  every existing area is unchanged), parsed from the `cast_shadow` JSON key, applied with
-  `SetCastShadow` at the ISM, static-mesh and procedural-mesh spawn sites in FSAreaBuilder.cpp
-  (first build failed: `SetCastShadows` plural is the light API; fixed to singular). Data: new
-  wood_post / rope_post materials = exact wood_sun / rope albedo+roughness plus cast_shadow:false;
-  the three StrikePosts switched to them; JSON regenerated (reprojection unchanged, mean 4.3 px).
-  gen_area.py passes materials through verbatim, so the frozen tool needed no change.
-- Proof: opened the ring crop of the new refcam render - the three hard parallel bands are GONE; the
-  sand is clean uniform sand with one soft diagonal shadow from the off-frame cabin gable, matching the
-  reference's clean-ring-with-one-soft-shadow look. Posts look identical (same albedo/roughness, same
-  size/pos). VISUAL SCORE 61.95 -> 61.89 (floor 60.95 met; runs are pixel-identical so the -0.06 is
-  real), worst cell 0.4832 -> 0.47. tools\test.ps1 -All 6/6 PASS + UNIT 9/9
-  (loop/runs/20261212-213216); proportions PASS (player 175.6, door 203, rail 95, fence 115, bag
-  min_z 90 / h 110, ring 650). No build-log entry needed (FSTuning.h untouched). No commit (loop policy).
-- Next: S1 remainder - deck plank lines / porch read (top-10 #4/#5), pergola open structure (#8);
-  S3/S5 texture work for crowns/hills/orchard (#2/#3).
 ## Round 13 (area)
 - Area round on the R12 base. Starting point green: tools\build.ps1 BUILD OK + UNIT 9/9
   (loop/runs/build-20261212-213540); baseline VISUAL SCORE 61.89, both target scenarios PASS
@@ -948,3 +918,22 @@ ock_wall is the owner-note pick.
   A-frame at right, everything at rest; refcam unchanged from R50 (bag, dummy, posts, shadows in place).
 - No FSTuning.h change -> no build-log entry. Nothing committed.
 - Next: owner photo-likeness item 2, bare-dirt wear patches (area round).
+
+## Round 52 (area) - 2026-12-13
+- Job: owner-notes item 2, BARE-DIRT WEAR PATCHES (brief s4 "wear", photo-confirmed): trodden dirt under the bag
+  stand, the Wing Chun dummy, the deck step landings and along the gate path; lawn scatter excluded there.
+- Change (Content/Data/Areas/training_yard.py only): new "wear_dirt" material (shader "patch", T_MudLeaves,
+  tiling_cm 90, macro_cm 260, edge_softness 0.5, tint [0.26,0.20,0.13] - between the photo's dummy-ground
+  (125,112,89) and gate-path (203,171,136) samples; first tint [0.33,0.24,0.14] read pink under the warm sun,
+  lowered one notch). build_wear() places six 0.6 cm planes at z 1.3 (lawn top 1.0): Wear_Bag 500x400 on the
+  beam midpoint/yaw, Wear_Dummy 340x300 at the dummy yaw, Wear_Deck_1/2 280x240 ~75 cm outward from the two
+  SM_SideDeck step boxes (deck yaw), Wear_Path_1/2 460x280 + 360x260 along gate->PathStone_Start->PathStone_7.
+  No scatter wiring needed: the patch footprints (bottom <= 25 cm, >= 0.1 m2) feed grass_exclusions() themselves.
+- Proof: area_refcam + proportions PASS, then -All 13/13 PASS (loop/runs/20261213-104137). VISUAL 63.18 -> 63.01
+  (drop 0.17, inside the 1.0 ratchet; the patches are mid-ground detail at refcam scale). Crops: lawn_fg 29.55 ->
+  29.6 (front-fence foreground lawn, outside item 2), bag_stand 41.8, side_deck 38.7. scatter_closeup extended
+  (7 Wear_* measures + 7 checks + wear_bag shot): wear_bag.png shows the dirt slab under the A-frame with
+  macro-broken edges and zero tufts on it; lawn_closeup.png shows the gate-side patch with tufts stopping at the
+  boundary. proportions green (door 203.5, rail 140, fence 115.2, bag bottom 85 vs 175.4 Manny).
+- No C++ / FSTuning.h change. Nothing committed.
+- Next: owner item 3, LAWN COLOUR (sunlit yellow-green #8fa252; longer yellower meadow tufts on fields/slopes).
