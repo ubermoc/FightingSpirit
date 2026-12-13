@@ -3,7 +3,7 @@
 Owner: Ubermoc. Engine: UE 5.9 (`C:\Program Files\Epic Games\UE_5.9`), Windows 11, AMD Radeon 8060S.
 Project: `C:\Users\Ubermoc\Downloads\FightingSpirit` (git, LFS for uasset/umap/png/jpg).
 Goal: a Dragon Ball Sparking-style 3D fighter, ~90% built by AI. First milestone: the **farmstead**
-starting area matching `loop/reference/farmstead.jpg`, with a default test character (UE5 Manny,
+Training Yard starting area (docs/DESIGN.md) matching `loop/reference/training_yard.jpg`, with a default test character (UE5 Manny,
 ~180 cm) that walks around it, correct proportions, and GAS as the gameplay foundation.
 
 ## 1. The loop: The Awakening's runner, ported to Unreal and improved
@@ -23,7 +23,7 @@ Improvements (why -> how):
 | 3 | Thrown rounds `git reset --hard` the owner's working copy (lesson #1: never edit while the loop runs). | **Separate git worktree** `..\FightingSpirit-loop` on branch `loop`. Owner's checkout is never reset. Kept rounds fast-forward `main` only if the owner's tree is clean. Owner notes are read from the owner's checkout. |
 | 4 | lessons.md 88 KB, progress.md 91 KB - context bloat, rounds slow down. | Runner rotates `progress.md` (last 40 entries, rest to `loop/archive/`); `review` job compacts `lessons.md` to <= 150 lines. |
 | 5 | Visual tweaks needed engine/code edits. In Unreal a C++ compile costs minutes. | **Data-driven area**: layout lives in `Content/Data/Areas/farmstead.py` (generator) -> `farmstead.json`, read at runtime. Visual rounds need no C++ compile. |
-| 6 | No proportion guarantee. | `proportions` scenario measures player height and named props (door, fence, rail, bag, ring) in cm against `loop/reference/farmstead.spec.json`. |
+| 6 | No proportion guarantee. | `proportions` scenario measures player height and named props (door, fence, rail, bag, ring) in cm against `loop/reference/training_yard.spec.json`. |
 | 7 | Flaky scenarios (move_both stayed red for 10+ rounds). | Fixed timestep (`-benchmark -fps=60`), fixed exposure, seeded randomness; rerun once; flaky after 2 reruns -> quarantine note in needs-owner. |
 | 8 | Nothing showed progress at a glance. | `tools/dashboard.py` -> `loop/dashboard.html`: reference vs latest render, score history, last rounds. |
 | 9 | Converged work kept consuming rounds. | Convergence rule: critic >= 8/10 and metric >= target on 3 kept area rounds -> area goal `agent-verified`, needs-owner sign-off entry, area jobs rotate to build jobs. |
@@ -102,11 +102,14 @@ Writes `score.json` `{score 0-100, ssim, color, hist, edges, worst_regions:[{cel
   `smoke` scenario must produce a non-black PNG.
 - **WS-B Loop + harness tooling** - `tools/loop.ps1`, `tools/test.ps1`, `tools/score.py`,
   `tools/critic.py`, `tools/dashboard.py`, `tools/rotate_progress.py`, Start/Stop `.cmd`, `AGENTS.md`,
-  `loop/PROMPT.md`, `loop/*.md|json` seeds, `loop/reference/farmstead.spec.json`, `docs/lessons-seed`.
+  `loop/PROMPT.md`, `loop/*.md|json` seeds, `loop/reference/training_yard.spec.json`, `docs/lessons-seed`.
 - **WS-C Farmstead layout** - `Content/Data/Areas/farmstead.py` (+ `tools/gen_area.py`) producing
   `farmstead.json` whose `refcam` view reproduces the reference composition (back-project reference
   pixel positions onto the ground plane), plus scenarios `smoke`, `area_refcam`, `proportions`,
   `walk_yard`, `gas_basics`.
+- **WS-D Talents (after WS-A is green)** - `Content/Data/Talents/{physical,chi,general}.json` +
+  `UFSTalentComponent`: points per level, tier gate = 3x(tier-1) points in the same tree, each node grants
+  GAS abilities / infinite GEs / attribute mods; respec; automation tests. See docs/DESIGN.md.
 - **Integration (orchestrator)** - after A+B+C: full `tools/test.ps1 -All`, look at the renders, one
   supervised dry-run round, then hand the owner the start command.
 
