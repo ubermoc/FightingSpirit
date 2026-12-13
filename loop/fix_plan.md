@@ -14,6 +14,16 @@
    and wood_brown/T_PorchWood (no map in a matching pack yet).
 2. (rest of the owner's modernisation list unchanged - see owner-notes.md.)
 
+## Parser robustness (R69 bugs) - DONE: area-JSON ReadVec/ReadColor/ReadVec2 now reject non-number
+   array elements (AsNumber() read strings/nulls as a silent 0 - R34's silent-zero class one level
+   down); 4 rejection cases in FS.Area.ParseJson, mutation-proven. OPEN follow-ups, same swallow class
+   (scan-ranked, not yet fixed): (a) scatter weights unvalidated and all-zero weights silently put
+   every instance on the last mesh (FSAreaBuilder ParseScatter weights loop + FFSScatterPlacer::Place
+   Pick loop) - test idea: reject zero-sum weights at parse, unit case with 2 meshes; (b) scenario
+   parser accepts a string "timeout"/"for"/"yaw"/"fov" and silently keeps the default (FSScenarioSubsystem
+   top-level timeout / ReadFor / wait_until timeout / teleport yaw / camera fov) - test idea:
+   FFSScenario::Parse rejection cases mirroring the FS.Area.ParseJson block.
+
 ## Top-10 worst problems (round 65 review, 2026-12-13; most important first, each with a test idea)
 Basis: round 65 (review) - full suite loop/runs/20261213-152311 - 13/13 PASS, VISUAL 64.73 (best 65.08, -0.35,
 ratchet safe), BUILD OK + UNIT 29/29 (build-20261213-152154), known_red empty, console clean (only editor-plugin

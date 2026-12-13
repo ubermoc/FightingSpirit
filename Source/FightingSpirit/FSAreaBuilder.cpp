@@ -37,6 +37,15 @@ namespace
 	constexpr float PlayerHalfHeight = 90.f;   // AFSCharacter capsule half height
 	constexpr float SpawnLift = 2.f;           // spawn slightly above the ground
 
+	// R69 (bugs): FJsonValue::AsNumber() silently returns 0 for any non-number element
+	// (string / bool / null), so {"pos":[0,"5",0]} built at Y=0 with no error. R34 closed the
+	// ABSENT-field version of this silent-zero class; this closes the malformed-ELEMENT version,
+	// matching the file's existing strictness (mesh strings L232, ReadStringMap).
+	bool ReadJsonNumber(const TSharedPtr<FJsonValue>& V, double& Out)
+	{
+		return V.IsValid() && V->Type == EJson::Number && V->TryGetNumber(Out);
+	}
+
 	bool ReadVec(const TSharedPtr<FJsonObject>& Obj, const TCHAR* Field, FVector& Out, FString& Err, const FString& Ctx, bool bRequired = true)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
@@ -49,7 +58,13 @@ namespace
 			return false;
 		}
 		if (Arr->Num() != 3) { Err = FString::Printf(TEXT("%s.%s must have 3 numbers"), *Ctx, Field); return false; }
-		Out = FVector((*Arr)[0]->AsNumber(), (*Arr)[1]->AsNumber(), (*Arr)[2]->AsNumber());
+		double X, Y, Z;
+		if (!ReadJsonNumber((*Arr)[0], X) || !ReadJsonNumber((*Arr)[1], Y) || !ReadJsonNumber((*Arr)[2], Z))
+		{
+			Err = FString::Printf(TEXT("%s.%s must have 3 numbers"), *Ctx, Field);
+			return false;
+		}
+		Out = FVector(X, Y, Z);
 		return true;
 	}
 
@@ -57,8 +72,11 @@ namespace
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
 		if (!Obj->TryGetArrayField(Field, Arr) || Arr->Num() < 3) { return false; }
-		Out = FLinearColor((*Arr)[0]->AsNumber(), (*Arr)[1]->AsNumber(), (*Arr)[2]->AsNumber(),
-			Arr->Num() > 3 ? (*Arr)[3]->AsNumber() : 1.0);
+		// R69 (bugs): reject non-number elements instead of reading them as 0 (black).
+		double R, G, B, A = 1.0;
+		if (!ReadJsonNumber((*Arr)[0], R) || !ReadJsonNumber((*Arr)[1], G) || !ReadJsonNumber((*Arr)[2], B)
+			|| (Arr->Num() > 3 && !ReadJsonNumber((*Arr)[3], A))) { return false; }
+		Out = FLinearColor(R, G, B, A);
 		return true;
 	}
 
@@ -82,7 +100,10 @@ namespace
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
 		if (!V.IsValid() || !V->TryGetArray(Arr) || Arr->Num() != 2) { return false; }
-		Out = FVector2D((*Arr)[0]->AsNumber(), (*Arr)[1]->AsNumber());
+		// R69 (bugs): non-number elements are malformed, not 0 (ReadRange then reports a real error).
+		double X, Y;
+		if (!ReadJsonNumber((*Arr)[0], X) || !ReadJsonNumber((*Arr)[1], Y)) { return false; }
+		Out = FVector2D(X, Y);
 		return true;
 	}
 

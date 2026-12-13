@@ -704,3 +704,28 @@ ock_wall is the owner-note pick.
   foot-post stumps), then free tree meshes for the sphere crowns.
 
 
+## Round 29 (review label -> textures per owner note 2026-12-13, which overrides round rotation)
+- Job label was "review", but the owner note says TEXTURES ARE THE JOB NOW and overrides the round rotation
+  regardless of label (same as R28), and the suite was 6/6 with a clean console (no known_red, no ENGINE errors).
+  Continued S8 step (5): downloaded Poly Haven weathered_planks (Dario Barresi / Dimitrios Savva, 2 m) ->
+  T_PorchWood (1024 8-bit RGB, used RAW - unlike the deck's weathered_brown_planks this scan is an even dark-brown
+  tone, no grey/brown stain camouflage, so no grey high-pass needed); applied to materials wood + wood_sun +
+  wood_porch (porch posts/beams/rails/balusters, pergola posts/beams/slats/wall/bench/table, gate, plum stumps,
+  dummy arms, bag frame, climbing frame), tiling 200 cm; logged in docs/ASSETS.md. Poly Haven has no wood_porch /
+  wood_sun ids (checked api.polyhaven.com/assets?t=textures first, per the R28 lesson).
+- Proof: area_refcam extended with 6 pins (Porch_Post_1, Pergola_Post_1, Pergola_Slat_1, PlumPost_1, Gate,
+  WingChunDummy_Arm_1 textured == 1; the first run failed only on a wrong pin name - the stumps are named
+  PlumPost_1..12, PlumPost_Front0 is just the reprojection anchor key). tools\build.ps1 BUILD OK + UNIT 13/13
+  (TilingPngs auto-picked T_PorchWood: 8-bit, 1024^2, seam + non-flat all pass); tools\test.ps1 -All 6/6 PASS
+  (loop/runs/20261213-004318), VISUAL 63.10 -> 63.11 (new best); proportions unchanged (door 203, rail 125,
+  fence post 115, bag bottom 90, Manny 175.5); reprojection mean 4.3 px unchanged.
+- Looked: compare.png + R28-vs-R29 crops - Pergola_Wall went from a flat grey slab to vertical weathered boards
+  (the ref's pergola is timber), bench/table picked up grain; smoke.png shows grain on the pergola posts/beams
+  and the striking posts at ground level; walk_ring.png shows grain on the near post; the walk_yard/proportions
+  gate boards read weathered. gas_basics cabin in the distance unchanged; no error lines in console.txt (only the
+  usual profiler-DLL noise). Worst cells unchanged (bottom-centre-right 0.40, upper-left 0.39, bottom-centre-left
+  0.35, upper-centre-right 0.34) - the +0.01 is small because the timber members are 1-4 px at refcam; the
+  visible win is the pergola wall/bench and the ground-level grain.
+- No FSTuning.h change -> no build-log entry. Next: free tree meshes (Poly Haven / Quaternius) for the sphere
+  crowns (S8 "also free"), then the hazy sky / hills band.
+

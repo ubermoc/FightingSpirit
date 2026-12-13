@@ -214,6 +214,16 @@ bool FFSAreaParseTest::RunTest(const FString& Parameters)
 	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"player_start":{"yaw":90}})"), Bad, Error), TEXT("player_start missing pos rejected"));
 	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"cameras":{"refcam":{"fov":55}}})"), Bad, Error), TEXT("camera missing pos rejected"));
 	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"spawns":[{"class":"dummy","name":"D"}]})"), Bad, Error), TEXT("spawn missing pos rejected"));
+	// R69 (bugs): a NON-NUMBER array element (string / bool / null) used to be read as 0 by
+	// AsNumber() - the same silent-zero class as R34, one level down ({"pos":[0,"5",0]} built
+	// at Y=0 with no error). Element type must fail the parse like a wrong length does.
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"objects":[{"shape":"cube","pos":[0,"5",0],"size":[1,1,1]}]})"), Bad, Error), TEXT("string element in pos rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"objects":[{"shape":"cube","pos":[0,0,0],"size":[1,null,1]}]})"), Bad, Error), TEXT("null element in size rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"scatter":[{"meshes":["/Game/M"],"region":{"type":"rect","center":[0,0],"size":[100,100]},"density":1,"scale":[3,"x"]}]}"), Bad, Error), TEXT("string element in scatter range rejected"));
+	AddErrorIfFalse(!FFSAreaDef::Parse(TEXT(R"({"scatter":[{"meshes":["/Game/M"],"region":{"type":"rect","center":["0",0],"size":[100,100]},"density":1}]}"), Bad, Error), TEXT("string element in region center rejected"));
+	// well-formed floats still parse (the strict check must not reject valid data)
+	AddErrorIfFalse(FFSAreaDef::Parse(TEXT(R"({"objects":[{"shape":"cube","pos":[0,2.5,0],"size":[1,1,1]}]})"), Bad, Error),
+		FString::Printf(TEXT("float element accepted: %s"), *Error));
 	// rot stays optional (defaults to zero rotation) on cameras and objects.
 	FFSAreaDef Opt;
 	AddErrorIfFalse(FFSAreaDef::Parse(TEXT(R"JSON({"cameras":{"refcam":{"pos":[1,2,3],"fov":55}},

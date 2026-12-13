@@ -2,31 +2,6 @@
 Each entry starts with `## Round <n> (<job>)`: what was done, what the screenshots / compare.png showed, the visual
 score before/after if any, what is next.
 
-## Round 29 (review label -> textures per owner note 2026-12-13, which overrides round rotation)
-- Job label was "review", but the owner note says TEXTURES ARE THE JOB NOW and overrides the round rotation
-  regardless of label (same as R28), and the suite was 6/6 with a clean console (no known_red, no ENGINE errors).
-  Continued S8 step (5): downloaded Poly Haven weathered_planks (Dario Barresi / Dimitrios Savva, 2 m) ->
-  T_PorchWood (1024 8-bit RGB, used RAW - unlike the deck's weathered_brown_planks this scan is an even dark-brown
-  tone, no grey/brown stain camouflage, so no grey high-pass needed); applied to materials wood + wood_sun +
-  wood_porch (porch posts/beams/rails/balusters, pergola posts/beams/slats/wall/bench/table, gate, plum stumps,
-  dummy arms, bag frame, climbing frame), tiling 200 cm; logged in docs/ASSETS.md. Poly Haven has no wood_porch /
-  wood_sun ids (checked api.polyhaven.com/assets?t=textures first, per the R28 lesson).
-- Proof: area_refcam extended with 6 pins (Porch_Post_1, Pergola_Post_1, Pergola_Slat_1, PlumPost_1, Gate,
-  WingChunDummy_Arm_1 textured == 1; the first run failed only on a wrong pin name - the stumps are named
-  PlumPost_1..12, PlumPost_Front0 is just the reprojection anchor key). tools\build.ps1 BUILD OK + UNIT 13/13
-  (TilingPngs auto-picked T_PorchWood: 8-bit, 1024^2, seam + non-flat all pass); tools\test.ps1 -All 6/6 PASS
-  (loop/runs/20261213-004318), VISUAL 63.10 -> 63.11 (new best); proportions unchanged (door 203, rail 125,
-  fence post 115, bag bottom 90, Manny 175.5); reprojection mean 4.3 px unchanged.
-- Looked: compare.png + R28-vs-R29 crops - Pergola_Wall went from a flat grey slab to vertical weathered boards
-  (the ref's pergola is timber), bench/table picked up grain; smoke.png shows grain on the pergola posts/beams
-  and the striking posts at ground level; walk_ring.png shows grain on the near post; the walk_yard/proportions
-  gate boards read weathered. gas_basics cabin in the distance unchanged; no error lines in console.txt (only the
-  usual profiler-DLL noise). Worst cells unchanged (bottom-centre-right 0.40, upper-left 0.39, bottom-centre-left
-  0.35, upper-centre-right 0.34) - the +0.01 is small because the timber members are 1-4 px at refcam; the
-  visible win is the pergola wall/bench and the ground-level grain.
-- No FSTuning.h change -> no build-log entry. Next: free tree meshes (Poly Haven / Quaternius) for the sphere
-  crowns (S8 "also free"), then the hazy sky / hills band.
-
 ## Round 30 (build): sphere crowns -> real tree/bush meshes (owner 2026-12-13: TEXTURES ARE THE JOB NOW)
 - Job: S8 step (5) remainder - free tree meshes for the sphere crowns. Downloaded CC0 Quaternius "Ultimate
   Stylized Nature Pack" (Google Drive, folder ids in loop notes; first download was the WRONG pack - "Ultimate
@@ -900,3 +875,24 @@ score before/after if any, what is next.
 - Research angle (round mod 6 = 2, engine source + defaults): nothing new - Engine/Source Texture.cpp
   L810-818 forces SRGB=false for TC_Normalmap/Masks/Alpha compression and mips come from texture groups,
   i.e. the R67 transient-loader choices match the engine defaults; went straight to implementation.
+
+## Round 69 (bugs) - area JSON parser rejects non-number array elements (silent-zero class, R34 follow-up).
+- Bug (full code review + explore scan of the three big files; no red scenario / error line / screenshot
+  evidence - latent): ReadVec/ReadColor/ReadVec2 validated array LENGTH but read elements with
+  AsNumber(), which silently returns 0 for any non-number (string/bool/null) - {"pos":[0,"5",0]} built
+  the object at Y=0 with no error. Same silent-zero class as R34's missing-required-field case, one
+  level down; the file is already strict on element types elsewhere (meshes strings, ReadStringMap),
+  so an oversight, not policy. Ranked #1 of the scan's 5 candidates; the rest stay open (fix_plan).
+- Fix: new ReadJsonNumber helper (V->Type == EJson::Number + TryGetNumber) enforced in ReadVec/
+  ReadColor/ReadVec2; malformed elements now fail the parse through the existing Err channels (ReadRange
+  reports "must be a number or [min,max]", ParseRegion reports bad center/size/points). Shipped data
+  checked FIRST: recursive mixed-type-array scan of training_yard/test_fighters/yard_meshes_preview = 0
+  hits, so the strictness cannot break any shipped JSON.
+- Proof: 4 new rejection cases in FS.Area.ParseJson (string in pos, null in size, string in scatter
+  "scale" range, string in region center) + 1 float-still-accepted case. Mutation-proven: helper
+  reverted to the old AsNumber behaviour -> UNIT 28/29, FS.Area.ParseJson RED (build-20261213-171255);
+  reverted back -> 29/29.
+- Suite: BUILD OK + UNIT 29/29 (build-20261213-171324); -All 13/13 PASS (20261213-171357), VISUAL 65.28
+  vs best 65.27 (+0.01, ratchet-safe), proportions pass (door 203.5, rail 140, fence 115.2, bag 90/123.6,
+  dummy 222.4), console clean (editor noise only), proportions.png opened - yard renders unchanged.
+  Nothing committed.
